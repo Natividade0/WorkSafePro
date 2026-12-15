@@ -1,25 +1,23 @@
-# WorkSafePro
+# SST Pessoal
 
-App de Segurança do Trabalho para uso em obra.
+Aplicativo Android individual para apoio ao Técnico de Segurança do Trabalho, com ênfase em metalurgia e montagens industriais.
 
-## Como abrir no AndroidIDE
+**Estado: desenvolvimento inicial (0.1.0). Não é a versão profissional final.** A base inclui cadastro e seleção de obras, rotina diária por obra/data, anotações, diário e agenda simples com persistência SQLite. O restante está especificado em [PLANEJAMENTO.md](PLANEJAMENTO.md). Não utilizar como autorização de serviço nem como substituto dos procedimentos da empresa.
 
-1. Abra o AndroidIDE no celular.
-2. Escolha **Clone Repository**.
-3. Cole o link:
+## Ambiente
+JDK 17, Android SDK 35, Gradle 8.9, Android Gradle Plugin 8.7.3. Aplicativo nativo Java, minSdk 26, pacote independente br.com.sstpessoal. Não há dependência de servidor ou IA.
 
-```txt
-https://github.com/Natividade0/WorkSafePro.git
+```bash
+git clone --single-branch --branch sst-pessoal https://github.com/Natividade0/WorkSafePro.git SSTPessoal
+cd SSTPessoal
+gradle :app:assembleDebug
 ```
 
-4. Abra o arquivo `index.html`.
+O APK de depuração, quando compilado com sucesso, estará em app/build/outputs/apk/debug/app-debug.apk. Abra a raiz do projeto no Code on the Go. Use a instalação Gradle compatível do IDE ou a linha de comando acima, se disponível. Não há wrapper binário nesta etapa.
 
-## Situação atual
+Atualização (dentro da pasta SSTPessoal):
+```bash
+git pull --ff-only origin sst-pessoal
+```
 
-O repositório já está conectado e recebeu o arquivo inicial `index.html`.
-
-A versão web funciona como app HTML/CSS/JavaScript e pode evoluir para APK Android usando WebView.
-
-## Observação importante
-
-Os dados do app web ficam salvos no navegador usando `localStorage`. Faça backup JSON periodicamente quando essa função estiver disponível no app completo.
+A branch main do WorkSafePro permanece intacta. Não faça merge desta branch na main do projeto antigo. Registros pessoais ficam no armazenamento privado do aplicativo e não pertencem ao Git. Não envie registros corporativos ao repositório.

@@ -1,36 +1,16 @@
-plugins {
-    id 'com.android.application'
-}
-
+plugins { id 'com.android.application' }
 android {
-    namespace 'com.worksafepro.app'
-    compileSdk 34
-
+    namespace 'br.com.sstpessoal'
+    compileSdk 35
     defaultConfig {
-        applicationId 'com.worksafepro.app'
-        minSdk 23
+        applicationId 'br.com.sstpessoal'
+        minSdk 26
         targetSdk 34
         versionCode 1
-        versionName '1.0'
+        versionName '0.1.0-dev'
     }
-
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
-    }
-
-    sourceSets {
-        main {
-            java {
-                exclude '**/PerfilActivity.java'
-                exclude '**/AgendaActivity.java'
-                exclude '**/RelatoriosActivity.java'
-                exclude '**/TreinamentosActivity.java'
-                exclude '**/EPIActivity.java'
-                exclude '**/OcorrenciasActivity.java'
-                exclude 'com/worksafepro/MainActivity.java'
-                exclude '**/com/worksafepro/MainActivity.java'
-            }
-        }
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 }

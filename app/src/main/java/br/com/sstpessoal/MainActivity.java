@@ -1,6 +1,14 @@
 package br.com.sstpessoal;
 
 import android.app.*;
+import android.animation.Animator;
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
+import android.animation.StateListAnimator;
+import android.animation.ValueAnimator;
+import android.view.animation.PathInterpolator;
+import android.view.animation.DecelerateInterpolator;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Bundle;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
@@ -28,6 +36,9 @@ public final class MainActivity extends Activity {
     private LinearLayout root;
     LinearLayout content;
     private String page="home";
+    private final java.util.ArrayDeque<String> history=new java.util.ArrayDeque<>();
+    private int motionDirection=0;
+    private boolean motion=true;
     private LocalDate routineDay=LocalDate.now();
     LocalDate agendaFilter;
     private final String[][] tasks={
@@ -38,7 +49,7 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         store=new Store(this);ops=new Operations(this);prefs=getSharedPreferences("settings",MODE_PRIVATE);
-        work=prefs.getLong("work",0);light=prefs.getBoolean("light",false);
+        work=prefs.getLong("work",0);light=prefs.getBoolean("light",false);motion=prefs.getBoolean("motion",true);
         if(state!=null){page=state.getString("page","home");try{routineDay=LocalDate.parse(state.getString("routineDay"));}catch(Exception ignored){}}
         render();
     }
@@ -54,19 +65,55 @@ public final class MainActivity extends Activity {
     int gold(){return 0xFFFFC107;}
     GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     TextView text(String value,float size,int color,boolean bold){
-        TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;
+        TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);t.setTypeface(Typeface.create(bold?"sans-serif-medium":"sans-serif",Typeface.NORMAL));t.setIncludeFontPadding(false);t.setLineSpacing(dp(2),1f);return t;
     }
     LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     void add(LinearLayout parent,View v,int margin){
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(margin);parent.addView(v,lp);
     }
-    void section(String title){TextView t=text(title,19,ink(),true);t.setPadding(0,dp(8),0,0);add(content,t,12);}
+    void section(String title){
+        LinearLayout head=horizontal();head.setPadding(0,dp(12),0,0);
+        View marker=new View(this);marker.setBackground(shape(gold(),3));LinearLayout.LayoutParams ml=new LinearLayout.LayoutParams(dp(3),dp(20));ml.rightMargin=dp(10);head.addView(marker,ml);
+        TextView t=text(title,20,ink(),true);head.addView(t,new LinearLayout.LayoutParams(0,-2,1));add(content,head,14);
+    }
     GradientDrawable outlined(int color,int radius,int stroke){
         GradientDrawable d=shape(color,radius);d.setStroke(dp(1),stroke);return d;
     }
+    boolean animated(){return motion&&ValueAnimator.areAnimatorsEnabled();}
+    private AnimatorSet scale(View v,float value,int duration){
+        AnimatorSet set=new AnimatorSet();set.playTogether(ObjectAnimator.ofFloat(v,"scaleX",value),ObjectAnimator.ofFloat(v,"scaleY",value));set.setDuration(duration);set.setInterpolator(new DecelerateInterpolator());return set;
+    }
     void clickable(View view,Drawable background,Runnable action,boolean bright){
-        view.setBackground(new RippleDrawable(ColorStateList.valueOf(bright?0x26000000:light?0x14000000:0x22FFFFFF),background,shape(Color.WHITE,16)));
-        view.setClickable(true);view.setFocusable(true);view.setOnClickListener(v->action.run());
+        view.setBackground(new RippleDrawable(ColorStateList.valueOf(bright?0x28000000:light?0x16000000:0x28FFFFFF),background,null));
+        view.setClickable(true);view.setFocusable(true);
+        if(animated()){
+            StateListAnimator state=new StateListAnimator();
+            state.addState(new int[]{android.R.attr.state_pressed,android.R.attr.state_enabled},scale(view,.965f,90));
+            state.addState(new int[]{},scale(view,1f,180));view.setStateListAnimator(state);
+        }else view.setStateListAnimator(null);
+        view.setOnClickListener(v->{if(motion)v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);action.run();});
+    }
+    private void reveal(View v,int direction){
+        if(!animated()||direction==0)return;
+        v.setAlpha(0f);v.setTranslationX(dp(direction*18));
+        v.animate().alpha(1f).translationX(0).setDuration(260).setInterpolator(new PathInterpolator(.2f,.8f,.2f,1f)).start();
+    }
+    private void animateProgress(ProgressBar p,int count){if(animated())p.setProgress(count,true);else p.setProgress(count);}
+    void styleInput(EditText e){
+        StateListDrawable states=new StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_focused},outlined(surface(),16,accent()));
+        states.addState(new int[]{},outlined(surface(),16,line()));
+        e.setBackground(states);e.setTextColor(ink());e.setHintTextColor(muted());e.setTextSize(16);
+        e.setPadding(dp(15),dp(13),dp(15),dp(13));e.setMinHeight(dp(54));
+    }
+    void polishDialog(AlertDialog dialog){
+        Window w=dialog.getWindow();if(w!=null){w.setBackgroundDrawable(shape(surface(),24));w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);}
+        for(int type:new int[]{-1,-2,-3}){Button b=dialog.getButton(type);if(b==null||b.getVisibility()!=View.VISIBLE)continue;
+            boolean positive=type==-1;boolean destructive=b.getText().toString().equalsIgnoreCase("Excluir");
+            b.setAllCaps(false);b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));b.setTextSize(14);b.setLetterSpacing(0);b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setPadding(dp(14),dp(8),dp(14),dp(8));b.setTextColor(destructive?(light?0xFFA61B25:0xFFFF8F97):positive?Color.BLACK:ink());
+            b.setBackground(new RippleDrawable(ColorStateList.valueOf(positive?0x22000000:0x22999999),positive&&!destructive?shape(gold(),14):shape(surface(),14),null));
+        }
+        if(animated()&&w!=null){View decor=w.getDecorView();decor.setAlpha(0);decor.setTranslationY(dp(14));decor.animate().alpha(1).translationY(0).setDuration(210).setInterpolator(new DecelerateInterpolator()).start();}
     }
     private final class Glyph extends View {
         private final String kind;private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -87,6 +134,10 @@ public final class MainActivity extends Activity {
                 case "management":rect(c,3,7,21,21,2);poly(c,3,7,3,4,10,4,13,7);poly(c,8,14,11,17,16,12);break;
                 case "academy":poly(c,2,8,12,3,22,8,12,13,2,8);poly(c,6,11,6,17,12,21,18,17,18,11);break;
                 case "more":rect(c,3,3,10,10,1);rect(c,14,3,21,10,1);rect(c,3,14,10,21,1);rect(c,14,14,21,21,1);break;
+                case "search":c.drawCircle(10,10,6.5f,p);poly(c,15,15,21,21);break;
+                case "camera":rect(c,2,6,22,21,2);poly(c,7,6,9,3,15,3,17,6);c.drawCircle(12,13,4,p);break;
+                case "dds":rect(c,3,3,21,17,3);poly(c,7,17,7,21,12,17);poly(c,7,8,17,8);poly(c,7,12,14,12);break;
+                case "alert":poly(c,12,3,22,20,2,20,12,3);poly(c,12,9,12,14);c.drawCircle(12,17,0.6f,p);break;
                 case "arrow":poly(c,9,6,15,12,9,18);break;
                 case "back":poly(c,14,6,8,12,14,18);break;
                 default:rect(c,4,4,20,20,3);poly(c,8,12,16,12);
@@ -101,30 +152,44 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(size),dp(size));lp.rightMargin=dp(14);row.addView(box,lp);
     }
     void actionRow(String kind,String title,String desc,Runnable action,boolean primary){
-        LinearLayout v=horizontal();v.setPadding(dp(14),dp(15),dp(14),dp(15));v.setMinimumHeight(dp(82));
+        LinearLayout v=horizontal();v.setPadding(dp(13),dp(12),dp(13),dp(12));v.setMinimumHeight(dp(74));
         int fg=primary?Color.BLACK:ink(),secondary=primary?0xFF3D3000:muted();
         iconBox(v,kind,primary?Color.BLACK:accent(),primary?0x26000000:light?0xFFFFF2CD:0xFF29251A,46);
         LinearLayout words=col();add(words,text(title,16,fg,true),4);add(words,text(desc,13,secondary,false),0);
         v.addView(words,new LinearLayout.LayoutParams(0,-2,1));v.addView(glyph("arrow",secondary),new LinearLayout.LayoutParams(dp(22),dp(22)));
-        clickable(v,primary?shape(gold(),19):outlined(surface(),19,line()),action,primary);add(content,v,9);
+        clickable(v,primary?shape(gold(),19):shape(surface(),18),action,primary);add(content,v,9);
     }
     private void card(String title,String desc,Runnable action,boolean primary){actionRow(page.equals("works")?"works":page.equals("settings")?"settings":page,title,desc,action,primary);}
     Button button(String label,Runnable click){
-        Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextColor(ink());b.setTextSize(15);b.setMinHeight(dp(52));b.setPadding(dp(16),dp(10),dp(16),dp(10));clickable(b,outlined(surface(),14,line()),click,false);return b;
+        Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));b.setLetterSpacing(0);b.setTextSize(15);b.setMinHeight(dp(50));b.setMinimumHeight(dp(50));b.setPadding(dp(17),dp(12),dp(17),dp(12));b.setGravity(Gravity.CENTER);
+        String lower=label.toLowerCase(java.util.Locale.ROOT);boolean primary=label.startsWith("+")||lower.startsWith("exportar")||lower.startsWith("iniciar")||lower.startsWith("selecionar obra");
+        boolean danger=lower.startsWith("excluir")||lower.startsWith("remover");
+        b.setTextColor(danger?(light?0xFFAA222A:0xFFFF9CA4):primary?Color.BLACK:ink());
+        clickable(b,primary?shape(gold(),16):danger?shape(light?0xFFFFE9E9:0xFF30191D,16):outlined(surface(),16,line()),click,primary);return b;
     }
     String today(){return LocalDate.now().toString();}
     String dayLabel(LocalDate d){return d.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));}
     String workName(){for(Store.Work w:store.works())if(w.id()==work)return w.name();return null;}
     boolean needWork(){if(workName()!=null)return true;go("works");return false;}
-    void go(String p){page=p;render();}
+    private boolean topLevel(String p){return p.equals("home")||p.equals("field")||p.equals("management")||p.equals("academy")||p.equals("more");}
+    void go(String p){
+        if(p.equals(page))return;
+        if(topLevel(p)){history.clear();}else{history.push(page);}
+        motionDirection=1;page=p;render();
+    }
+    private void back(){
+        if(!history.isEmpty()){page=history.pop();motionDirection=-1;render();}
+        else if(!page.equals("home")){page="home";motionDirection=-1;render();}
+        else super.onBackPressed();
+    }
     void render(){
         getWindow().setStatusBarColor(bg());getWindow().setNavigationBarColor(bg());
         getWindow().getDecorView().setSystemUiVisibility(light?(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR):0);
         root=col();root.setBackgroundColor(bg());setContentView(root);
         LinearLayout header=horizontal();header.setPadding(dp(20),dp(12),dp(20),dp(10));
         if(!page.equals("home")){
-            Glyph back=glyph("back",ink());back.setContentDescription("Voltar ao início");back.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
-            clickable(back,shape(surface(),12),()->go("home"),false);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(48),dp(48));bp.rightMargin=dp(10);header.addView(back,bp);
+            Glyph back=glyph("back",ink());back.setContentDescription("Voltar");back.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+            clickable(back,shape(surface(),12),this::back,false);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(48),dp(48));bp.rightMargin=dp(10);header.addView(back,bp);
         }else iconBox(header,"shield",Color.BLACK,gold(),46);
         LinearLayout brand=col();add(brand,text("SST ONE",23,ink(),true),2);
         TextView sub=text("INDUSTRIAL EDITION",10,muted(),true);sub.setLetterSpacing(.09f);add(brand,sub,0);
@@ -158,6 +223,7 @@ public final class MainActivity extends Activity {
             nav.addView(tab,new LinearLayout.LayoutParams(0,-2,1));
         }
         root.addView(nav);
+        int direction=motionDirection;motionDirection=0;reveal(center,direction);
     }
     private int routineCount(long w,String day){int count=0;for(int i=0;i<tasks.length;i++)for(int j=1;j<tasks[i].length;j++)if(store.checked(w,day,i+"-"+j))count++;return count;}
     private int routineTotal(){int count=0;for(String[] group:tasks)count+=group.length-1;return count;}
@@ -165,7 +231,8 @@ public final class MainActivity extends Activity {
         TextView eyebrow=text("PAINEL PROFISSIONAL",11,accent(),true);eyebrow.setLetterSpacing(.12f);add(content,eyebrow,7);
         add(content,text("Seu expediente.",31,ink(),true),5);
         add(content,text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, dd 'de' MMMM",new java.util.Locale("pt","BR"))),14,muted(),false),20);
-        actionRow("academy","Pesquisar no SST ONE","Atividades, DDS e referências técnicas",()->go("search"),false);
+        LinearLayout search=horizontal();search.setPadding(dp(16),dp(14),dp(14),dp(14));search.addView(glyph("search",muted()),new LinearLayout.LayoutParams(dp(23),dp(23)));
+        TextView hint=text("Pesquisar no SST ONE",15,muted(),false);LinearLayout.LayoutParams hintLp=new LinearLayout.LayoutParams(0,-2,1);hintLp.leftMargin=dp(12);search.addView(hint,hintLp);search.addView(glyph("arrow",muted()),new LinearLayout.LayoutParams(dp(20),dp(20)));clickable(search,outlined(surface(),18,line()),()->go("search"),false);add(content,search,16);
         LinearLayout feature=col();feature.setPadding(dp(20),dp(19),dp(20),dp(18));
         LinearLayout top=horizontal();LinearLayout words=col();
         TextView kicker=text("OPERAÇÕES INDUSTRIAIS",10,0xFF5B4900,true);kicker.setLetterSpacing(.12f);add(words,kicker,8);
@@ -186,29 +253,33 @@ public final class MainActivity extends Activity {
         LinearLayout daily=col();daily.setPadding(dp(16),dp(16),dp(16),dp(16));
         LinearLayout r=horizontal();iconBox(r,"routine",accent(),light?0xFFFFF2CD:0xFF29251A,46);
         LinearLayout labels=col();add(labels,text("Rotina diária",17,ink(),true),4);add(labels,text(name==null?"Selecione uma obra para começar":count+" de "+total+" verificações concluídas",13,muted(),false),0);r.addView(labels,new LinearLayout.LayoutParams(0,-2,1));r.addView(glyph("arrow",muted()),new LinearLayout.LayoutParams(dp(22),dp(22)));add(daily,r,16);
-        android.widget.ProgressBar progress=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(total);progress.setProgress(count);progress.setProgressTintList(ColorStateList.valueOf(gold()));progress.setProgressBackgroundTintList(ColorStateList.valueOf(line()));daily.addView(progress,new LinearLayout.LayoutParams(-1,dp(9)));
+        android.widget.ProgressBar progress=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(total);progress.setProgress(0);progress.setProgressTintList(ColorStateList.valueOf(gold()));progress.setProgressBackgroundTintList(ColorStateList.valueOf(line()));daily.addView(progress,new LinearLayout.LayoutParams(-1,dp(9)));animateProgress(progress,count);
         clickable(daily,outlined(surface(),19,line()),()->{if(needWork()){routineDay=LocalDate.now();go("routine");}},false);add(content,daily,10);
         actionRow("agenda","Agenda",name==null?"Organize seus compromissos":pending+" compromisso(s) pendente(s)",()->{if(needWork())go("agenda");},false);
         section("Operações rápidas");
-        actionRow("routine","Inspeções de segurança","Checklists por atividade e histórico",()->go("inspection"),false);
-        actionRow("field","DDS Industrial","Biblioteca e registro de apresentações",()->go("dds"),false);
-        actionRow("management","Não conformidades","Evidências e acompanhamento",()->go("issue"),false);
+        LinearLayout first=horizontal();quickTile(first,"routine","Inspeções","inspection");quickTile(first,"dds","DDS Industrial","dds");add(content,first,8);
+        LinearLayout second=horizontal();quickTile(second,"alert","Irregularidades","issue");quickTile(second,"diario","Diário","diario");add(content,second,12);
         section("Registros de campo");
-        actionRow("diario","Diário profissional","Acompanhe o histórico de atividades",()->{if(needWork())go("diario");},false);
         actionRow("nota","Anotações rápidas","Registre observações do expediente",()->{if(needWork())go("nota");},false);
         section("Aprendizado integrado");
         actionRow("academy","Academia SST","Trilhas, estudos de caso e normas",()->go("academy"),false);
         add(content,text("Versão em desenvolvimento • uso pessoal",12,muted(),false),0);
     }
+    private void quickTile(LinearLayout row,String icon,String label,String target){
+        LinearLayout tile=col();tile.setPadding(dp(15),dp(14),dp(12),dp(14));tile.setGravity(Gravity.START);tile.setMinimumHeight(dp(104));
+        LinearLayout top=horizontal();top.addView(glyph(icon,accent()),new LinearLayout.LayoutParams(dp(26),dp(26)));View space=new View(this);top.addView(space,new LinearLayout.LayoutParams(0,1,1));top.addView(glyph("arrow",muted()),new LinearLayout.LayoutParams(dp(18),dp(18)));add(tile,top,13);add(tile,text(label,15,ink(),true),0);
+        clickable(tile,shape(surface(),20),()->{if(target.equals("diario")&&!needWork())return;go(target);},false);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(row.getChildCount()>0)lp.leftMargin=dp(8);row.addView(tile,lp);
+    }
     private void works(){
         section("Minhas obras");
         add(content,button("+ Cadastrar obra",()->{
-            EditText e=new EditText(new android.view.ContextThemeWrapper(this,light?android.R.style.Theme_Material_Light:android.R.style.Theme_Material));e.setSingleLine(true);e.setHint("Nome ou identificação da obra");
-            AlertDialog d=new AlertDialog.Builder(this,light?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert).setTitle("Nova obra").setView(e).setNegativeButton("Cancelar",null).setPositiveButton("Salvar",null).create();
+            EditText e=new EditText(new android.view.ContextThemeWrapper(this,light?android.R.style.Theme_Material_Light:android.R.style.Theme_Material));e.setSingleLine(true);e.setHint("Nome ou identificação da obra");styleInput(e);
+            AlertDialog d=new AlertDialog.Builder(this,light?R.style.SstDialogLight:R.style.SstDialogDark).setTitle("Nova obra").setView(e).setNegativeButton("Cancelar",null).setPositiveButton("Salvar",null).create();
             d.setOnShowListener(x->d.getButton(-1).setOnClickListener(v->{
                 String n=e.getText().toString().trim();if(n.isEmpty()){e.setError("Informe o nome");return;}
                 try{work=store.addWork(n);prefs.edit().putLong("work",work).apply();d.dismiss();go("works");}catch(android.database.sqlite.SQLiteConstraintException ex){e.setError("Já existe uma obra com esse nome");}
-            }));d.show();
+            }));d.show();polishDialog(d);
         }),12);
         List<Store.Work> list=store.works();
         if(list.isEmpty())add(content,text("Nenhuma obra cadastrada.",15,muted(),false),8);
@@ -269,15 +340,15 @@ public final class MainActivity extends Activity {
     private void edit(String kind,Store.Entry e){
         long selected=work;
         LinearLayout form=col();form.setPadding(dp(20),dp(8),dp(20),0);
-        EditText t=new EditText(new android.view.ContextThemeWrapper(this,light?android.R.style.Theme_Material_Light:android.R.style.Theme_Material));t.setHint("Título");t.setSingleLine(true);EditText b=new EditText(new android.view.ContextThemeWrapper(this,light?android.R.style.Theme_Material_Light:android.R.style.Theme_Material));b.setHint("Descrição / observações");b.setMinLines(3);b.setGravity(Gravity.TOP);
+        EditText t=new EditText(new android.view.ContextThemeWrapper(this,light?android.R.style.Theme_Material_Light:android.R.style.Theme_Material));t.setHint("Título");t.setSingleLine(true);styleInput(t);EditText b=new EditText(new android.view.ContextThemeWrapper(this,light?android.R.style.Theme_Material_Light:android.R.style.Theme_Material));b.setHint("Descrição / observações");b.setMinLines(3);b.setGravity(Gravity.TOP);styleInput(b);
         LocalDate[] date={e==null?(kind.equals("agenda")&&agendaFilter!=null?agendaFilter:LocalDate.now()):LocalDate.parse(e.day())};
-        Button db=new Button(this);db.setText(dayLabel(date[0]));db.setOnClickListener(v->new DatePickerDialog(this,(p,y,m,d)->{date[0]=LocalDate.of(y,m+1,d);db.setText(dayLabel(date[0]));},date[0].getYear(),date[0].getMonthValue()-1,date[0].getDayOfMonth()).show());
+        Button db=button(dayLabel(date[0]),()->new DatePickerDialog(this,(p,y,m,d)->{date[0]=LocalDate.of(y,m+1,d);db.setText(dayLabel(date[0]));},date[0].getYear(),date[0].getMonthValue()-1,date[0].getDayOfMonth()).show());
         CheckBox done=new CheckBox(this);done.setText("Concluído");
         if(e!=null){t.setText(e.title());b.setText(e.body());done.setChecked(e.done());}
         add(form,t,6);add(form,b,6);add(form,db,6);if(kind.equals("agenda"))add(form,done,6);
         ScrollView scroll=new ScrollView(this);scroll.addView(form);
-        AlertDialog.Builder builder=new AlertDialog.Builder(this,light?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert).setTitle(e==null?"Novo registro":"Editar registro").setView(scroll).setNegativeButton("Cancelar",null).setPositiveButton("Salvar",null);
-        if(e!=null)builder.setNeutralButton("Excluir",(dialog,n)->new AlertDialog.Builder(this,light?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert).setMessage("Excluir este registro definitivamente?").setNegativeButton("Cancelar",null).setPositiveButton("Excluir",(a,z)->{store.deleteEntry(selected,e.id());render();}).show());
+        AlertDialog.Builder builder=new AlertDialog.Builder(this,light?R.style.SstDialogLight:R.style.SstDialogDark).setTitle(e==null?"Novo registro":"Editar registro").setView(scroll).setNegativeButton("Cancelar",null).setPositiveButton("Salvar",null);
+        if(e!=null)builder.setNeutralButton("Excluir",(dialog,n)->new AlertDialog.Builder(this,light?R.style.SstDialogLight:R.style.SstDialogDark).setMessage("Excluir este registro definitivamente?").setNegativeButton("Cancelar",null).setPositiveButton("Excluir",(a,z)->{store.deleteEntry(selected,e.id());render();}).show());
         AlertDialog d=builder.create();
         d.setOnShowListener(x->d.getButton(-1).setOnClickListener(v->{
             String title=t.getText().toString().trim();if(title.isEmpty()){t.setError("Informe um título");return;}
@@ -286,6 +357,7 @@ public final class MainActivity extends Activity {
     }
     private void settings(){
         section("Ajustes");card(light?"Tema claro":"Tema AMOLED","Alternar aparência",()->{light=!light;prefs.edit().putBoolean("light",light).apply();render();},false);
+        card(motion?"Animações e feedback ativados":"Animações e feedback desativados","Ajustar movimento e resposta tátil",()->{motion=!motion;prefs.edit().putBoolean("motion",motion).apply();render();},false);
         add(content,text("Os registros ficam no armazenamento privado do aplicativo. Backup e bloqueio biométrico ainda não implementados nesta versão. Não armazene dados corporativos ou sensíveis.",15,muted(),false),12);
     }
     private final class IndustrialArt extends View {
@@ -297,5 +369,5 @@ public final class MainActivity extends Activity {
             p.setColor(0xFFF5C518);p.setStrokeWidth(3);c.drawLine(44,22,44,53,p);c.drawLine(66,22,66,53,p);p.setColor(0xFF111111);Path sh=new Path();sh.moveTo(56,89);sh.lineTo(77,97);sh.lineTo(77,112);sh.quadTo(76,125,56,136);sh.quadTo(36,125,35,112);sh.lineTo(35,97);sh.close();c.drawPath(sh,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(4);p.setStrokeCap(Paint.Cap.ROUND);p.setColor(0xFFF5C518);Path check=new Path();check.moveTo(46,110);check.lineTo(53,117);check.lineTo(67,103);c.drawPath(check,p);c.restore();}
     }
     @Override protected void onActivityResult(int request,int result,android.content.Intent data){super.onActivityResult(request,result,data);if(ops!=null)ops.result(request,result,data);}
-    @Override public void onBackPressed(){if(!page.equals("home"))go("home");else super.onBackPressed();}
+    @Override public void onBackPressed(){back();}
 }

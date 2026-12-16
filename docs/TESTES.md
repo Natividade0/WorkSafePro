@@ -3,7 +3,7 @@
 Status: testes de dispositivo e compilação ainda não executados.
 
 ## Fundação
-- Compilar com JDK 17, Gradle 8.9 e SDK 35.
+- Compilar com JDK 17, Gradle 9.6.1 e SDK 35.
 - Instalar APK em Android 26+ e versão recente; verificar abertura e navegação.
 - Cadastrar duas obras, selecionar cada uma, criar notas e eventos diferentes; nenhum registro da outra obra deve aparecer.
 - Marcar rotina em dois dias e duas obras; reiniciar e verificar independência e persistência.

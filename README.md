@@ -5,7 +5,7 @@ Aplicativo Android individual para apoio ao Técnico de Segurança do Trabalho, 
 **Estado: desenvolvimento inicial (0.1.0). Não é a versão profissional final.** A base inclui cadastro e seleção de obras, rotina diária por obra/data, anotações, diário e agenda simples com persistência SQLite. O restante está especificado em [PLANEJAMENTO.md](PLANEJAMENTO.md). Não utilizar como autorização de serviço nem como substituto dos procedimentos da empresa.
 
 ## Ambiente
-JDK 17, Android SDK 35, Gradle 8.9, Android Gradle Plugin 8.7.3. Aplicativo nativo Java, minSdk 26, pacote independente br.com.sstpessoal. Não há dependência de servidor ou IA.
+JDK 17, Android SDK 35, Gradle 9.6.1, Android Gradle Plugin 9.3.1. Aplicativo nativo Java, minSdk 26, pacote independente br.com.sstpessoal. Não há dependência de servidor ou IA.
 
 ```bash
 git clone --single-branch --branch sst-pessoal https://github.com/Natividade0/WorkSafePro.git SSTPessoal

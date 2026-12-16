@@ -5,6 +5,12 @@ import android.os.Bundle;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.*;
@@ -37,7 +43,9 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy(){store.close();super.onDestroy();}
     private int dp(float v){return Math.round(v*getResources().getDisplayMetrics().density);}
     private int bg(){return light?0xFFF5F6F8:Color.BLACK;}
-    private int surface(){return light?Color.WHITE:0xFF171717;}
+    private int surface(){return light?Color.WHITE:0xFF141618;}
+    private int line(){return light?0xFFE1E4E8:0xFF292D30;}
+    private int accent(){return light?0xFF805A00:gold();}
     private int ink(){return light?0xFF151515:0xFFF5F5F5;}
     private int muted(){return light?0xFF555A63:0xFFB3B3B3;}
     private int gold(){return 0xFFFFC107;}
@@ -49,14 +57,54 @@ public final class MainActivity extends Activity {
     private void add(LinearLayout parent,View v,int margin){
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(margin);parent.addView(v,lp);
     }
-    private void section(String title){add(content,text(title,19,ink(),true),10);}
-    private void card(String title,String desc,Runnable action,boolean primary){
-        LinearLayout v=col();v.setPadding(dp(18),dp(16),dp(18),dp(16));v.setMinimumHeight(dp(70));v.setBackground(shape(primary?gold():surface(),16));
-        add(v,text(title,17,primary?Color.BLACK:ink(),true),6);
-        add(v,text(desc,14,primary?0xFF302500:muted(),false),0);
-        v.setClickable(true);v.setFocusable(true);v.setOnClickListener(x->action.run());add(content,v,10);
+    private void section(String title){TextView t=text(title,19,ink(),true);t.setPadding(0,dp(8),0,0);add(content,t,12);}
+    private GradientDrawable outlined(int color,int radius,int stroke){
+        GradientDrawable d=shape(color,radius);d.setStroke(dp(1),stroke);return d;
     }
-    private Button button(String label,Runnable click){Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextColor(ink());b.setMinHeight(dp(48));b.setBackgroundTintList(ColorStateList.valueOf(surface()));b.setOnClickListener(v->click.run());return b;}
+    private void clickable(View view,Drawable background,Runnable action,boolean bright){
+        view.setBackground(new RippleDrawable(ColorStateList.valueOf(bright?0x26000000:light?0x14000000:0x22FFFFFF),background,shape(Color.WHITE,16)));
+        view.setClickable(true);view.setFocusable(true);view.setOnClickListener(v->action.run());
+    }
+    private final class Glyph extends View {
+        private final String kind;private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+        Glyph(String kind,int color){super(MainActivity.this);this.kind=kind;p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.7f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
+        private void poly(Canvas c,float... a){Path path=new Path();path.moveTo(a[0],a[1]);for(int i=2;i<a.length;i+=2)path.lineTo(a[i],a[i+1]);c.drawPath(path,p);}
+        private void rect(Canvas c,float a,float b,float d,float e,float r){c.drawRoundRect(a,b,d,e,r,r,p);}
+        @Override protected void onDraw(Canvas c){super.onDraw(c);float z=Math.min(getWidth(),getHeight())/24f;c.save();c.translate((getWidth()-24*z)/2,(getHeight()-24*z)/2);c.scale(z,z);
+            switch(kind){
+                case "shield":poly(c,12,2,21,6,21,12,18,18,12,22,6,18,3,12,3,6,12,2);poly(c,8,12,11,15,16,9);break;
+                case "home":poly(c,3,11,12,3,21,11);poly(c,5,10,5,21,10,21,10,15,14,15,14,21,19,21,19,10);break;
+                case "agenda":rect(c,3,5,21,21,2);poly(c,7,2,7,8);poly(c,17,2,17,8);poly(c,3,10,21,10);poly(c,7,15,9,17,13,13);break;
+                case "works":rect(c,4,3,15,21,1);poly(c,15,9,21,9,21,21,15,21);for(int i=7;i<19;i+=4){poly(c,7,i,8,i);poly(c,11,i,12,i);}break;
+                case "settings":c.drawCircle(12,12,7,p);c.drawCircle(12,12,2.5f,p);for(int i=0;i<8;i++){double a=i*Math.PI/4;poly(c,12+(float)Math.cos(a)*7,12+(float)Math.sin(a)*7,12+(float)Math.cos(a)*10,12+(float)Math.sin(a)*10);}break;
+                case "routine":rect(c,5,4,20,22,2);rect(c,9,2,16,6,1);poly(c,8,11,10,13,13,9);poly(c,15,11,17,11);poly(c,8,17,10,19,13,15);poly(c,15,17,17,17);break;
+                case "diario":rect(c,5,3,20,21,2);poly(c,8,3,8,21);poly(c,11,8,17,8);poly(c,11,12,17,12);poly(c,11,16,15,16);break;
+                case "nota":poly(c,14,3,5,3,5,21,19,21,19,11);poly(c,11,14,12,10,19,3,22,6,15,13,11,14);break;
+                case "arrow":poly(c,9,6,15,12,9,18);break;
+                case "back":poly(c,14,6,8,12,14,18);break;
+                default:rect(c,4,4,20,20,3);poly(c,8,12,16,12);
+            }c.restore();
+        }
+    }
+    private Glyph glyph(String kind,int color){return new Glyph(kind,color);}
+    private LinearLayout horizontal(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
+    private void iconBox(LinearLayout row,String kind,int fg,int background,int size){
+        android.widget.FrameLayout box=new android.widget.FrameLayout(this);box.setBackground(shape(background,13));Glyph g=glyph(kind,fg);
+        android.widget.FrameLayout.LayoutParams p=new android.widget.FrameLayout.LayoutParams(dp(23),dp(23),Gravity.CENTER);box.addView(g,p);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(size),dp(size));lp.rightMargin=dp(14);row.addView(box,lp);
+    }
+    private void actionRow(String kind,String title,String desc,Runnable action,boolean primary){
+        LinearLayout v=horizontal();v.setPadding(dp(14),dp(15),dp(14),dp(15));v.setMinimumHeight(dp(82));
+        int fg=primary?Color.BLACK:ink(),secondary=primary?0xFF3D3000:muted();
+        iconBox(v,kind,primary?Color.BLACK:accent(),primary?0x26000000:light?0xFFFFF2CD:0xFF29251A,46);
+        LinearLayout words=col();add(words,text(title,16,fg,true),4);add(words,text(desc,13,secondary,false),0);
+        v.addView(words,new LinearLayout.LayoutParams(0,-2,1));v.addView(glyph("arrow",secondary),new LinearLayout.LayoutParams(dp(22),dp(22)));
+        clickable(v,primary?shape(gold(),19):outlined(surface(),19,line()),action,primary);add(content,v,9);
+    }
+    private void card(String title,String desc,Runnable action,boolean primary){actionRow(page.equals("works")?"works":page.equals("settings")?"settings":page,title,desc,action,primary);}
+    private Button button(String label,Runnable click){
+        Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextColor(ink());b.setTextSize(15);b.setMinHeight(dp(52));b.setPadding(dp(16),dp(10),dp(16),dp(10));clickable(b,outlined(surface(),14,line()),click,false);return b;
+    }
     private String today(){return LocalDate.now().toString();}
     private String dayLabel(LocalDate d){return d.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));}
     private String workName(){for(Store.Work w:store.works())if(w.id()==work)return w.name();return null;}
@@ -66,11 +114,20 @@ public final class MainActivity extends Activity {
         getWindow().setStatusBarColor(bg());getWindow().setNavigationBarColor(bg());
         getWindow().getDecorView().setSystemUiVisibility(light?(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR):0);
         root=col();root.setBackgroundColor(bg());setContentView(root);
-        LinearLayout header=col();header.setPadding(dp(20),dp(16),dp(20),dp(10));
-        add(header,text("SST  /  PESSOAL",15,light?0xFF805A00:gold(),true),4);
-        add(header,text(workName()==null?"Ambiente pessoal":workName(),14,muted(),false),0);add(root,header,0);
-        ScrollView sc=new ScrollView(this);sc.setFillViewport(true);
-        content=col();content.setPadding(dp(18),dp(12),dp(18),dp(24));sc.addView(content);
+        LinearLayout header=horizontal();header.setPadding(dp(20),dp(12),dp(20),dp(10));
+        if(!page.equals("home")){
+            Glyph back=glyph("back",ink());back.setContentDescription("Voltar ao início");back.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+            clickable(back,shape(surface(),12),()->go("home"),false);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(48),dp(48));bp.rightMargin=dp(10);header.addView(back,bp);
+        }else iconBox(header,"shield",Color.BLACK,gold(),46);
+        LinearLayout brand=col();add(brand,text("SST Pessoal",21,ink(),true),2);
+        TextView sub=text("SEGURANÇA DO TRABALHO",10,muted(),true);sub.setLetterSpacing(.09f);add(brand,sub,0);
+        header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));add(root,header,0);
+        View divider=new View(this);divider.setBackgroundColor(line());root.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));
+        ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.setClipToPadding(false);
+        content=col();content.setPadding(dp(20),dp(18),dp(20),dp(24));content.setClipToPadding(false);
+        android.widget.FrameLayout center=new android.widget.FrameLayout(this);
+        int maxWidth=dp(680);int available=getResources().getDisplayMetrics().widthPixels;
+        android.widget.FrameLayout.LayoutParams cp=new android.widget.FrameLayout.LayoutParams(Math.min(available,maxWidth),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);center.addView(content,cp);sc.addView(center);
         root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
         switch(page){
             case "works": works();break;
@@ -79,28 +136,52 @@ public final class MainActivity extends Activity {
             case "settings":settings();break;
             default:home();
         }
-        LinearLayout nav=new LinearLayout(this);nav.setBackgroundColor(surface());
+        View bottomLine=new View(this);bottomLine.setBackgroundColor(line());root.addView(bottomLine,new LinearLayout.LayoutParams(-1,dp(1)));
+        LinearLayout nav=horizontal();nav.setPadding(dp(8),dp(5),dp(8),dp(7));nav.setBackgroundColor(surface());
         String[] labels={"Início","Agenda","Obras","Ajustes"};String[] ids={"home","agenda","works","settings"};
-        for(int i=0;i<labels.length;i++){final String id=ids[i];Button b=button(labels[i],()->{if(id.equals("agenda")&&!needWork())return;go(id);});b.setTextSize(12);b.setTextColor(page.equals(id)?(light?0xFF805A00:gold()):ink());nav.addView(b,new LinearLayout.LayoutParams(0,dp(56),1));}
+        for(int i=0;i<labels.length;i++){
+            final String id=ids[i];boolean active=page.equals(id)||(id.equals("home")&&(page.equals("routine")||page.equals("diario")||page.equals("nota")));
+            LinearLayout tab=col();tab.setGravity(Gravity.CENTER);tab.setMinimumHeight(dp(60));
+            android.widget.FrameLayout pill=new android.widget.FrameLayout(this);pill.setBackground(shape(active?(light?0xFFFFE9A9:0xFF332B13):surface(),18));
+            Glyph g=glyph(id,active?accent():muted());pill.addView(g,new android.widget.FrameLayout.LayoutParams(dp(23),dp(23),Gravity.CENTER));
+            tab.addView(pill,new LinearLayout.LayoutParams(dp(54),dp(32)));
+            TextView label=text(labels[i],12,active?accent():muted(),active);label.setGravity(Gravity.CENTER);tab.addView(label);
+            tab.setContentDescription(labels[i]+(active?", selecionado":""));clickable(tab,shape(surface(),16),()->{if(id.equals("agenda")&&!needWork())return;go(id);},false);
+            nav.addView(tab,new LinearLayout.LayoutParams(0,-2,1));
+        }
         root.addView(nav);
     }
+    private int routineCount(long w,String day){int count=0;for(int i=0;i<tasks.length;i++)for(int j=1;j<tasks[i].length;j++)if(store.checked(w,day,i+"-"+j))count++;return count;}
+    private int routineTotal(){int count=0;for(String[] group:tasks)count+=group.length-1;return count;}
     private void home(){
-        add(content,text("Seu trabalho, organizado.",26,ink(),true),6);
-        add(content,text(dayLabel(LocalDate.now())+"  •  Ambiente offline",14,muted(),false),18);
-        card(workName()==null?"Cadastrar sua primeira obra":"Obra ativa: "+workName(),"Selecionar ou cadastrar local de trabalho",()->go("works"),true);
-        section("Rotina profissional");
-        card("Rotina diária","Verificações do início, durante e encerramento",()->{if(needWork())go("routine");},false);
-        card("Agenda","Organize tarefas e compromissos pessoais",()->{if(needWork())go("agenda");},false);
-        section("Registros");
-        card("Diário profissional","Histórico de atividades por obra",()->{if(needWork())go("diario");},false);
-        card("Anotações rápidas","Registre informações em texto",()->{if(needWork())go("nota");},false);
-        add(content,text("Versão de desenvolvimento 0.1.0 — ainda não destinada ao uso profissional final.",13,muted(),false),0);
+        TextView eyebrow=text("PAINEL PROFISSIONAL",11,accent(),true);eyebrow.setLetterSpacing(.12f);add(content,eyebrow,7);
+        add(content,text("Sua jornada em campo",29,ink(),true),5);
+        add(content,text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, dd 'de' MMMM",new java.util.Locale("pt","BR"))),14,muted(),false),20);
+        String name=workName();
+        LinearLayout hero=col();hero.setPadding(dp(19),dp(18),dp(19),dp(18));
+        LinearLayout head=horizontal();TextView label=text("OBRA ATIVA",11,0xFF453500,true);label.setLetterSpacing(.10f);head.addView(label,new LinearLayout.LayoutParams(0,-2,1));head.addView(glyph("works",Color.BLACK),new LinearLayout.LayoutParams(dp(24),dp(24)));add(hero,head,10);
+        add(hero,text(name==null?"Selecione sua obra":name,24,Color.BLACK,true),6);
+        add(hero,text(name==null?"Cadastre um local para organizar seu expediente.":"Seus registros e atividades ficam vinculados a este local.",14,0xFF382D0B,false),14);
+        LinearLayout link=horizontal();link.addView(text(name==null?"Cadastrar obra":"Trocar obra",14,Color.BLACK,true),new LinearLayout.LayoutParams(0,-2,1));link.addView(glyph("arrow",Color.BLACK),new LinearLayout.LayoutParams(dp(20),dp(20)));add(hero,link,0);
+        GradientDrawable warm=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFFFFD54F,0xFFF6B900});warm.setCornerRadius(dp(22));clickable(hero,warm,()->go("works"),true);add(content,hero,22);
+        section("Meu expediente");
+        int count=name==null?0:routineCount(work,today());int total=routineTotal();long pending=name==null?0:store.entries(work,"agenda").stream().filter(e->!e.done()).count();
+        LinearLayout daily=col();daily.setPadding(dp(16),dp(16),dp(16),dp(16));
+        LinearLayout r=horizontal();iconBox(r,"routine",accent(),light?0xFFFFF2CD:0xFF29251A,46);
+        LinearLayout labels=col();add(labels,text("Rotina diária",17,ink(),true),4);add(labels,text(name==null?"Selecione uma obra para começar":count+" de "+total+" verificações concluídas",13,muted(),false),0);r.addView(labels,new LinearLayout.LayoutParams(0,-2,1));r.addView(glyph("arrow",muted()),new LinearLayout.LayoutParams(dp(22),dp(22)));add(daily,r,16);
+        android.widget.ProgressBar progress=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(total);progress.setProgress(count);progress.setProgressTintList(ColorStateList.valueOf(gold()));progress.setProgressBackgroundTintList(ColorStateList.valueOf(line()));daily.addView(progress,new LinearLayout.LayoutParams(-1,dp(9)));
+        clickable(daily,outlined(surface(),19,line()),()->{if(needWork()){routineDay=LocalDate.now();go("routine");}},false);add(content,daily,10);
+        actionRow("agenda","Agenda",name==null?"Organize seus compromissos":pending+" compromisso(s) pendente(s)",()->{if(needWork())go("agenda");},false);
+        section("Registros de campo");
+        actionRow("diario","Diário profissional","Acompanhe o histórico de atividades",()->{if(needWork())go("diario");},false);
+        actionRow("nota","Anotações rápidas","Registre observações do expediente",()->{if(needWork())go("nota");},false);
+        add(content,text("Versão em desenvolvimento • uso pessoal",12,muted(),false),0);
     }
     private void works(){
         section("Minhas obras");
         add(content,button("+ Cadastrar obra",()->{
-            EditText e=new EditText(this);e.setSingleLine(true);e.setHint("Nome ou identificação da obra");
-            AlertDialog d=new AlertDialog.Builder(this).setTitle("Nova obra").setView(e).setNegativeButton("Cancelar",null).setPositiveButton("Salvar",null).create();
+            EditText e=new EditText(new android.view.ContextThemeWrapper(this,light?android.R.style.Theme_Material_Light:android.R.style.Theme_Material));e.setSingleLine(true);e.setHint("Nome ou identificação da obra");
+            AlertDialog d=new AlertDialog.Builder(this,light?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert).setTitle("Nova obra").setView(e).setNegativeButton("Cancelar",null).setPositiveButton("Salvar",null).create();
             d.setOnShowListener(x->d.getButton(-1).setOnClickListener(v->{
                 String n=e.getText().toString().trim();if(n.isEmpty()){e.setError("Informe o nome");return;}
                 try{work=store.addWork(n);prefs.edit().putLong("work",work).apply();d.dismiss();go("works");}catch(android.database.sqlite.SQLiteConstraintException ex){e.setError("Já existe uma obra com esse nome");}
@@ -145,15 +226,15 @@ public final class MainActivity extends Activity {
     private void edit(String kind,Store.Entry e){
         long selected=work;
         LinearLayout form=col();form.setPadding(dp(20),dp(8),dp(20),0);
-        EditText t=new EditText(this);t.setHint("Título");t.setSingleLine(true);EditText b=new EditText(this);b.setHint("Descrição / observações");b.setMinLines(3);b.setGravity(Gravity.TOP);
+        EditText t=new EditText(new android.view.ContextThemeWrapper(this,light?android.R.style.Theme_Material_Light:android.R.style.Theme_Material));t.setHint("Título");t.setSingleLine(true);EditText b=new EditText(new android.view.ContextThemeWrapper(this,light?android.R.style.Theme_Material_Light:android.R.style.Theme_Material));b.setHint("Descrição / observações");b.setMinLines(3);b.setGravity(Gravity.TOP);
         LocalDate[] date={e==null?LocalDate.now():LocalDate.parse(e.day())};
         Button db=new Button(this);db.setText(dayLabel(date[0]));db.setOnClickListener(v->new DatePickerDialog(this,(p,y,m,d)->{date[0]=LocalDate.of(y,m+1,d);db.setText(dayLabel(date[0]));},date[0].getYear(),date[0].getMonthValue()-1,date[0].getDayOfMonth()).show());
         CheckBox done=new CheckBox(this);done.setText("Concluído");
         if(e!=null){t.setText(e.title());b.setText(e.body());done.setChecked(e.done());}
         add(form,t,6);add(form,b,6);add(form,db,6);if(kind.equals("agenda"))add(form,done,6);
         ScrollView scroll=new ScrollView(this);scroll.addView(form);
-        AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle(e==null?"Novo registro":"Editar registro").setView(scroll).setNegativeButton("Cancelar",null).setPositiveButton("Salvar",null);
-        if(e!=null)builder.setNeutralButton("Excluir",(dialog,n)->new AlertDialog.Builder(this).setMessage("Excluir este registro definitivamente?").setNegativeButton("Cancelar",null).setPositiveButton("Excluir",(a,z)->{store.deleteEntry(selected,e.id());render();}).show());
+        AlertDialog.Builder builder=new AlertDialog.Builder(this,light?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert).setTitle(e==null?"Novo registro":"Editar registro").setView(scroll).setNegativeButton("Cancelar",null).setPositiveButton("Salvar",null);
+        if(e!=null)builder.setNeutralButton("Excluir",(dialog,n)->new AlertDialog.Builder(this,light?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert).setMessage("Excluir este registro definitivamente?").setNegativeButton("Cancelar",null).setPositiveButton("Excluir",(a,z)->{store.deleteEntry(selected,e.id());render();}).show());
         AlertDialog d=builder.create();
         d.setOnShowListener(x->d.getButton(-1).setOnClickListener(v->{
             String title=t.getText().toString().trim();if(title.isEmpty()){t.setError("Informe um título");return;}

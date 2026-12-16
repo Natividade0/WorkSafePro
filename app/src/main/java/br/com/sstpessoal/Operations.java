@@ -218,11 +218,11 @@ final class Operations {
         f.dialog=new AlertDialog.Builder(a,a.bg()==Color.BLACK?R.style.SstDialogDark:R.style.SstDialogLight).setTitle((old==null?"Novo · ":"Editar · ")+name(k)).setView(scroll).setNegativeButton("Cancelar",null).setPositiveButton("Salvar",null).create();
         f.dialog.setOnShowListener(d->f.dialog.getButton(-1).setOnClickListener(v->save(f)));
         f.dialog.setOnDismissListener(d->{if(!f.saved)for(String file:f.created)delete(file);if(active==f)active=null;});
-        f.dialog.show();
+        f.dialog.show();a.polishDialog(f.dialog);
     }
     private Spinner spinner(String[] items,int selected){Spinner s=new Spinner(a);ArrayAdapter<String> adapter=new ArrayAdapter<String>(a,android.R.layout.simple_spinner_item,items){
         @Override public View getView(int pos,View convert,android.view.ViewGroup parent){View v=super.getView(pos,convert,parent);if(v instanceof TextView)((TextView)v).setTextColor(a.ink());return v;}
-    };adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(adapter);s.setSelection(selected);s.setBackground(a.outlined(a.surface(),14,a.line()));s.setPadding(a.dp(13),a.dp(10),a.dp(13),a.dp(10));s.setMinimumHeight(a.dp(52));return s;}
+    };adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(adapter);s.setSelection(selected);s.setBackgroundTintList(android.content.res.ColorStateList.valueOf(a.accent()));s.setPadding(a.dp(13),a.dp(10),a.dp(13),a.dp(10));s.setMinimumHeight(a.dp(52));return s;}
     private void check(LinearLayout p,Form f,String label,String state){a.add(p,a.text(label,15,a.ink(),true),4);Spinner s=spinner(STATES,Math.max(0,Arrays.asList(STATES).indexOf(state)));f.checks.add(s);a.add(p,s,10);}
     private void save(Form f){
         String title=f.title.getText().toString().trim();if(title.isEmpty()){f.title.setError("Informe um título");return;}

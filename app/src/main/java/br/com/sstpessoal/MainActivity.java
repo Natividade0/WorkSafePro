@@ -342,7 +342,7 @@ public final class MainActivity extends Activity {
         LinearLayout form=col();form.setPadding(dp(20),dp(8),dp(20),0);
         EditText t=new EditText(new android.view.ContextThemeWrapper(this,light?android.R.style.Theme_Material_Light:android.R.style.Theme_Material));t.setHint("Título");t.setSingleLine(true);styleInput(t);EditText b=new EditText(new android.view.ContextThemeWrapper(this,light?android.R.style.Theme_Material_Light:android.R.style.Theme_Material));b.setHint("Descrição / observações");b.setMinLines(3);b.setGravity(Gravity.TOP);styleInput(b);
         LocalDate[] date={e==null?(kind.equals("agenda")&&agendaFilter!=null?agendaFilter:LocalDate.now()):LocalDate.parse(e.day())};
-        Button db=button(dayLabel(date[0]),()->new DatePickerDialog(this,(p,y,m,d)->{date[0]=LocalDate.of(y,m+1,d);db.setText(dayLabel(date[0]));},date[0].getYear(),date[0].getMonthValue()-1,date[0].getDayOfMonth()).show());
+        Button db=button(dayLabel(date[0]),()->{});db.setOnClickListener(v->new DatePickerDialog(this,(p,y,m,d)->{date[0]=LocalDate.of(y,m+1,d);db.setText(dayLabel(date[0]));},date[0].getYear(),date[0].getMonthValue()-1,date[0].getDayOfMonth()).show());
         CheckBox done=new CheckBox(this);done.setText("Concluído");
         if(e!=null){t.setText(e.title());b.setText(e.body());done.setChecked(e.done());}
         add(form,t,6);add(form,b,6);add(form,db,6);if(kind.equals("agenda"))add(form,done,6);

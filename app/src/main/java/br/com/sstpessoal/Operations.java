@@ -58,6 +58,8 @@ final class Operations {
                 note(n+" de "+Knowledge.topics.length+" conteúdos iniciais concluídos");
                 route("academy","Normas regulamentadoras","Referências e acesso ao texto oficial","norms");
                 route("shield","Favoritos","Conteúdos salvos para consulta","favorites");
+                a.actionRow("academy","Dicionário técnico","Siglas e conceitos de SST",this::dictionary,false);
+                a.actionRow("shield","Limites profissionais e emergências","Atribuições, comunicação e apoio especializado",this::limits,false);
                 a.section("Trilhas industriais");topics("lesson","");break;
             case "more":
                 heading("ESPAÇO PESSOAL","Ferramentas","Organize sua rotina e suas preferências.");
@@ -86,13 +88,21 @@ final class Operations {
             case "inspection":
                 heading("PREVENÇÃO EM CAMPO","Inspeções","Selecione uma atividade para abrir seu checklist. Conteúdo inicial sujeito a revisão.");
                 for(Knowledge.Topic t:Knowledge.topics)a.actionRow("routine",t.title(),t.category(),()->start("inspection",null,t),false);
-                a.section("Inspeções registradas");history("inspection");break;
+                a.add(a.content,a.button("+ Checklist personalizado",()->start("inspection",null,null)),8);a.section("Inspeções registradas");history("inspection");break;
             case "history":
                 heading("REGISTROS OPERACIONAIS","Histórico da obra","Consulte e edite os registros vinculados à obra selecionada.");history(null);break;
             default:
                 heading("GESTÃO POR OBRA",name(page),page.equals("aso")?"Registre apenas identificador, datas e informações administrativas necessárias. Não registre diagnósticos, prontuários ou dados clínicos.":page.equals("training")?"Controle validade conforme documentação e requisitos aplicáveis. Não presume autorização de trabalho.":"Cadastre, acompanhe e exporte seus registros.");
                 a.add(a.content,a.button("+ Novo registro",()->start(page,null,null)),12);history(page);
         }
+    }
+    private void dictionary(){
+        String[] terms={"APR — Análise preliminar de risco: ferramenta para identificar perigos e medidas antes do serviço.","PT — Permissão de trabalho: documento de autorização conforme requisitos e procedimento aplicáveis.","PGR — Programa de gerenciamento de riscos: instrumento de gestão dos riscos ocupacionais.","GRO — Gerenciamento de riscos ocupacionais.","ASO — Atestado de Saúde Ocupacional: documento emitido no contexto do PCMSO.","PCMSO — Programa de Controle Médico de Saúde Ocupacional.","DDS — Diálogo Diário de Segurança: conversa preventiva, não substitui treinamento obrigatório.","EPI — Equipamento de proteção individual.","EPC — Equipamento de proteção coletiva.","CA — Certificado de Aprovação de EPI.","LOTO — Bloqueio e etiquetagem de fontes de energia.","Evidência — Registro objetivo de uma condição observada; não comprova isoladamente conformidade."};
+        new AlertDialog.Builder(a,a.bg()==Color.BLACK?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle("Dicionário técnico").setItems(terms,(d,w)->new AlertDialog.Builder(a,a.bg()==Color.BLACK?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle("Conceito").setMessage(terms[w]).setPositiveButton("Fechar",null).show()).setNegativeButton("Fechar",null).show();
+    }
+    private void limits(){
+        String text="OBSERVAR E COMUNICAR\nIdentifique condições observáveis, confira documentação aplicável, oriente dentro das suas atribuições e registre fatos.\n\nLIMITES\nNão valide cálculo estrutural, ancoragem, dimensionamento, exposição ocupacional ou aptidão médica sem competência e atribuição específicas. Não presuma que ser TST autoriza a ministrar qualquer treinamento. Confirme requisitos legais e da empresa.\n\nEMERGÊNCIA\nNão entre em áreas perigosas nem improvise resgate. Acione o plano local, equipe competente e serviço de emergência (193 Bombeiros; 192 SAMU, conforme situação). Informe localização e condição observada.\n\nMaterial inicial de apoio, não substitui legislação nem procedimentos.";
+        new AlertDialog.Builder(a,a.bg()==Color.BLACK?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle("Atuação profissional").setMessage(text).setPositiveButton("Fechar",null).show();
     }
     private boolean match(Knowledge.Topic t,String term){return (t.title()+" "+t.category()+" "+Knowledge.lesson(t)).toLowerCase(Locale.ROOT).contains(term);}
     private void topics(String mode,String query){int found=0;for(Knowledge.Topic t:Knowledge.topics){if(mode.equals("favorite")&&!db.learning(t.title(),"favorite"))continue;if(!match(t,query))continue;found++;String status=db.learning(t.title(),"done")?" • Estudado":"";a.actionRow(mode.equals("dds")?"field":"academy",t.title(),t.category()+status,()->topic(t,mode.equals("dds")),false);}if(found==0)note("Nenhum conteúdo salvo.");}
@@ -106,9 +116,16 @@ final class Operations {
         CheckBox favorite=new CheckBox(new ContextThemeWrapper(a,a.bg()==Color.BLACK?android.R.style.Theme_Material:android.R.style.Theme_Material_Light));favorite.setText("Salvar nos favoritos");favorite.setTextColor(a.ink());favorite.setChecked(db.learning(t.title(),"favorite"));favorite.setOnCheckedChangeListener((v,on)->db.learning(t.title(),"favorite",on));a.add(p,favorite,5);
         if(!dds){CheckBox studied=new CheckBox(a);studied.setText("Marcar como estudado");studied.setTextColor(a.ink());studied.setChecked(db.learning(t.title(),"done"));studied.setOnCheckedChangeListener((v,on)->db.learning(t.title(),"done",on));a.add(p,studied,8);
             a.add(p,a.text("Questão prática",18,a.ink(),true),5);a.add(p,a.text(t.question(),15,a.ink(),false),8);
-            TextView explanation=a.text(t.action()+"\n"+t.limit(),15,a.ink(),false);explanation.setVisibility(View.GONE);a.add(p,a.button("Conferir orientação",()->explanation.setVisibility(View.VISIBLE)),8);a.add(p,explanation,8);}
+            TextView explanation=a.text(t.action()+"\n"+t.limit(),15,a.ink(),false);explanation.setVisibility(View.GONE);a.add(p,a.button("Conferir orientação",()->explanation.setVisibility(View.VISIBLE)),8);a.add(p,a.button("Praticar decisão em campo",()->caseStudy(t)),8);a.add(p,explanation,8);}
         ScrollView scroll=new ScrollView(a);scroll.addView(p);
         AlertDialog dialog=new AlertDialog.Builder(a,a.bg()==Color.BLACK?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle(t.title()).setView(scroll).setNegativeButton("Fechar",(d,w)->a.render()).setPositiveButton(dds?"Registrar DDS":"Iniciar inspeção",(d,w)->start(dds?"dds":"inspection",null,t)).create();dialog.show();
+    }
+    private void caseStudy(Knowledge.Topic t){
+        String[] options={t.action(),"Registrar somente uma foto e deixar a exposição continuar, sem comunicar ninguém.","Assumir a autorização e validar a operação sem consultar o responsável."};
+        java.util.List<String> choices=new java.util.ArrayList<>(java.util.Arrays.asList(options));java.util.Collections.shuffle(choices);
+        new AlertDialog.Builder(a,a.bg()==Color.BLACK?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle("Caso prático: "+t.title()).setItems(choices.toArray(new String[0]),(d,w)->{
+            boolean ok=choices.get(w).equals(options[0]);new AlertDialog.Builder(a,a.bg()==Color.BLACK?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle(ok?"Conduta adequada":"Reveja a conduta").setMessage(t.context()+"\n\n"+t.action()+"\n\n"+t.limit()).setPositiveButton("Entendi",null).show();
+        }).setNegativeButton("Voltar",null).show();
     }
     private JSONObject json(String s){try{return new JSONObject(s);}catch(Exception e){return new JSONObject();}}
     private void put(JSONObject j,String key,Object v){try{j.put(key,v);}catch(JSONException e){throw new IllegalStateException(e);}}
@@ -118,6 +135,10 @@ final class Operations {
     void integrated(String kind){
         List<Store.Operation> list=db.operations(a.work,null);boolean shown=false;
         for(Store.Operation o:list){JSONObject j=json(o.data());boolean relevant=kind.equals("diario")&&(o.kind().equals("dds")||o.kind().equals("inspection")||o.kind().equals("issue")||o.kind().equals("documents"))||kind.equals("agenda")&&((o.kind().equals("issue")&&!j.optString("state").equals("Resolvida"))||((o.kind().equals("aso")||o.kind().equals("training"))&&!j.optString("due").isEmpty()));
+            if(relevant&&kind.equals("agenda")&&a.agendaFilter!=null){
+                String date=j.optString("due");if(date.isEmpty())date=o.day();
+                relevant=date.equals(a.agendaFilter.toString());
+            }
             if(relevant){if(!shown){a.section("Registros integrados");shown=true;}a.actionRow("management",o.title(),name(o.kind())+" • "+summary(o),()->details(o),false);}}
         if(shown)a.section("Registros pessoais");
     }
@@ -169,7 +190,12 @@ final class Operations {
             f.extra=input(p,"Local e responsável comunicado",f.old.optString("extra"),false);f.due=date(p,"Prazo acordado",f.old.optString("due"),true);String[] states={"Aberta","Comunicada","Em tratamento","Resolvida"};f.state=spinner(states,Math.max(0,Arrays.asList(states).indexOf(f.old.optString("state"))));a.add(p,f.state,12);
         }
         if(k.equals("inspection")){
-            JSONArray saved=f.old.optJSONArray("checks");if(saved!=null){for(int i=0;i<saved.length();i++){JSONObject c=saved.optJSONObject(i);if(c!=null){f.items.add(c.optString("item"));check(p,f,c.optString("item"),c.optString("state"));}}}else if(t!=null){for(String raw:t.observe().split(";")){String item=raw.trim();if(!item.isEmpty()){f.items.add(item);check(p,f,item,STATES[0]);}}}
+            LinearLayout checklist=a.col();a.add(p,checklist,6);
+            JSONArray saved=f.old.optJSONArray("checks");if(saved!=null){for(int i=0;i<saved.length();i++){JSONObject c=saved.optJSONObject(i);if(c!=null){f.items.add(c.optString("item"));check(checklist,f,c.optString("item"),c.optString("state"));}}}else if(t!=null){for(String raw:t.observe().split(";")){String item=raw.trim();if(!item.isEmpty()){f.items.add(item);check(checklist,f,item,STATES[0]);}}}
+            a.add(p,a.button("+ Adicionar item de verificação",()->{
+                EditText e=field("O que deve ser verificado?","");AlertDialog d=new AlertDialog.Builder(a,a.bg()==Color.BLACK?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle("Novo item").setView(e).setNegativeButton("Cancelar",null).setPositiveButton("Adicionar",null).create();
+                d.setOnShowListener(x->d.getButton(-1).setOnClickListener(v->{String item=e.getText().toString().trim();if(item.isEmpty()){e.setError("Informe o item");return;}f.items.add(item);check(checklist,f,item,STATES[0]);d.dismiss();}));d.show();
+            }),8);
             if(t!=null)a.add(p,a.button("Entender riscos e limites desta atividade",()->new AlertDialog.Builder(a,a.bg()==Color.BLACK?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle("Aprendizado em campo").setMessage(Knowledge.lesson(t)).setPositiveButton("Voltar ao checklist",null).show()),8);
         }
         if(k.equals("documents")){
@@ -205,6 +231,7 @@ final class Operations {
         if(f.due!=null)put(j,"due",f.due.getTag().toString());
         if(f.worker!=null){int pos=f.worker.getSelectedItemPosition();if(pos<=0){toast("Selecione um trabalhador.");return;}Store.Operation w=f.workers.get(pos-1);put(j,"worker_id",w.id());put(j,"worker",w.title());}
         if(f.state!=null)put(j,"state",f.state.getSelectedItem().toString());
+        if(f.kind.equals("inspection")&&f.items.isEmpty()){toast("Adicione pelo menos um item de verificação.");return;}
         if(!f.items.isEmpty()){JSONArray checks=new JSONArray();for(int i=0;i<f.items.size();i++){JSONObject c=new JSONObject();put(c,"item",f.items.get(i));put(c,"state",f.checks.get(i).getSelectedItem().toString());checks.put(c);}put(j,"checks",checks);}
         if(f.kind.equals("dds"))put(j,"people",f.people);put(j,"photos",f.photos);
         try{db.saveOperation(f.id,f.work,f.kind,(String)f.day.getTag(),title,j.toString());f.saved=true;Set<String> kept=files(j);for(String file:files(f.old))if(!kept.contains(file))delete(file);for(String file:f.created)if(!kept.contains(file))delete(file);f.dialog.dismiss();a.render();toast("Registro salvo na obra.");}catch(Exception e){toast("Não foi possível salvar: "+e.getClass().getSimpleName());}

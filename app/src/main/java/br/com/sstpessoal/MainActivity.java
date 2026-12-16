@@ -29,6 +29,7 @@ public final class MainActivity extends Activity {
     LinearLayout content;
     private String page="home";
     private LocalDate routineDay=LocalDate.now();
+    LocalDate agendaFilter;
     private final String[][] tasks={
         {"Início do expediente","Conferir as atividades previstas","Revisar pendências da obra","Preparar o DDS","Verificar documentação aplicável"},
         {"Durante o expediente","Realizar as inspeções previstas","Acompanhar serviços críticos","Registrar e comunicar irregularidades","Registrar orientações prestadas"},
@@ -236,9 +237,12 @@ public final class MainActivity extends Activity {
     private String titleFor(String kind){return kind.equals("agenda")?"Agenda":kind.equals("diario")?"Diário profissional":"Anotações";}
     private void entries(String kind){
         if(workName()==null){go("works");return;}
-        section(titleFor(kind));add(content,button("+ Novo registro",()->edit(kind,null)),12);
+        section(titleFor(kind));
+        if(kind.equals("agenda"))agendaCalendar();
+        add(content,button("+ Novo registro",()->edit(kind,null)),12);
         if(kind.equals("diario")||kind.equals("agenda"))ops.integrated(kind);
         List<Store.Entry> list=store.entries(work,kind);
+        if(kind.equals("agenda")&&agendaFilter!=null)list.removeIf(e->!e.day().equals(agendaFilter.toString()));
         if(list.isEmpty())add(content,text("Nenhum registro nesta obra. Use o botão acima para começar.",15,muted(),false),8);
         for(Store.Entry e:list){
             String desc=dayLabel(LocalDate.parse(e.day()))+(kind.equals("agenda")?(e.done()?" • Concluído":" • Pendente"):"");
@@ -246,11 +250,27 @@ public final class MainActivity extends Activity {
             card(e.title(),desc,()->edit(kind,e),false);
         }
     }
+    private void agendaCalendar(){
+        LocalDate anchor=agendaFilter==null?LocalDate.now():agendaFilter;
+        LocalDate monday=anchor.minusDays(anchor.getDayOfWeek().getValue()-1);
+        LinearLayout bar=horizontal();
+        Button prev=button("‹",()->{agendaFilter=anchor.minusWeeks(1);render();});Button next=button("›",()->{agendaFilter=anchor.plusWeeks(1);render();});
+        bar.addView(prev,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        TextView month=text(anchor.format(DateTimeFormatter.ofPattern("MMMM yyyy",new java.util.Locale("pt","BR"))),17,ink(),true);month.setGravity(Gravity.CENTER);bar.addView(month,new LinearLayout.LayoutParams(0,dp(48),1));bar.addView(next,new LinearLayout.LayoutParams(dp(48),dp(48)));add(content,bar,6);
+        LinearLayout week=horizontal();String[] weekdays={"S","T","Q","Q","S","S","D"};
+        for(int i=0;i<7;i++){LocalDate day=monday.plusDays(i);boolean selected=agendaFilter!=null&&day.equals(agendaFilter);LinearLayout cell=col();cell.setGravity(Gravity.CENTER);cell.setPadding(0,dp(8),0,dp(8));
+            TextView label=text(weekdays[i],11,selected?Color.BLACK:muted(),false);label.setGravity(Gravity.CENTER);add(cell,label,4);
+            TextView num=text(""+day.getDayOfMonth(),17,selected?Color.BLACK:ink(),true);num.setGravity(Gravity.CENTER);add(cell,num,0);
+            clickable(cell,shape(selected?gold():surface(),12),()->{agendaFilter=day;render();},selected);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(64),1);lp.rightMargin=dp(3);week.addView(cell,lp);
+        }add(content,week,8);
+        add(content,button("Selecionar data no calendário",()->new DatePickerDialog(this,(v,y,m,d)->{agendaFilter=LocalDate.of(y,m+1,d);render();},anchor.getYear(),anchor.getMonthValue()-1,anchor.getDayOfMonth()).show()),5);
+        add(content,button(agendaFilter==null?"Exibindo todos os dias":"Ver todos os dias",()->{agendaFilter=null;render();}),10);
+    }
     private void edit(String kind,Store.Entry e){
         long selected=work;
         LinearLayout form=col();form.setPadding(dp(20),dp(8),dp(20),0);
         EditText t=new EditText(new android.view.ContextThemeWrapper(this,light?android.R.style.Theme_Material_Light:android.R.style.Theme_Material));t.setHint("Título");t.setSingleLine(true);EditText b=new EditText(new android.view.ContextThemeWrapper(this,light?android.R.style.Theme_Material_Light:android.R.style.Theme_Material));b.setHint("Descrição / observações");b.setMinLines(3);b.setGravity(Gravity.TOP);
-        LocalDate[] date={e==null?LocalDate.now():LocalDate.parse(e.day())};
+        LocalDate[] date={e==null?(kind.equals("agenda")&&agendaFilter!=null?agendaFilter:LocalDate.now()):LocalDate.parse(e.day())};
         Button db=new Button(this);db.setText(dayLabel(date[0]));db.setOnClickListener(v->new DatePickerDialog(this,(p,y,m,d)->{date[0]=LocalDate.of(y,m+1,d);db.setText(dayLabel(date[0]));},date[0].getYear(),date[0].getMonthValue()-1,date[0].getDayOfMonth()).show());
         CheckBox done=new CheckBox(this);done.setText("Concluído");
         if(e!=null){t.setText(e.title());b.setText(e.body());done.setChecked(e.done());}

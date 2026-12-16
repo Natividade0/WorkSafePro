@@ -250,7 +250,7 @@ final class Operations {
         @Override protected void onDraw(Canvas c){c.drawColor(Color.WHITE);c.drawPath(path,paint);}
         @Override public boolean onTouchEvent(android.view.MotionEvent e){switch(e.getActionMasked()){case MotionEvent.ACTION_DOWN:getParent().requestDisallowInterceptTouchEvent(true);path.moveTo(e.getX(),e.getY());return true;case MotionEvent.ACTION_MOVE:path.lineTo(e.getX(),e.getY());drawn=true;invalidate();return true;case MotionEvent.ACTION_UP:case MotionEvent.ACTION_CANCEL:getParent().requestDisallowInterceptTouchEvent(false);return true;}return true;}
         void clear(){path.reset();drawn=false;invalidate();}
-        Bitmap bitmap(){Bitmap b=Bitmap.createBitmap(Math.max(1,getWidth()),Math.max(1,getHeight()),Bitmap.Config.ARGB_8888);onDraw(new Canvas(b));return b;}
+        Bitmap bitmap(){Bitmap b=Bitmap.createBitmap(Math.max(1,getWidth()),Math.max(1,getHeight()),Bitmap.Config.ARGB_8888);draw(new Canvas(b));return b;}
     }
     private void refreshPeople(Form f){f.participants.removeAllViews();for(int i=0;i<f.people.length();i++){final int index=i;JSONObject j=f.people.optJSONObject(i);if(j==null)continue;a.add(f.participants,a.text(j.optString("name"),15,a.ink(),true),3);preview(f.participants,j.optString("sign"));a.add(f.participants,a.button("Remover participante",()->{f.people.remove(index);refreshPeople(f);}),8);}}
     private void refreshPhotos(Form f){f.attachments.removeAllViews();for(int i=0;i<f.photos.length();i++){final int idx=i;preview(f.attachments,f.photos.optString(i));a.add(f.attachments,a.button("Remover foto",()->{f.photos.remove(idx);refreshPhotos(f);}),8);}}

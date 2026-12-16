@@ -17,6 +17,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.6.1'
+          cache-read-only: false
       - name: Verify and install required Android SDK packages
         shell: bash
         run: |
@@ -39,7 +40,12 @@ jobs:
           test -f "$sdk/platforms/android-35/android.jar"
           test -x "$sdk/build-tools/35.0.0/aapt2"
       - name: Compile and lint
-        run: gradle --no-daemon :app:assembleDebug :app:lintDebug
+        run: |
+          for attempt in 1 2 3; do
+            if gradle --no-daemon :app:assembleDebug :app:lintDebug; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then sleep $((attempt * 20)); fi
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: SST-Pessoal-debug

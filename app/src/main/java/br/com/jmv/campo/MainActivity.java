@@ -22,13 +22,14 @@ import javax.crypto.spec.GCMParameterSpec;
 public class MainActivity extends Activity {
     private static final String ORIGIN="https://appassets.androidplatform.net/";
     private WebView web;
+    private Preview preview;
     private ValueCallback<Uri[]> selection;
     private Uri camera;
     private File sending;
     private String folderId;
     private CancellationSignal prompt;
     private final Handler timer=new Handler(Looper.getMainLooper());
-    private final Runnable lock=()->{if(prompt!=null)prompt.cancel();web.loadUrl(ORIGIN+"index.html");};
+    private final Runnable lock=()->{if(preview!=null)preview.dismiss();if(prompt!=null)prompt.cancel();web.loadUrl(ORIGIN+"index.html");};
     private long last;
     private void reset(){
         last=SystemClock.elapsedRealtime();
@@ -44,7 +45,7 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy(){
         timer.removeCallbacks(lock);
         if(prompt!=null)prompt.cancel();
-        web.destroy();super.onDestroy();
+        if(preview!=null)preview.dismiss();web.destroy();super.onDestroy();
     }
     private File shared(String name){File d=new File(getCacheDir(),"share");d.mkdirs();return new File(d,name);}
     private Uri uri(File f){return FileProvider.getUriForFile(this,getPackageName()+".files",f);}
@@ -186,7 +187,7 @@ public class MainActivity extends Activity {
             }
             runOnUiThread(()->{
                 try{
-                    if(action.equals("share")){
+                    if(action.equals("preview")){preview=new Preview(MainActivity.this,f);}else if(action.equals("share")){
                         Intent i=new Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM,uri(f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         startActivity(Intent.createChooser(i,"Compartilhar PDF"));
                     }else{

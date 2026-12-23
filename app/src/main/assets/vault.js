@@ -37,12 +37,12 @@ function sendFile(name,data,action='save'){
  if(!Device.finish(action,uid))throw Error('Falha na exportação. Verifique o espaço e o acesso à pasta.')
 }
 const lastBackup=()=>localStorage.getItem('backup'+uid)||'';
-function saved(name){if(name.endsWith('.sst'))localStorage.setItem('backup'+uid,today());notice('Arquivo salvo.')}
+function saved(name){if(name.endsWith('.sst')){localStorage.setItem('backup'+uid,today());if(db)schedule()}notice('Arquivo salvo.')}
 function schedule(){
  if(!window.Device)return;
  const dates=new Set();
  for(const r of pending())for(const n of r.alerts||[0])dates.add(shift(r.f.due,-n));
- dates.add(shift(lastBackup()||today(),7));
+ if(!localStorage.getItem('first'+uid))localStorage.setItem('first'+uid,today());dates.add(shift(lastBackup()||localStorage.getItem('first'+uid),7));
  Device.dates(uid,[...dates].join(','))
 }
 function automatic(pack){
@@ -68,10 +68,10 @@ async function authenticate(mode,form){
  const data=new FormData(form),pass=data.get('pass'),email=data.get('email')?.trim().toLowerCase();
  if(mode==='restore'){
   const p=JSON.parse(await data.get('file').text()),k=await derive(pass,p.salt),d=await unseal(p,k);
-  if(!d.email||!Array.isArray(d.records)||!d.cfg)throw Error('Backup inválido.');
+  await validateBackup(d);
   const id=await digest(d.email),existing=await account(id);
   if(existing){
-   const current=prompt('Para substituir a conta '+d.email+', informe a senha atual do aparelho.');
+   const current=await localPassword();
    if(!current)return;
    await unseal(existing,await derive(current,existing.salt))
   }
@@ -96,4 +96,19 @@ async function changePass(form){
  const s=b64(random(16)),k=await derive(pass,s),p=await seal(db,k,s);
  await account(uid,p);key=k;salt=s;window.Device?.disable(uid);
  localStorage.removeItem('backup'+uid);page('Conta');notice('Senha alterada. Reative a biometria e gere outro backup.')
+}
+async function validateBackup(d){
+ const image=v=>!v||/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v);
+ if(!d.cfg||!image(d.cfg.logo)||typeof d.email!=='string'||!d.name||!Array.isArray(d.records)||!d.templates)throw Error('Dados de backup inválidos.');
+ for(const r of d.records){
+  if(!Object.hasOwn(types,r.t)||!r.f||!r.cfg||!image(r.cfg.logo)||!image(r.signature)||!r.signers.every(s=>image(s.sig))||!r.photos.every(p=>p.pdf||image(p.data))||!await checkHash(r))throw Error('Registro inválido no backup.');
+ }
+}
+function localPassword(){
+ return new Promise(resolve=>{
+  const d=$('dialog');
+  d.innerHTML='<form method="dialog"><label>Senha atual da conta neste aparelho<input type="password" required></label><button class="primary">Conferir</button></form>';
+  d.querySelector('form').onsubmit=e=>{e.preventDefault();let password=d.querySelector('input').value;d.close();resolve(password)};
+  d.oncancel=()=>resolve(null);d.showModal()
+ })
 }

@@ -40,7 +40,7 @@ function stock(exclude){
  for(let r of latest().slice().reverse())if(r.final&&['EPI','EST'].includes(r.t)&&r.id!==exclude){
   let k=stockKey(r.f),o=map[k]??={name:r.f.item,ca:r.f.ca,total:0,min:0};
   o.total+=(r.f.movement==='Entrada'?1:-1)*Number(r.f.qty);
-  if(r.f.min!==' '&&r.f.min)o.min=Number(r.f.min)
+  if(r.f.min)o.min=Number(r.f.min)
  }
  return map
 }
@@ -63,7 +63,7 @@ function startForm(t,old){
  if(old?.final){draft.prev=old.id;draft.signers.forEach(s=>delete s.sig);delete draft.signature;draft.f.revision='';delete draft.id}
  draft.final=false;
  let f=draft.f;
- render(top(types[t],draft.prev?'Nova revisão':'Registro de campo')+'<form id="record">'+
+ render(pageTitle(types[t],draft.prev?'Nova revisão':'Registro de campo')+'<form id="record">'+
  '<div class="box"><div class="fields">'+fields('date:date! time:time!',f)+'</div>'+fields((t==='OBR'?'':'site:sites sector ')+'owner!'+(draft.prev?' revision!':''),f)+'</div>'+
  (['INS','PT','APR','EPI'].includes(t)?'<p>Modelo inicial. Valide os critérios com a empresa, o procedimento da atividade e o fabricante. O aplicativo não libera o serviço.</p>':'')+
  '<div class="box">'+fields(schemas[t],f)+'<div id="extra"></div>'+fields('notes:area',f)+'</div>'+

@@ -17,7 +17,7 @@ const icons={
 function icon(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+(icons[k]||icons[{COL:'Equipe',AGE:'Agenda',OCO:'NC',OBR:'EST'}[k]]||icons.Registros)+'"/></svg>'}
 function button(label,a,v='',cls=''){return '<button type="button" class="'+cls+'" data-act="'+a+'" data-v="'+html(v)+'">'+label+'</button>'}
 const empty=s=>'<p class="empty">'+s+'</p>';
-const top=(title,subtitle='SST Campo')=>'<div class="bar"><div><em>'+html(subtitle)+'</em><h1>'+html(title)+'</h1></div>'+button(icon('back')+' Voltar','back')+'</div>';
+const pageTitle=(title,subtitle='SST Campo')=>'<div class="bar"><div><em>'+html(subtitle)+'</em><h1>'+html(title)+'</h1></div>'+button(icon('back')+' Voltar','back')+'</div>';
 let timer,tab='Início',current,view,filter='',running=false;
 function notice(s){clearTimeout(timer);$('#toast').textContent=s;timer=setTimeout(()=>$('#toast').textContent='',4800)}
 async function run(fn){if(running)return;running=true;try{await fn()}catch(e){console.error(e);notice(e.message||'Erro no processamento.')}finally{running=false}}
@@ -65,7 +65,7 @@ function page(name,kind=''){
   render(s);$('main').oninput=()=>{if($('#results'))refresh()};refresh();return
  }else if(name==='Conta'){
   const auto=window.Device?.hasFolder(uid);
-  s+=top('Conta e configurações',db.email)+'<div class="flex">'+button('Bloquear e sair','logout','','primary')+button('Ativar biometria','enroll')+button('Desativar biometria','disable')+'</div><p>Bloqueio após 5 minutos de inatividade. Salve o rascunho antes de sair.</p>'+
+  s+=pageTitle('Conta e configurações',db.email)+'<div class="flex">'+button('Bloquear e sair','logout','','primary')+button('Ativar biometria','enroll')+button('Desativar biometria','disable')+'</div><p>Bloqueio após 5 minutos de inatividade. Salve o rascunho antes de sair.</p>'+
   '<div class="box"><em>Proteção de dados</em><h2>Backup e transferência</h2><p>Última cópia neste aparelho • '+fmt(lastBackup())+'</p><p>Use a senha da conta vigente na data da cópia para restaurar pelo login. Guarde o arquivo em local autorizado e protegido.</p><div class="flex">'+button('Exportar backup','backup','','primary')+button(auto?'Desativar cópia diária':'Escolher pasta automática',auto?'stopAuto':'folder')+'</div><small>A cópia diária é feita no primeiro acesso ou salvamento do dia, com a conta desbloqueada. A pasta pode ser externa.</small></div>'+
   '<details><summary>Identidade da empresa e obra padrão</summary><form id="identity"><img id="brandImg" class="brand" src="'+(db.cfg.logo||'jmv.webp')+'">'+button('Trocar logo','logo','','light')+fields('brand! company! cnpj! address site:sites registry color:color prefix!',db.cfg)+'<button class="primary">Salvar configurações</button></form></details>'+
   '<details><summary>Alterar senha</summary><form id="password"><label>Senha atual<input type="password" name="old" required></label><label>Nova senha<input name="pass" minlength="10" required type="password"></label><label>Confirmar<input type="password" name="repeat" required></label><button>Atualizar senha</button></form></details><p>SST Campo • Piloto 1.0</p>';
@@ -86,12 +86,12 @@ function calendar(month){
  $('#dueList').innerHTML='<h2>Vencidos</h2>'+rows(p.filter(r=>r.f.due<today()),'Nenhum vencido.')+'<h2>Próximos</h2>'+rows(p.filter(r=>r.f.due>=today()),'Nenhum prazo pendente.')
 }
 function inventory(){
- view='stock';draft=null;render(top('Estoque')+'<div class="flex">'+button('+ Movimentação','new','EST','primary')+button('Entregar EPI','new','EPI')+button('Histórico','history','EST')+'</div>'+(Object.values(stock()).map(o=>'<div class="box"><b>'+html(o.name)+'</b><p>CA '+html(o.ca)+'</p><strong class="'+(o.total<=o.min?'warn':'')+'">'+o.total+' em estoque</strong><small>Mínimo '+o.min+'</small></div>').join('')||empty('Registre uma entrada antes da primeira entrega.')))
+ view='stock';draft=null;render(pageTitle('Estoque')+'<div class="flex">'+button('+ Movimentação','new','EST','primary')+button('Entregar EPI','new','EPI')+button('Histórico','history','EST')+'</div>'+(Object.values(stock()).map(o=>'<div class="box"><b>'+html(o.name)+'</b><p>CA '+html(o.ca)+'</p><strong class="'+(o.total<=o.min?'warn':'')+'">'+o.total+' em estoque</strong><small>Mínimo '+o.min+'</small></div>').join('')||empty('Registre uma entrada antes da primeira entrega.')))
 }
 function detail(id){
  const r=get(id);current=r;view='detail';draft=null;
  let next=db.records.find(x=>x.prev===id);
- let s=top(titleOf(r),types[r.t])+'<small>'+html(r.code)+' • Revisão '+r.rev+' • '+(r.final?'Finalizado':'Rascunho')+'</small><div class="flex">'+button('Salvar PDF','pdf','','primary')+button('Compartilhar','share')+(next?button('Revisão seguinte','detail',next.id):button(r.final?'Criar revisão':'Continuar','edit'))+(r.prev?button('Revisão anterior','detail',r.prev):'')+'</div>';
+ let s=pageTitle(titleOf(r),types[r.t])+'<small>'+html(r.code)+' • Revisão '+r.rev+' • '+(r.final?'Finalizado':'Rascunho')+'</small><div class="flex">'+button('Visualizar PDF','preview','','primary')+button('Salvar PDF','pdf')+button('Compartilhar','share')+(next?button('Revisão seguinte','detail',next.id):button(r.final?'Criar revisão':'Continuar','edit'))+(r.prev?button('Revisão anterior','detail',r.prev):'')+'</div>';
  if(r.t==='COL'&&r.final){
   const linked=latest().filter(x=>get(x.f.person)?.code===r.code||x.signers.some(a=>get(a.id)?.code===r.code));
   s+='<div class="flex">'+button('+ Prazo','linked','AGE')+button('+ Entrega','linked','EPI')+'</div><details open><summary>Histórico individual</summary>'+rows(linked)+'</details>'
@@ -161,10 +161,10 @@ async function act(a,v){
   await persist({...db,templates:{...db.templates,[name]:value}});return notice('Modelo disponível nas próximas inspeções.')
  }
  case 'inventory':return inventory();
- case 'deviations':view='issues';return render(top('Inspeções com desvios')+rows(active('INS').filter(r=>r.f.result==='Com não conformidades')));
+ case 'deviations':view='issues';return render(pageTitle('Inspeções com desvios')+rows(active('INS').filter(r=>r.f.result==='Com não conformidades')));
  case 'cal':return calendar(v);
  case 'day':$('#dueList').innerHTML='<h2>'+fmt(v)+'</h2>'+rows(pending().filter(r=>r.f.due===v));return;
- case 'pdf':case 'share':return report([current],a==='pdf'?'save':'share');
+ case 'pdf':case 'share':case 'preview':return report([current],a==='pdf'?'save':a);
  case 'batch':if(!results.length)throw Error('Sem resultados.');return report(results,'save');
  case 'attachment':return sendFile('Anexo-'+Date.now()+'.pdf',bytes(current.photos[+v].data));
  case 'verify':{const file=document.createElement('input');file.type='file';file.accept='application/pdf';file.onchange=()=>run(()=>verify(file.files[0]));file.click();return}

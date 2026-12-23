@@ -34,5 +34,33 @@ async function test(){
   data[25]^=1;await assert.rejects(()=>verify(new Blob([data])))
  }
  console.log('OK')
+ const captured=[]
+ global.FormData=class extends Map{constructor(form){super(Object.entries(form.fields))}}
+ global.confirm=()=>true
+ persist=async next=>{db=next}
+ db.records=[]
+ function fill(fields){nodes['#record'].fields={date:'2026-12-23',owner:'Teste',time:'09:00',...fields}}
+ startForm('COL');fill({reg:'8',name:'Exemplo',job:'Teste'});await saveRecord(true)
+ const worker=db.records[0]
+ startForm('AGE');fill({title:'NR-35',due:'2027-01-20',person:worker.id,state:'Pendente'});await saveRecord(true)
+ assert.equal(pending().length,1)
+ startForm('EST');fill({movement:'Entrada',item:'Luva',ca:'1',qty:'4'});await saveRecord(true)
+ startForm('EPI');fill({person:worker.id,item:'Luva',ca:'1',qty:'2'})
+ await assert.rejects(()=>saveRecord(true))
+ const img='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aT8AAAAASUVORK5CYII='
+ draft.signers=[{name:'Exemplo',id:worker.id,reg:'8',job:'Teste',sig:img}];draft.signature=img
+ await saveRecord(true);assert.equal(Object.values(stock())[0].total,2)
+ startForm('DDS');fill({title:'Teste',duration:'15',body:'Exemplo'});draft.signers=db.records[0].signers;draft.signature=img
+ await saveRecord(true)
+ const dds=db.records[0]
+ startForm('DDS',dds);fill({...dds.f,revision:'Corrigir texto'});await saveRecord(false)
+ assert.equal(active('DDS').length,1)
+ startForm('DDS',db.records[0]);fill(db.records[0].f);draft.signers=dds.signers;draft.signature=img
+ await saveRecord(true);assert.equal(active('DDS').length,1);assert.equal(active('DDS')[0].rev,2)
+ const snapshot=await unseal(await seal(db,k,salt),k)
+ await validateBackup(snapshot)
+ assert.equal(snapshot.records.length,6)
+ if(process.env.LOGO){const blob=fs.readFileSync(process.env.LOGO);jpeg=async()=>blob;sendFile=(name,v)=>captured.push(v);await report(snapshot.records);assert(captured[0].length>5000)}
+ console.log('Fluxos de campo, backup e revisões OK')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

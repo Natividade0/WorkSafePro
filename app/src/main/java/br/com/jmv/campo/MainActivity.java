@@ -10,7 +10,6 @@ import android.security.keystore.*;
 import android.util.Base64;
 import android.view.WindowManager;
 import android.webkit.*;
-import androidx.core.content.FileProvider;
 import org.json.JSONObject;
 import java.io.*;
 import java.security.KeyStore;
@@ -48,7 +47,7 @@ public class MainActivity extends Activity {
         if(preview!=null)preview.dismiss();web.destroy();super.onDestroy();
     }
     private File shared(String name){File d=new File(getCacheDir(),"share");d.mkdirs();return new File(d,name);}
-    private Uri uri(File f){return FileProvider.getUriForFile(this,getPackageName()+".files",f);}
+    private Uri uri(File f){return new Uri.Builder().scheme("content").authority(getPackageName()+".files").appendPath(f.getName()).build();}
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE,WindowManager.LayoutParams.FLAG_SECURE);

@@ -106,8 +106,8 @@ public class MainActivity extends Activity {
             if(camera!=null&&result==RESULT_OK)u=camera;
             selection.onReceiveValue(u==null||!"content".equals(u.getScheme())?null:new Uri[]{u});selection=null;camera=null;
         }else if(code==2&&u!=null){
-            File f=sending;
-            new Thread(()->{try{copy(f,u);js("saved",f.getName());}catch(Exception e){notice("Falha ao salvar o arquivo.");}}).start();
+            File f=sending;final Uri destination=u;
+            new Thread(()->{try{copy(f,destination);js("saved",f.getName());}catch(Exception e){notice("Falha ao salvar o arquivo.");}}).start();
         }else if(code==3&&u!=null){
             try{
                 getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);

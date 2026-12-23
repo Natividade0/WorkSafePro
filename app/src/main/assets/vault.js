@@ -1,0 +1,99 @@
+'use strict';
+const enc=new TextEncoder(),dec=new TextDecoder(),sub=crypto.subtle,random=n=>crypto.getRandomValues(new Uint8Array(n));
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function b64(v){let a=new Uint8Array(v),s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));return btoa(s)}
+async function digest(v){return [...new Uint8Array(await sub.digest('SHA-256',typeof v==='string'?enc.encode(v):v))].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const importAES=k=>sub.importKey('raw',k,'AES-GCM',false,['encrypt','decrypt']);
+async function derive(pass,salt){
+ const base=await sub.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveBits']);
+ return new Uint8Array(await sub.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:bytes(salt)},base,256))
+}
+async function seal(obj,key,salt){
+ const iv=random(12);
+ return {format:'SST1',salt,iv:b64(iv),data:b64(await sub.encrypt({name:'AES-GCM',iv},await importAES(key),enc.encode(JSON.stringify(obj))))}
+}
+async function unseal(pack,key){
+ if(pack.format!=='SST1')throw Error('Formato incompatível.');
+ try{return JSON.parse(dec.decode(await sub.decrypt({name:'AES-GCM',iv:bytes(pack.iv)},await importAES(key),bytes(pack.data))))}
+ catch{throw Error('Senha incorreta ou arquivo inválido.')}
+}
+const storage=new Promise((resolve,reject)=>{
+ const r=indexedDB.open('campo',1);r.onupgradeneeded=()=>r.result.createObjectStore('accounts');
+ r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)
+});
+async function account(id,data){
+ const tx=(await storage).transaction('accounts',data?'readwrite':'readonly'),table=tx.objectStore('accounts');
+ const q=data?table.put(data,id):table.get(id);
+ return new Promise((resolve,reject)=>{tx.oncomplete=()=>resolve(q.result);tx.onabort=()=>reject(Error('Falha ao salvar. Confira o espaço disponível.'))})
+}
+let db,key,salt,uid;
+const today=(date=new Date())=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+function shift(value,n){let date=new Date(value+'T12:00:00');date.setDate(date.getDate()+n);return today(date)}
+function sendFile(name,data,action='save'){
+ if(!window.Device){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:name.endsWith('.pdf')?'application/pdf':'application/octet-stream'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);return
+ }
+ for(let i=0;i<data.length;i+=98304)if(!Device.chunk(name,b64(data.subarray(i,i+98304)),!i))throw Error('Não foi possível preparar o arquivo.');
+ if(!Device.finish(action,uid))throw Error('Falha na exportação. Verifique o espaço e o acesso à pasta.')
+}
+const lastBackup=()=>localStorage.getItem('backup'+uid)||'';
+function saved(name){if(name.endsWith('.sst'))localStorage.setItem('backup'+uid,today());notice('Arquivo salvo.')}
+function schedule(){
+ if(!window.Device)return;
+ const dates=new Set();
+ for(const r of pending())for(const n of r.alerts||[0])dates.add(shift(r.f.due,-n));
+ dates.add(shift(lastBackup()||today(),7));
+ Device.dates(uid,[...dates].join(','))
+}
+function automatic(pack){
+ if(window.Device?.hasFolder(uid)&&lastBackup()!==today()){
+  sendFile('SST-'+Date.now()+'.sst',enc.encode(JSON.stringify(pack)),'auto');saved('auto.sst')
+ }
+}
+async function persist(next=db){
+ const pack=await seal(next,key,salt);
+ await account(uid,pack);db=next;
+ try{automatic(pack);schedule()}catch(e){notice('Dados locais salvos. '+e.message)}
+}
+async function folderReady(id){if(id===uid){localStorage.removeItem('backup'+uid);await persist();page('Conta')}}
+async function enter(id,k,p){
+ const data=await unseal(p,k);if(await digest(data.email)!==id)throw Error('Conta inválida.');
+ uid=id;key=k;salt=p.salt;db=data;page('Início');
+ try{automatic(p);schedule()}catch(e){notice(e.message)}
+}
+async function unlocked(value){
+ try{const [id,k]=value.split(':');if(!db)await enter(id,bytes(k),await account(id))}catch{notice('Use sua senha para entrar.')}
+}
+async function authenticate(mode,form){
+ const data=new FormData(form),pass=data.get('pass'),email=data.get('email')?.trim().toLowerCase();
+ if(mode==='restore'){
+  const p=JSON.parse(await data.get('file').text()),k=await derive(pass,p.salt),d=await unseal(p,k);
+  if(!d.email||!Array.isArray(d.records)||!d.cfg)throw Error('Backup inválido.');
+  const id=await digest(d.email),existing=await account(id);
+  if(existing){
+   const current=prompt('Para substituir a conta '+d.email+', informe a senha atual do aparelho.');
+   if(!current)return;
+   await unseal(existing,await derive(current,existing.salt))
+  }
+  if(!confirm('Restaurar '+d.email+'?\nÚltima alteração em '+(d.updated||'—')+'\n'+d.records.length+' registros, incluindo revisões.'+(existing?'\nIsso substituirá os dados locais da conta.':'')))return;
+  window.Device?.disable(id);await account(id,p);localStorage.removeItem('backup'+id);return enter(id,k,p)
+ }
+ const id=await digest(email),p=await account(id);
+ if(mode==='register'){
+  if(p)throw Error('Essa conta já existe neste aparelho.');
+  if(!data.get('name').trim()||pass!==data.get('repeat'))throw Error('Confira o nome e a confirmação de senha.');
+  uid=id;salt=b64(random(16));key=await derive(pass,salt);
+  await persist({email,name:data.get('name').trim(),cfg:{brand:'JMV Soluções Industriais',company:'JMV Serviços Industriais Ltda.',cnpj:'15.568.755/0001-64',address:'Av. Vinte e Oito de Agosto, 2100 • Matão, SP',color:'#304e79',prefix:'SST',site:'',registry:''},records:[],templates:{},updated:new Date().toLocaleString('pt-BR')});page('Início')
+ }else{
+  if(!p)throw Error('Conta não encontrada neste aparelho.');
+  await enter(id,await derive(pass,p.salt),p)
+ }
+}
+async function changePass(form){
+ const data=new FormData(form),pass=data.get('pass');
+ if(pass!==data.get('repeat'))throw Error('Senhas diferentes.');
+ await unseal(await account(uid),await derive(data.get('old'),salt));
+ const s=b64(random(16)),k=await derive(pass,s),p=await seal(db,k,s);
+ await account(uid,p);key=k;salt=s;window.Device?.disable(uid);
+ localStorage.removeItem('backup'+uid);page('Conta');notice('Senha alterada. Reative a biometria e gere outro backup.')
+}

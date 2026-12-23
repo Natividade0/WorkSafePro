@@ -1,0 +1,202 @@
+package br.com.jmv.campo;
+
+import android.app.Activity;
+import android.content.*;
+import android.hardware.biometrics.BiometricPrompt;
+import android.net.Uri;
+import android.os.*;
+import android.provider.*;
+import android.security.keystore.*;
+import android.util.Base64;
+import android.view.WindowManager;
+import android.webkit.*;
+import androidx.core.content.FileProvider;
+import org.json.JSONObject;
+import java.io.*;
+import java.security.KeyStore;
+import java.util.*;
+import java.util.zip.GZIPInputStream;
+import javax.crypto.*;
+import javax.crypto.spec.GCMParameterSpec;
+
+public class MainActivity extends Activity {
+    private static final String ORIGIN="https://appassets.androidplatform.net/";
+    private WebView web;
+    private ValueCallback<Uri[]> selection;
+    private Uri camera;
+    private File sending;
+    private String folderId;
+    private CancellationSignal prompt;
+    private final Handler timer=new Handler(Looper.getMainLooper());
+    private final Runnable lock=()->{if(prompt!=null)prompt.cancel();web.loadUrl(ORIGIN+"index.html");};
+    private long last;
+    private void reset(){
+        last=SystemClock.elapsedRealtime();
+        timer.removeCallbacks(lock);
+        timer.postDelayed(lock,300000);
+    }
+    @Override public void onUserInteraction(){super.onUserInteraction();reset();}
+    @Override protected void onResume(){
+        super.onResume();
+        if(SystemClock.elapsedRealtime()-last>=300000)lock.run();
+        reset();
+    }
+    @Override protected void onDestroy(){
+        timer.removeCallbacks(lock);
+        if(prompt!=null)prompt.cancel();
+        web.destroy();super.onDestroy();
+    }
+    private File shared(String name){File d=new File(getCacheDir(),"share");d.mkdirs();return new File(d,name);}
+    private Uri uri(File f){return FileProvider.getUriForFile(this,getPackageName()+".files",f);}
+    @Override protected void onCreate(Bundle state){
+        super.onCreate(state);
+        getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE,WindowManager.LayoutParams.FLAG_SECURE);
+        File[] temp=shared("x").getParentFile().listFiles();
+        if(temp!=null)for(File f:temp)if(f.lastModified()<System.currentTimeMillis()-3600000)f.delete();
+        web=new WebView(this);setContentView(web);
+        WebSettings s=web.getSettings();
+        s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setBlockNetworkLoads(true);
+        web.addJavascriptInterface(new Bridge(),"Device");
+        web.setWebViewClient(new WebViewClient(){
+            @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
+                String url=r.getUrl().toString();
+                if(url.startsWith(ORIGIN)){
+                    String file=url.substring(ORIGIN.length());
+                    if(file.matches("[a-z]+\\.(html|css|js|webp)"))try{
+                        String mime=file.endsWith("js")?"application/javascript":file.endsWith("css")?"text/css":file.endsWith("webp")?"image/webp":"text/html";
+                        InputStream in=file.equals("vendor.js")?new GZIPInputStream(getAssets().open("vendor.js.gz")):getAssets().open(file);
+                        return new WebResourceResponse(mime,"UTF-8",in);
+                    }catch(IOException ignored){}
+                }
+                return new WebResourceResponse("text/plain","UTF-8",null);
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams params){
+                if(selection!=null)selection.onReceiveValue(null);
+                selection=cb;camera=null;
+                Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);
+                if(params.isCaptureEnabled()){
+                    camera=uri(shared(UUID.randomUUID()+".jpg"));
+                    i=new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT,camera)
+                        .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                }else if(Arrays.asList(params.getAcceptTypes()).contains("image/*"))i.setType("image/*");
+                try{startActivityForResult(i,1);}catch(Exception e){selection=null;cb.onReceiveValue(null);notice("Use a galeria para importar a foto.");}
+                return true;
+            }
+        });
+        reset();web.loadUrl(ORIGIN+"index.html");
+    }
+    @Override public void onBackPressed(){web.evaluateJavascript("window.backPage && backPage()",null);}
+    private void js(String name,String value){runOnUiThread(()->web.evaluateJavascript("window."+name+" && "+name+"("+JSONObject.quote(value)+")",null));}
+    private void notice(String value){js("notice",value);}
+    private SharedPreferences prefs(){return getSharedPreferences("vault",0);}
+    private void copy(File f,Uri to) throws IOException{
+        try(FileInputStream input=new FileInputStream(f);OutputStream out=getContentResolver().openOutputStream(to,"wt")){
+            byte[] buf=new byte[65536];int count;
+            while((count=input.read(buf))!=-1)out.write(buf,0,count);
+        }
+    }
+    @Override protected void onActivityResult(int code,int result,Intent data){
+        super.onActivityResult(code,result,data);
+        Uri u=result==RESULT_OK&&data!=null?data.getData():null;
+        if(code==1&&selection!=null){
+            if(camera!=null&&result==RESULT_OK)u=camera;
+            selection.onReceiveValue(u==null||!"content".equals(u.getScheme())?null:new Uri[]{u});selection=null;camera=null;
+        }else if(code==2&&u!=null){
+            File f=sending;
+            new Thread(()->{try{copy(f,u);js("saved",f.getName());}catch(Exception e){notice("Falha ao salvar o arquivo.");}}).start();
+        }else if(code==3&&u!=null){
+            try{
+                getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                prefs().edit().putString("dir"+folderId,u.toString()).apply();js("folderReady",folderId);
+            }catch(Exception e){notice("Não foi possível acessar a pasta.");}
+        }
+    }
+    private void biometric(String id,String secret){
+        try{
+            String alias="sst"+id;
+            KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);
+            Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+            boolean enroll=!secret.isEmpty();
+            if(enroll){
+                KeyGenerator kg=KeyGenerator.getInstance("AES","AndroidKeyStore");
+                kg.init(new KeyGenParameterSpec.Builder(alias,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setUserAuthenticationRequired(true).build());
+                cipher.init(Cipher.ENCRYPT_MODE,kg.generateKey());
+            }else{
+                String iv=prefs().getString(alias+"iv","");
+                cipher.init(Cipher.DECRYPT_MODE,ks.getKey(alias,null),new GCMParameterSpec(128,Base64.decode(iv,0)));
+            }
+            prompt=new CancellationSignal();
+            new BiometricPrompt.Builder(this).setTitle("SST Campo").setSubtitle(enroll?"Ativar acesso biométrico":"Desbloquear conta")
+                .setNegativeButton("Cancelar",getMainExecutor(),(d,n)->{}).build()
+                .authenticate(new BiometricPrompt.CryptoObject(cipher),prompt,getMainExecutor(),new BiometricPrompt.AuthenticationCallback(){
+                    @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r){
+                        try{
+                            Cipher c=r.getCryptoObject().getCipher();
+                            if(enroll){
+                                prefs().edit().putString(alias,Base64.encodeToString(c.doFinal(Base64.decode(secret,0)),2))
+                                    .putString(alias+"iv",Base64.encodeToString(c.getIV(),2)).apply();
+                                notice("Biometria ativada.");
+                            }else js("unlocked",id+":"+Base64.encodeToString(c.doFinal(Base64.decode(prefs().getString(alias,""),0)),2));
+                        }catch(Exception e){notice("Entre com sua senha.");}
+                    }
+                    @Override public void onAuthenticationError(int code,CharSequence msg){notice(msg.toString());}
+                });
+        }catch(Exception e){notice("Entre com senha e ative a biometria em Conta.");}
+    }
+    public class Bridge {
+        private File file;
+        @JavascriptInterface public void bio(String id,String secret){runOnUiThread(()->biometric(id,secret));}
+        @JavascriptInterface public void disable(String id){
+            try{KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);ks.deleteEntry("sst"+id);
+                prefs().edit().remove("sst"+id).remove("sst"+id+"iv").apply();}catch(Exception e){notice("Falha ao remover biometria.");}
+        }
+        @JavascriptInterface public void permission(){
+            if(Build.VERSION.SDK_INT>=33)runOnUiThread(()->requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},9));
+        }
+        @JavascriptInterface public void dates(String id,String values){
+            getSharedPreferences("dates",0).edit().putStringSet(id,new HashSet<>(Arrays.asList(values.split(",")))).apply();
+            Reminder.schedule(MainActivity.this);
+        }
+        @JavascriptInterface public void folder(String id){
+            folderId=id;runOnUiThread(()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),3));
+        }
+        @JavascriptInterface public boolean hasFolder(String id){return prefs().contains("dir"+id);}
+        @JavascriptInterface public void stop(String id){prefs().edit().remove("dir"+id).apply();}
+        @JavascriptInterface public boolean chunk(String name,String b64,boolean first){
+            if(!name.matches("[a-zA-Z0-9_-]+\\.(sst|pdf)"))return false;
+            if(first)file=shared(name);
+            try(FileOutputStream out=new FileOutputStream(file,!first)){out.write(Base64.decode(b64,0));return true;}
+            catch(Exception e){return false;}
+        }
+        @JavascriptInterface public boolean finish(String action,String id){
+            File f=file;
+            if(action.equals("auto")){
+                try{
+                    Uri tree=Uri.parse(prefs().getString("dir"+id,""));
+                    Uri dir=DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree));
+                    Uri target=DocumentsContract.createDocument(getContentResolver(),dir,"application/octet-stream",f.getName());
+                    copy(f,target);f.delete();return true;
+                }catch(Exception e){return false;}
+            }
+            runOnUiThread(()->{
+                try{
+                    if(action.equals("share")){
+                        Intent i=new Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM,uri(f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(i,"Compartilhar PDF"));
+                    }else{
+                        sending=f;
+                        startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType(f.getName().endsWith(".pdf")?"application/pdf":"application/octet-stream").putExtra(Intent.EXTRA_TITLE,f.getName()),2);
+                    }
+                }catch(Exception e){notice("Não foi possível abrir o seletor de arquivos.");}
+            });
+            return true;
+        }
+    }
+}

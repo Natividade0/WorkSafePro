@@ -1,16 +1,17 @@
 plugins { id 'com.android.application' }
 android {
-    namespace 'br.com.sstpessoal'
+    namespace 'br.com.jmv.campo'
     compileSdk 35
     defaultConfig {
-        applicationId 'br.com.sstpessoal'
-        minSdk 26
+        applicationId 'br.com.sstpessoal.campo'
+        minSdk 28
         targetSdk 34
-        versionCode 3
-        versionName '0.2.1-dev'
+        versionCode 1
+        versionName '1.0.0-piloto'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+dependencies { implementation 'androidx.core:core:1.13.1' }

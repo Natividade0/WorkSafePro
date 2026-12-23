@@ -1,23 +1,26 @@
-# SST ONE — Industrial Edition
+# SST Campo • Android
 
-Aplicativo Android individual para apoio ao Técnico de Segurança do Trabalho, com ênfase em metalurgia e montagens industriais.
+Versão piloto da branch `sst-pessoal`. Projeto novo para Android 9 ou superior com WebView atualizado. Instalado em br.com.sstpessoal.campo. O SST ONE antigo continua separado e não há importação dos bancos antigos.
 
-**Estado: desenvolvimento inicial (0.2.0). Não é a versão profissional final.** A base evoluiu para painel de cinco áreas, migração SQLite v2, registros de inspeções, DDS com presença, fotos importadas e assinaturas, trabalhadores, ASOs, treinamentos, irregularidades, documentos, PDF e 24 temas iniciais. Compilação e testes desta versão ainda precisam ser confirmados. Não armazene dados reais de terceiros nesta versão sem segurança validada. O restante está especificado em [PLANEJAMENTO.md](PLANEJAMENTO.md). Não utilizar como autorização de serviço nem como substituto dos procedimentos da empresa.
+## Compilar
 
-## Ambiente
-JDK 17, Android SDK 35, Gradle 9.6.1, Android Gradle Plugin 9.3.1. Aplicativo nativo Java, minSdk 26, pacote independente br.com.sstpessoal. Não há dependência de servidor ou IA.
+Use a raiz do projeto no Code on the Go, ou JDK 17, SDK 35 e Gradle 9.6.1 com `gradle :app:assembleDebug :app:lintDebug`. A automação da branch gera o artefato SST-Pessoal-debug. A primeira compilação requer internet. O aplicativo não solicita acesso à internet.
 
-```bash
-git clone --single-branch --branch sst-pessoal https://github.com/Natividade0/WorkSafePro.git SSTPessoal
-cd SSTPessoal
-gradle :app:assembleDebug
-```
+## Primeiro uso
 
-O APK de depuração, quando compilado com sucesso, estará em app/build/outputs/apk/debug/app-debug.apk. Abra a raiz do projeto no Code on the Go. Use a instalação Gradle compatível do IDE ou a linha de comando acima, se disponível. Não há wrapper binário nesta etapa.
+1. Crie uma conta local. Abra Conta, confira a razão social e o endereço com a empresa e configure a obra padrão. A marca enviada e o CNPJ foram pré-preenchidos. Não há vínculo institucional presumido.
+2. Ative a biometria em Conta e permita os avisos em Agenda. Qualquer biometria aceita pelo aparelho pode desbloquear uma conta habilitada. Use somente em dispositivo de confiança. Sessões expiram após cinco minutos sem interação. Salve rascunhos antes de interromper.
+3. Cadastre obras e colaboradores. Em Equipe abra a ficha para lançar um prazo, integração ou treinamento. Use datas verificadas. As notificações são genéricas, agrupadas por dia e dependem das restrições do Android. Confira a agenda manualmente.
+4. Em Ferramentas registre entradas antes de entregar EPI. Saldo por nome e CA. Confira modelo e tamanho manualmente. Para DDS, registre tema, equipe, foto autorizada e assinaturas. Os modelos de inspeção são pontos de partida editáveis, não cobrem toda situação. APR e PT são registros auxiliares e não liberam serviços.
+5. Registros permite pesquisar, exportar em lote, conferir arquivos e criar revisões. O QR guarda código, revisão e resumo do registro. Compare o texto lido por leitor externo com o registro local. O verificador do PDF compara um resumo interno, sem autenticar o emissor. Assinaturas manuscritas, QR e hash não equivalem a certificado digital. Anexos PDF são guardados em separado e podem ser extraídos na ficha.
+6. Em Conta exporte um .sst para uma pasta protegida, inclusive via provedor de documentos se disponível. Restaure no login com a senha usada na data da cópia. Se a conta existir, a senha local também é exigida e os dados serão substituídos após confirmação. A cópia diária, quando ativada, ocorre no primeiro acesso ou gravação do dia. Faça outra cópia manual antes de trocar de aparelho ou desinstalar. Não há recuperação remota ou sincronização.
 
-Atualização (dentro da pasta SSTPessoal):
-```bash
-git pull --ff-only origin sst-pessoal
-```
+## Limites do piloto
 
-A branch main do WorkSafePro permanece intacta. Não faça merge desta branch na main do projeto antigo. Registros pessoais ficam no armazenamento privado do aplicativo e não pertencem ao Git. Não envie registros corporativos ao repositório.
+Validar com registros fictícios antes de cadastrar pessoas reais. Obter autorização da empresa para uso, tratamento de dados e imagens, revisar os modelos com os responsáveis e definir guarda e exclusão antes de substituir documentos. O banco criptografado local (WebCrypto, PBKDF2 e AES-GCM) é regravado inteiro. Muitas fotos ou lotes grandes podem esgotar a memória. Backup e teste de restauração são essenciais. Datas de aviso sem identificação ficam nas preferências do sistema. PDFs exportados são arquivos comuns sem senha. Cópias temporárias de exportação compartilhada e câmera podem permanecer no cache privado até limpeza. Não enviar registros ao GitHub.
+
+## Testar
+
+Na raiz com Node 22+ execute `node tests/test.cjs`. Para incluir PDF, use `LOGO=/caminho/logo.jpg node tests/test.cjs` com um JPEG de teste. As verificações com DOM simulado não substituem os testes Android. Validar câmera, rotação, biometria, notificações após reinício, negação de permissões, restauração em outro aparelho e lotes com fotos.
+
+A interface fica em app/src/main/assets. vendor.js.gz contém pdf-lib, dependências e QRCode de Kazuhiko Arase em pacote CommonJS local, servido descomprimido pelo aplicativo. Licenças nos arquivos da raiz.

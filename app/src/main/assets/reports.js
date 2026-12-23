@@ -1,0 +1,110 @@
+function titleOf(r){
+ const f=r.f;return f.title||f.name||f.item||(f.equipment?f.equipment+' • '+f.tag:'')||f.category||f.month||types[r.t]
+}
+function entries(r){return Object.entries(r.f).filter(([k,v])=>v&&labels[k]).map(([k,v])=>[k==='title'&&r.t==='DDS'?'Tema do DDS':labels[k],['due','date','start'].includes(k)?fmt(v):fieldValue(k,v)])}
+function checkHash(r){let {hash,...content}=r;return digest(JSON.stringify(content)).then(x=>x===hash)}
+async function report(records,action){
+ const {PDFDocument,StandardFonts,rgb}=PDFLib;
+ const pdf=await PDFDocument.create(),plain=await pdf.embedFont(StandardFonts.Helvetica),bold=await pdf.embedFont(StandardFonts.HelveticaBold);
+ pdf.setTitle(records.length===1?types[records[0].t]:'Central de documentos • SST Campo');
+ const ink=rgb(.075,.125,.2),muted=rgb(.28,.34,.42),pale=rgb(.94,.96,.98),white=rgb(1,1,1);
+ let pg,y,pageNo=0;
+ const clean=s=>String(s).replace(/\t/g,'    ').replace(/[^\x20-\x7e\xa0-\xff•—–“”’…]/gu,'?');
+ function box(x,top,w,h,color){pg.drawRectangle({x,y:842-top-h,width:w,height:h,color})}
+ function line(s,x,top,size=10,font=plain,color=ink){pg.drawText(clean(s),{x,y:842-top-size,size,font,color})}
+ function wrap(s,width,size=10,font=plain){
+  let result=[];
+  for(let para of String(s).split(/\r?\n/)){
+   let row='';
+   for(let word of clean(para).split(' ')){
+    if(font.widthOfTextAtSize(row+' '+word,size)>width&&row){result.push(row);row=''}
+    for(let char of word){if(font.widthOfTextAtSize(row+char,size)>width){result.push(row);row=''}row+=char}
+    row+=(row?' ':'')
+   }
+   result.push(row.trim())
+  }
+  return result
+ }
+ function fit(s,x,top,w,size=10,font=plain,color=ink){
+  const a=wrap(s,w,size,font);line(a.length>1?a[0].slice(0,-2)+'…':a[0],x,top,size,font,color)
+ }
+ for(const r of records){
+  if(!await checkHash(r))throw Error('O registro não passou na verificação de integridade.');
+  const cfg=r.cfg,accent=rgb(...cfg.color.slice(1).match(/../g).map(n=>parseInt(n,16)/255)),logo=await pdf.embedJpg(await jpeg(cfg.logo||'jmv.webp'));
+  const qr=new QRCode(6,1);qr.addData(r.code+' / '+r.rev+' / '+r.hash);qr.make();
+  const pages=[];
+  function place(img,x,y,w,h){
+   let scale=Math.min(w/img.width,h/img.height),width=img.width*scale,height=img.height*scale;
+   pg.drawImage(img,{x:x+(w-width)/2,y:842-y-(h+height)/2,width,height})
+  }
+  function next(){
+   pg=pdf.addPage([595,842]);pages.push(pg);pageNo++;
+   box(0,0,595,7,accent);place(logo,36,27,114,40);
+   fit(cfg.company,164,25,280,12,bold);line('CNPJ  '+cfg.cnpj,164,43,9,plain,muted);fit(cfg.address,164,57,284,8,plain,muted);
+   fit(r.code,452,26,110,10,bold,accent);line('REV. '+String(r.rev).padStart(2,'0'),452,43,9,bold,muted);
+   line(r.final?'FINALIZADO':'RASCUNHO',452,57,8,bold,r.final?accent:rgb(.68,.18,.1));
+   box(36,83,523,1,pale);line('SEGURANÇA DO TRABALHO    /    '+cfg.brand.toUpperCase().slice(0,42),36,97,8,bold,accent);
+   line(types[r.t],36,112,21,bold);
+   box(36,752,523,1,accent);
+   line('EMISSÃO   '+r.issued+'    •    '+r.code+'    /    REV. '+r.rev,36,765,8,bold,accent);
+   line('SHA-256 DO REGISTRO',36,780,7,bold,muted);line(r.hash,36,792,8,plain,muted);
+   const unit=48/qr.moduleCount;
+   for(let i=0;i<qr.moduleCount;i++)for(let j=0;j<qr.moduleCount;j++)if(qr.isDark(i,j))box(507+j*unit,764+i*unit,unit+.015,unit+.015,ink);
+   y=152
+  }
+  function space(h){if(y+h>735)next()}
+  function band(s){space(62);box(36,y,523,23,accent);line(s,45,y+6,9,bold,white);y+=29}
+  function field(label,val){
+   let rows=wrap(val,366);
+   while(rows.length){space(32);let lines=rows.splice(0,Math.max(1,Math.floor((732-y-12)/14))),height=lines.length*14+12;
+    box(36,y,139,height,pale);fit(label,44,y+6,125,9,bold,muted);
+    lines.forEach((v,i)=>line(v,185,y+5+i*14));y+=height;box(36,y,523,.6,pale);label='Continuação'
+   }
+  }
+  next();band('01    /    IDENTIFICAÇÃO E REGISTRO');
+  entries(r).forEach(([k,v])=>field(k,v));y+=16;
+  if(r.metrics){
+   band('INDICADORES    /    REGISTROS FINALIZADOS');
+   let max=Math.max(1,...r.metrics.map(x=>x[1]));
+   for(let [k,v] of r.metrics){space(28);line(k,44,y+4,10,bold);box(230,y+6,275,8,pale);if(v)box(230,y+6,v/max*275,8,accent);line(v,520,y+3);y+=26}
+  }
+  if(r.items.length){
+   band('INSPEÇÃO    /    ITENS VERIFICADOS');
+   r.items.forEach((a,i)=>field(String(i+1).padStart(2,'0')+'   '+(a.status||'Pendente'),a.text+(a.note?'\n'+a.note:'')))
+  }
+  if(r.signers.length){
+   space(112);band('PARTICIPAÇÃO    /    '+r.signers.length+' PESSOA(S)');
+   if(['DDS','EPI'].includes(r.t)){line(r.t==='DDS'?'Declaro que participei do diálogo de segurança registrado neste documento.':'Confirmo o recebimento do EPI e da quantidade registrados neste documento.',40,y,10);y+=24}
+   function head(){box(36,y,523,21,pale);['NOME','FUNÇÃO','MATRÍCULA','ASSINATURA'].forEach((s,i)=>line(s,[42,223,344,438][i],y+6,8,bold,muted));y+=21}
+   head();
+   for(const s of r.signers){
+    let cols=[wrap(s.name,173,9),wrap(s.job,113,9),wrap(s.reg,80,9)],height=Math.max(55,Math.max(...cols.map(a=>a.length))*12+16);
+    if(height>540)throw Error('Revise os dados do participante.');
+    if(y+height>735){next();head()}
+    cols.forEach((col,i)=>col.forEach((v,j)=>line(v,[42,223,344][i],y+10+12*j,9)));
+    if(s.sig)place(await pdf.embedPng(s.sig),433,y+3,113,48);else line('Pendente',440,y+12,9);
+    y+=height;box(36,y,523,1,pale)
+   }
+  }
+  if(r.photos.length){
+   y+=15;space(r.photos[0].pdf?65:298);band('EVIDÊNCIAS    /    FOTOS E ANEXOS');
+   for(const [i,p] of r.photos.entries()){
+    if(!p.pdf){space(265);box(36,y,523,220,pale);place(await pdf.embedJpg(p.data),40,y+4,515,212);y+=223}
+    field((p.pdf?'Anexo ':'Foto ')+(i+1),[p.pdf?p.name+' (arquivo separado)':'',p.caption,'Inclusão em '+p.at].filter(Boolean).join('\n'));y+=10
+   }
+  }
+  space(110);y+=10;band('RESPONSÁVEL PELO REGISTRO');
+  if(r.signature)place(await pdf.embedPng(r.signature),37,y,113,48);
+  fit(r.f.owner,165,y+7,380,11,bold);fit(cfg.registry||'Registro interno',165,y+25,370,9,plain,muted);
+  pages.forEach((p,i)=>{pg=p;line('Página '+(i+1)+' de '+pages.length+'    •    '+(r.final?'Controle documental':'RASCUNHO • NÃO FINALIZADO'),36,807,8,bold,muted)})
+ }
+ let raw=await pdf.save(),hash=await digest(raw),trailer=enc.encode('\n%SST:'+hash+'\n'),output=new Uint8Array(raw.length+trailer.length);
+ output.set(raw);output.set(trailer,raw.length);
+ let name=records.length===1?records[0].code+'-R'+records[0].rev:'SST-Lote';
+ sendFile(name+'-'+Date.now()+'.pdf',output,action)
+}
+async function verify(file){
+ const raw=new Uint8Array(await file.arrayBuffer()),last=dec.decode(raw.slice(-71));
+ if(last!=='\n%SST:'+await digest(raw.slice(0,-71))+'\n')throw Error('PDF alterado ou incompatível.');
+ notice('Conteúdo consistente com o resumo do arquivo. Não certifica autoria.')
+}

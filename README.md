@@ -4,7 +4,7 @@ Versão piloto da branch `sst-pessoal`. Projeto novo para Android 9 ou superior 
 
 ## Compilar
 
-Use a raiz do projeto no Code on the Go, ou JDK 17, SDK 35 e Gradle 9.6.1 com `gradle :app:assembleDebug :app:lintDebug`. A automação da branch gera o artefato SST-Pessoal-debug. A primeira compilação requer internet. O aplicativo não solicita acesso à internet.
+Use a raiz do projeto no Code on the Go, ou JDK 17, SDK 35 e Gradle 8.9 com `gradle :app:assembleDebug :app:lintDebug`. A automação da branch gera o artefato SST-Pessoal-debug. A primeira compilação requer internet. O aplicativo não solicita acesso à internet.
 
 ## Primeiro uso
 

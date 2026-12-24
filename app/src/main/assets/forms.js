@@ -5,6 +5,7 @@ const hints={COL:'Ficha e histórico',OBR:'Frentes de serviço',AGE:'ASO, integr
 const epi='Capacete de segurança|Óculos incolor|Óculos escuro|Protetor facial|Máscara de solda|Protetor auricular de inserção|Protetor auricular tipo concha|Respirador PFF2|Respirador semifacial|Luva de raspa|Luva de vaqueta|Luva anticorte|Luva de soldador|Luva química|Avental de raspa|Mangote de raspa|Perneira|Botina de segurança|Bota impermeável|Vestimenta de proteção térmica|Capuz de proteção|Cinturão paraquedista|Talabarte|Trava-quedas'.split('|');
 const exams='ASO|Integração da empresa|Integração da usina|NR-06|NR-10|NR-11|NR-12|NR-18|NR-20|NR-33|NR-35 • Trabalho em altura|Outro lembrete'.split('|');
 const checks={
+ 'Esmerilhadeira':'Disco identificado e compatível com a máquina e a rotação|Proteção do disco e punho auxiliar|Interruptor, cabo e plugue|Fixação da peça e direção das fagulhas',
  'Lixadeira / esmerilhadeira':'Disco identificado e compatível com a máquina e a rotação|Proteção do disco e punho auxiliar|Interruptor, cabo e plugue|Fixação da peça e direção das fagulhas',
  'Máquina de solda':'Cabos, conectores e isolação|Porta-eletrodo ou tocha|Garra de retorno|Ventilação e proteção do entorno|Condições de prevenção de incêndio',
  'Oxicorte':'Cilindros identificados e fixados|Mangueiras e conexões|Reguladores e dispositivos de segurança|Condições do maçarico',

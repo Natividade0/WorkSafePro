@@ -92,9 +92,9 @@ function agendaEntries(){
 }
 function agendaView(){
  return '<div class="agenda-title"><h1>Agenda</h1>'+
- button(icon('Agenda')+'<span class="sr">Ir para hoje</span>','today','','round')+
+ button(icon('Agenda')+'<span class="sr">Opções da agenda</span>','agendaOptions','','round')+
  button(icon('plus')+'<span class="sr">Adicionar lembrete</span>','new','AGE','round')+'</div>'+
- '<div class="planner"><section id="cal"></section><section id="dueList"></section></div>'+
+ '<div class="planner"><section id="cal"></section><section id="dueList"></section></div>'
  '<div class="flex agenda-tools">'+button('Todos os prazos','allDue')+button('Ativar notificações','permission')+'</div>'
 }
 function calendar(month,selected){
@@ -225,6 +225,10 @@ async function act(a,v){
  case 'deviations':view='issues';return render(pageTitle('Inspeções com desvios')+rows(active('INS').filter(r=>r.f.result==='Com não conformidades')));
  case 'cal':calendar(v);return animateIn($('#cal'),16);
  case 'day':return calendar(v.slice(0,7),v);
+ case 'agendaOptions':return showSheet('Agenda','<div class="group">'+
+  button(art('AGE')+'<span>Ir para hoje</span>'+icon('arrow'),'today','','sheet-link')+
+  button(art('DOC')+'<span>Todos os prazos</span>'+icon('arrow'),'allDue','','sheet-link')+
+  button(art('bell')+'<span>Ativar notificações</span>'+icon('arrow'),'permission','','sheet-link')+'</div>');
  case 'today':return calendar(today().slice(0,7));
  case 'allDue':return allDue();
  case 'scheduleDay':view='form';startForm('AGE');$('#record').elements.due.value=v;return;

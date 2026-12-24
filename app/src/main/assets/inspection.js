@@ -15,7 +15,7 @@ function beginInspection(){
 function paintInspection(direction){
  const dlg=$('#inspection'),f=$('#record').elements,it=draft.items[inspectionIndex];
  const count=draft.items.length,n=inspectionIndex+1;
- const label=f.equipment.value,grinder=label==='Lixadeira / esmerilhadeira';
+ const label=f.equipment.value,grinder=label==='Esmerilhadeira'||label==='Lixadeira / esmerilhadeira';
  const progress=Array.from({length:Math.min(count,24)},(_,k)=>'<i class="'+(k<Math.round(n/count*Math.min(count,24))?'filled':'')+'"></i>').join('');
  dlg.innerHTML='<article><div class="inspection-title">'+button(icon('back')+'<span class="sr">Voltar à ficha</span>','exitInspection','','close')+'Inspeção<div class="identity">'+wordmark()+'<strong>SST Campo</strong></div></div>'+
  '<section class="equipment"><div class="machine">'+art(grinder?'grinder':'INS')+'<div><h2>'+html(label)+'</h2><p>'+html(f.tag.value)+'</p></div></div>'+

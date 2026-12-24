@@ -24,7 +24,9 @@
   expect($('.picked').dataset.v===today(),'hoje marcado');
   await click('.calendar button');
   expect($('.picked').dataset.v.endsWith('01'),'seleção de dia');
+  await click('[data-act=agendaOptions]');
   await click('[data-act=today]');
+  expect($('.picked').dataset.v===today(),'retorno a hoje');
   await click('nav [data-v="Início"]');
   db.records=Array.from({length:12},(_,i)=>({id:String(i),code:'T-'+i,rev:1,t:'AGE',f:{date:today(),due:today(),state:i<8?'Concluído':'Pendente',title:'Integração '+i},final:true,items:[],photos:[],signers:[]}));
   page('Início');fits('início');

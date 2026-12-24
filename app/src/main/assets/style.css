@@ -67,7 +67,7 @@ button.avatar,button.round{display:grid;place-items:center;flex:none;border-radi
 }
 .daily,.equipment,.month-card{
  border-radius:21px;border-color:#c2e4ff;box-shadow:var(--rim);
- background:radial-gradient(ellipse 105% 129% at 130% 110%,#deedff00 94%,#b7d8ff47 98%,#ffffff90 98.4%,transparent 99%),var(--glass)
+ background:radial-gradient(ellipse 89% 132% at 139% 92%,#deedff00 94%,#b7d8ff47 98%,#ffffff90 98.4%,transparent 99%),var(--glass)
 }
 .daily{display:block;text-align:left;padding:14px 17px 18px;width:100%}
 .overview-title,.metrics>span>span,.progress,.metrics{display:flex;align-items:center}
@@ -160,9 +160,7 @@ details summary{cursor:pointer;font-weight:600}
 .event-row{display:flex;align-items:center;position:relative;gap:9px;margin-bottom:17px}
 .event-row:before{content:"";flex:none;width:8px;height:8px;border-radius:50%;border:3px solid #007aff;background:#cdeaff;margin-left:4px;box-shadow:0 1px 5px #0099ff66}
 .event-row time,.equipment p,.count{font-weight:700;background:linear-gradient(#ffffffcc,#dce9ff);box-shadow:inset 0 1px 2px white,0 2px 6px #12377924;padding:3px 7px;font-size:13px;white-space:nowrap;border-radius:12px}
-.event-row .deadline{flex:1}
-.agenda-tools{margin-top:38px}
-.agenda-tools button{font-size:14px}
+.event-row .deadline{flex:1;padding-left:5px;gap:6px;font-size:clamp(14px,3.9vw,16px);letter-spacing:-.42px}.event-row .deadline span{text-wrap:balance}
 @media(min-width:720px){
  .planner{display:grid;grid-template-columns:1fr 1fr;gap:22px}
  #dueList h2{margin-top:4px}
@@ -196,14 +194,14 @@ dialog::backdrop{background:#36486838;backdrop-filter:blur(5px) saturate(112%);-
 .sheet-link:nth-child(3){animation-delay:60ms}
 .sheet-link:nth-child(4){animation-delay:85ms}
 .sheet-link:nth-child(5){animation-delay:110ms}
-.sheet-link .art{--size:52px}
+.sheet-link .art{--size:55px}
 #banner,.alert-banner,#toast:not(:empty){position:fixed;left:0;right:0;max-width:470px;width:calc(100% - 38px);margin:auto;z-index:5;top:18px}
 #banner:empty{display:none}
 .alert-banner,#toast:not(:empty){box-shadow:0 7px 16px #29436e26,inset 0 1px 3px white;background:linear-gradient(138deg,#ffffffef,#eaf0ffea);backdrop-filter:blur(20px);color:var(--ink);border-radius:19px;gap:0;padding:2px 8px;text-align:left;animation:drop .34s}
 .alert-content{display:flex;gap:8px;align-items:center;background:none;border:0;flex:1;text-align:left;padding:0;font-weight:700;letter-spacing:-.45px}
 .alert-content .art{--size:42px}
 #banner .alert-banner{position:static;width:100%}
-#sheet .alert-banner{top:12%;position:absolute;z-index:0;width:min(80%,420px)}
+#sheet .alert-banner{top:11.5%;position:absolute;z-index:0;width:min(80%,420px)}
 #toast:not(:empty){pointer-events:none;top:auto;bottom:calc(96px + env(safe-area-inset-bottom));border:1px solid white;font-size:15px;font-weight:580;padding:16px;text-align:center}
 /* Inspeção guiada */
 #inspection{width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0;border:0;background:var(--bg);padding:0;margin:0;isolation:isolate}
@@ -215,9 +213,9 @@ dialog::backdrop{background:#36486838;backdrop-filter:blur(5px) saturate(112%);-
 .inspection-title .close svg{color:#07112b;stroke-width:2.5}
 .equipment{position:relative;padding:12px 9px 10px;margin:9px -4px 26px;border-radius:17px;background:var(--pearl);box-shadow:var(--shadow);border-color:white}
 .machine{display:flex;align-items:center;gap:9px}
-.machine .art{--size:clamp(78px,25vw,111px);margin-left:-3px}
+.machine .art{--size:clamp(84px,27vw,112px);margin:-4px -3px -4px -6px}
 .machine>div{min-width:0;padding:0 0 14px}
-.equipment h2{margin:0 0 7px;font-size:clamp(19px,5.6vw,24px);letter-spacing:-.65px}
+.equipment h2{margin:0 0 7px;font-size:clamp(19px,5.8vw,25px);letter-spacing:-.65px}
 .equipment p{color:#173363;width:fit-content;max-width:100%;white-space:normal}
 .count{width:fit-content;margin:-19px 1px 12px auto;font-size:15px;background:var(--pearl);padding:5px 11px}
 .count b{color:var(--blue)}

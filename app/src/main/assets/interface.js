@@ -1,37 +1,33 @@
 'use strict';
-const prefersDark=window.matchMedia?.('(prefers-color-scheme: dark)');
+
 const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-function themeMode(){return localStorage.getItem('campo-theme')||'system'}
-function applyTheme(){
- const mode=themeMode();
- const dark=mode==='dark'||(mode==='system'&&(window.Device?.night?.()??prefersDark?.matches??true));
- if(document.documentElement)document.documentElement.dataset.theme=dark?'dark':'light';
- window.Device?.appearance?.(dark);
-}
-prefersDark?.addEventListener?.('change',applyTheme);
-applyTheme();
-function themePanel(){
- return '<section class="box"><b>Aparência</b><div class="segment">'+
- [['system','Sistema'],['light','Claro'],['dark','Escuro']].map(([key,name])=>button(name,'theme',key,key===themeMode()?'selected':'')).join('')+'</div></section>'
-}
-function selectTheme(mode){
- localStorage.setItem('campo-theme',mode);
- applyTheme();
- document.querySelectorAll('[data-act=theme]').forEach(b=>b.classList.toggle('selected',b.dataset.v===mode))
-}
 function animateIn(el,dx=0){
- if(!reduced()&&el?.animate)el.animate([{opacity:.25,transform:'translate('+dx+'px,'+(dx?0:9)+'px)'},{opacity:1,transform:'translate(0)'}],{duration:260,easing:'cubic-bezier(.2,.75,.2,1)'})
+ if(!reduced()&&el?.animate)el.animate([
+  {opacity:.25,transform:'translate('+dx+'px,'+(dx?0:9)+'px) scale(.989)'},
+  {opacity:1,transform:'translate(0) scale(1)'}
+ ],{duration:260,easing:'cubic-bezier(.2,.75,.2,1)'})
 }
-function wordmark(){
- return '<span class="wordmark"><svg viewBox="0 0 24 25" aria-hidden="true"><path fill="currentColor" d="M5 1L12 7L19 1V4L12 10L5 4ZM1 4L12 14L23 4V19L19 23V12L12 18L5 12V23L1 19ZM6 16L12 21L18 16V19L12 24L6 19Z"/></svg>JMV</span>'
+
+// Cada posição corresponde a uma célula da folha de ícones 4 x 4.
+const artMap={logo:0,bell:1,INS:2,DDS:3,EPI:4,Equipe:5,COL:5,NC:6,OCO:6,AGE:7,
+ harness:8,aso:9,grinder:10,camera:11,REL:12,PT:13,APR:13,DIA:14,DOC:14,settings:15};
+function art(name){
+ if(!Object.hasOwn(artMap,name))return icon(name);
+ const i=artMap[name];
+ return '<i class="art art-'+i+'" aria-hidden="true" style="--x:'+(i%4*100/3)+'%;--y:'+(Math.floor(i/4)*100/3)+'%"></i>'
 }
+function recordArt(r){
+ const title=titleOf(r);
+ return art(/\bASO\b/i.test(title)?'aso':/NR[\s-]*35\b|trabalho em altura/i.test(title)?'harness':r.t)
+}
+function wordmark(){return art('logo')}
 function brandHeader(){
- const logo=db.cfg.logo?'<img src="'+db.cfg.logo+'" alt="Empresa">':wordmark();
  const count=alertsList().length;
- return '<header><div class="identity">'+logo+'<strong>SST Campo</strong></div>'+
- button(icon('bell')+(count?'<i class="dot"></i>':'')+'<span class="sr">Notificações</span>','alerts','','bell')+
+ return '<header><div class="identity">'+wordmark()+'<strong>SST Campo</strong></div>'+
+ button(art('bell')+(count?'<i class="dot"></i>':'')+'<span class="sr">Notificações</span>','alerts','','bell')+
  button(html(db.name.trim()[0].toUpperCase())+'<span class="sr">Conta e configurações</span>','page','Conta','avatar')+'</header>'
 }
+
 function menuBar(){
  const activeTab=['Ferramentas','Registros','Conta'].includes(tab)?'Gestão':tab;
  return ['Início','Equipe','Novo','Agenda','Gestão'].map(label=>label==='Novo'?
@@ -52,29 +48,34 @@ function dueText(date){
  return new Date(date+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'short',...(date.slice(0,4)!==now.slice(0,4)?{year:'numeric'}:{})}).replace(' de ',' ').replace('.','')
 }
 function dueRow(r){
- const due=r.f.due,tag=dueText(due),urgent=due<=today(),person=r.f.person?personName(r.f.person):'';
- return button('<span>'+html(titleOf(r))+(person?'<small>'+html(person)+'</small>':'')+'</span><b class="badge '+(urgent?'urgent':tag==='Amanhã'?'soon':'')+'">'+tag+'</b>'+icon('arrow'),'detail',r.id,'deadline')
+ const due=r.f.due,tag=dueText(due),person=r.f.person?personName(r.f.person):'';
+ return button(recordArt(r)+'<span>'+html(titleOf(r))+(person?'<small>'+html(person)+'</small>':'')+'</span><b class="badge '+(due<today()?'urgent':'soon')+'">'+tag+'</b>'+icon('arrow'),'detail',r.id,'deadline')
 }
+function padCount(n){return String(n).padStart(2,'0')}
 function homeView(){
- const hour=new Date().getHours(),salute=hour<12?'Bom dia':hour<18?'Boa tarde':'Boa noite';
+ const now=new Date(),salute=now.getHours()<12?'Bom dia':now.getHours()<18?'Boa tarde':'Boa noite';
  const {tasks,done,pct}=routine(),p=pending();
  const shortcuts=[['INS','Inspeção'],['DDS','DDS'],['EPI','EPIs'],['Equipe','Equipe']];
- const summary='<span class="daily-copy">Rotina de hoje<strong>'+done+' de '+tasks.length+'</strong><small>atividades concluídas</small></span>'+
- '<span class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43"/><circle cx="50" cy="50" r="43" pathLength="100" stroke-dasharray="100" style="stroke-dashoffset:'+(100-pct)+'"/></svg><b>'+pct+'%</b></span>';
- return '<section class="greeting"><h1>'+salute+', '+html(db.name.trim().split(/\s+/)[0])+'</h1><p>'+icon('pin')+' '+html(db.cfg.site||db.cfg.brand)+'</p></section>'+
+ const summary='<span class="overview-title">'+art('REL')+'Visão do dia</span>'+
+ '<span class="metrics"><span><strong>'+padCount(done)+'</strong><span><i class="ok">'+icon('check')+'</i>Concluídos</span></span>'+
+ '<span><strong>'+padCount(tasks.length-done)+'</strong><span><i class="attention">!</i>Pendências</span></span></span>'+
+ '<span class="progress"><span class="rail"><i style="width:'+pct+'%"></i></span><b>'+pct+'%</b></span>';
+ const site=(db.cfg.site||'').trim();
+ return '<section class="greeting"><h1>'+salute+', '+html(db.name.trim().split(/\s+/)[0])+'.</h1><p>'+
+ now.toLocaleDateString('pt-BR',{day:'numeric',month:'long'})+(site?' · '+html(site):'')+'</p></section>'+
  '<div class="home-grid">'+button(summary,'routine','','daily')+
- '<section class="deadlines"><div class="heading"><h2>Próximos prazos</h2>'+(p.length>3?button('Ver todos','page','Agenda','light'):'')+'</div>'+
- '<div class="group">'+(p.length?p.slice(0,3).map(dueRow).join(''):button('<span>Nenhum prazo pendente<small>Adicionar lembrete</small></span>'+icon('plus'),'new','AGE','deadline'))+'</div></section>'+
- '<section class="quick"><h2>Acesso rápido</h2><div>'+shortcuts.map(([k,title])=>button(icon(k)+title,k==='Equipe'?'page':'new',k)).join('')+'</div></section></div>'+
- '<div class="heading"><h2>Últimos registros</h2>'+button('Ver todos','page','Registros','light')+'</div>'+rows(latest().slice(0,4),'Toque em + para criar o primeiro registro.')
+ '<section class="deadlines"><div class="heading"><h2>Requer atenção</h2>'+(p.length>2?button('Ver todos','allDue','','light'):'')+'</div>'+
+ '<div class="group">'+(p.length?p.slice(0,2).map(dueRow).join(''):button(art('AGE')+'<span>Nenhum prazo pendente<small>Adicionar lembrete</small></span>'+icon('plus'),'new','AGE','deadline'))+'</div></section>'+
+ '<section class="quick"><h2>Acesso rápido</h2><div>'+shortcuts.map(([k,title])=>button(art(k)+title,k==='Equipe'?'page':'new',k)).join('')+'</div></section></div>'
 }
+
 function alertsList(){
  const date=today();
  return pending().filter(r=>r.f.due<=date||(r.alerts||[]).some(n=>shift(r.f.due,-n)===date))
 }
 function bannerFor(r){
  const date=dueText(r.f.due),suffix=date==='Vencido'?' • prazo vencido':date==='Hoje'||date==='Amanhã'?' vence '+date.toLowerCase():' • '+date;
- return button(icon('Agenda')+'<span>'+html(titleOf(r)+suffix)+'</span>'+icon('arrow'),'detail',r.id,'alert-banner')
+ return '<div class="alert-banner">'+button(art('bell')+'<span>'+html(titleOf(r)+suffix)+'</span>','detail',r.id,'alert-content')+button(icon('x')+'<span class="sr">Fechar aviso</span>','hideAlert','','close')+'</div>'
 }
 const alreadyShown=new Set();
 function alertOnce(){
@@ -85,6 +86,7 @@ function alertOnce(){
 }
 function showSheet(title,body,banner=''){
  const dlg=$('#sheet');
+ $('#banner').innerHTML='';
  dlg.innerHTML=banner+'<section class="drawer"><div class="handle"></div><div class="bar"><h2 id="sheetTitle">'+title+'</h2>'+button(icon('x')+'<span class="sr">Fechar</span>','dismiss','','close')+'</div>'+body+'</section>';
  dlg.showModal();
  const drawer=dlg.querySelector('.drawer');
@@ -101,7 +103,7 @@ function closeSheet(){
 function openCreate(){
  const items=[['INS','Inspeção'],['DDS','Registro de DDS'],['EPI','Entrega de EPI'],['NC','Não conformidade'],['AGE','Novo lembrete']];
  const upcoming=alertsList()[0];
- showSheet('Novo registro','<div class="group">'+items.map(([key,label])=>button(icon(key)+'<span>'+label+'</span>'+icon('arrow'),'new',key,'sheet-link')).join('')+'</div>',upcoming?bannerFor(upcoming):'')
+ showSheet('Novo registro','<div class="group">'+items.map(([key,label])=>button(art(key)+'<span>'+label+'</span>'+icon('arrow'),'new',key,'sheet-link')).join('')+'</div>',upcoming?bannerFor(upcoming):'')
 }
 function openAlerts(){
  const list=alertsList(),issues=active('INS').filter(r=>r.f.result==='Com não conformidades').length;
@@ -114,6 +116,6 @@ function openAlerts(){
 }
 function openRoutine(){
  const {tasks}=routine();
- showSheet('Rotina de hoje',rows(tasks,'Ainda não há atividades para hoje.')+button('Novo registro','create','','primary wide'))
+ showSheet('Visão do dia',rows(tasks,'Ainda não há atividades para hoje.')+button('Novo registro','create','','primary wide'))
 }
 

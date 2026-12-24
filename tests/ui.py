@@ -31,4 +31,13 @@ with tempfile.TemporaryDirectory() as tmp:
             if 'UI_PASS' not in proc.stdout:
                 raise RuntimeError(proc.stdout[-1000:]+' '+proc.stderr[-500:])
             print('UI_PASS',w,h)
+        # Four separate 384px app viewports. No screenshot data goes into the APK.
+        shutil.copy('tests/preview.js',out)
+        index.write_text(index.read_text().replace('src="ui.js"','src="preview.js"'))
+        frames=''.join(f'<iframe width="384" height="768" src="/?{n}"></iframe>' for n in range(1,5))
+        (out/'review.html').write_text('<style>body{margin:0;display:flex;gap:4px;background:#cad5ec}iframe{border:0;flex:none}</style>'+frames)
+        subprocess.run([chrome,'--headless','--disable-gpu','--no-first-run','--hide-scrollbars',
+            f'--user-data-dir={tmp}/review','--window-size=1548,768','--force-device-scale-factor=1',
+            '--force-prefers-reduced-motion','--virtual-time-budget=3100','--screenshot=preview.png',
+            f'http://127.0.0.1:{server.server_port}/review.html'],check=True,timeout=45)
         server.shutdown()

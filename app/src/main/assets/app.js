@@ -1,5 +1,6 @@
 'use strict';
 const icons={
+ forward:'M3 12H21M14 5L21 12L14 19',
  'Início':'M3 10L12 3L21 10V21H15V14H9V21H3Z',
  'Equipe':'M14 20V18Q14 14 8 14T2 18V20M12 7A4 4 0 1 1 4 7A4 4 0 1 1 12 7M16 4Q22 7 16 10M17 14Q22 15 22 20',
  'Agenda':'M3 5H21V21H3ZM3 10H21M8 3V7M16 3V7M8 15H10M14 15H16',
@@ -36,19 +37,19 @@ function render(body,hide=false){
 }
 function login(mode='login'){
  const reg=mode==='register',restore=mode==='restore';
- render('<section class="login"><div class="identity">'+wordmark()+'<strong>SST Campo</strong></div><div class="box"><em>SST Campo &nbsp; / &nbsp; Acesso local</em><h1>'+(reg?'Criar conta':restore?'Restaurar backup':'Entrar')+'</h1><form id="login">'+
+ render('<section class="login"><div class="identity">'+wordmark()+'<strong>SST Campo</strong></div><div class="box"><em>Acesso local</em><h1>'+(reg?'Criar conta':restore?'Restaurar backup':'Entrar')+'</h1><form id="login">'+
  (reg?'<label>Nome<input name="name" required></label>':'')+
  (restore?'<label>Backup do SST Campo<input required type="file" name="file"></label>':'<label>E-mail<input required type="email" name="email" autocomplete="username"></label>')+
  '<label>Senha'+(restore?' do backup':'')+'<input type="password" name="pass" minlength="10" required placeholder="Mínimo de 10 caracteres"></label>'+
  (reg?'<label>Confirme a senha<input required name="repeat" type="password"></label><p>Guarde sua senha. Não há recuperação por e-mail.</p>':'')+
  '<button class="primary">'+(reg?'Cadastrar':restore?'Conferir backup':'Entrar')+'</button></form>'+
- (reg||restore?button('Voltar ao login','auth','login','light'):button('Entrar com biometria','bio')+button('Criar conta','auth','register','light')+button('Restaurar backup','auth','restore'))+'</div><p>Uso offline • Dados armazenados neste aparelho</p>'+themePanel()+'</section>',true);
+ (reg||restore?button('Voltar ao login','auth','login','light'):button('Entrar com biometria','bio')+button('Criar conta','auth','register','light')+button('Restaurar backup','auth','restore'))+'</div><p>Uso offline • Dados armazenados neste aparelho</p>'+'</section>',true);
  $('#login').onsubmit=e=>{e.preventDefault();run(()=>authenticate(mode,e.target))}
 }
-function tiles(keys){return '<div class="grid">'+keys.map(k=>button('<i>'+icon(k)+'</i><b>'+types[k]+'</b><small>'+hints[k]+'</small>','new',k,'tile')).join('')+'</div>'}
+function tiles(keys){return '<div class="grid">'+keys.map(k=>button(art(k)+'<b>'+types[k]+'</b><small>'+hints[k]+'</small>','new',k,'tile')).join('')+'</div>'}
 function row(r){
  let label=titleOf(r),sub=(r.f.person?personName(r.f.person)+' · ':'')+(r.f.due?'Prazo '+fmt(r.f.due):fmt(r.f.date))+(r.f.site?' · '+r.f.site:'');
- return button('<i>'+icon(r.t)+'</i><span><b>'+html(label)+'</b><small>'+html(types[r.t]+' · '+sub)+'</small><small class="'+(!r.final?'warn':'')+'">'+html(r.code)+' · R'+r.rev+(r.final?'':' · Rascunho')+'</small></span>'+icon('arrow'),'detail',r.id,'row')
+ return button(recordArt(r)+'<span><b>'+html(label)+'</b><small>'+html(types[r.t]+' · '+sub)+'</small><small class="'+(!r.final?'warn':'')+'">'+html(r.code)+' · R'+r.rev+(r.final?'':' · Rascunho')+'</small></span>'+icon('arrow'),'detail',r.id,'row')
 }
 const rows=(a,msg='Nenhum registro encontrado.')=>a.length?a.map(row).join(''):empty(msg);
 function page(name,kind=''){
@@ -59,7 +60,7 @@ function page(name,kind=''){
  }else if(name==='Ferramentas'){
   s+='<h1>Gestão</h1>'+button(icon('Registros')+'<span>Central de registros<small>Histórico, filtros e PDFs</small></span>'+icon('arrow'),'page','Registros','row')+'<h2>Rotina de campo</h2>'+tiles(['INS','DDS','NC','DIA','OCO','APR','PT'])+'<h2>Pessoas e materiais</h2>'+tiles(['COL','AGE','EPI','EST'])+button('Consultar estoque '+icon('arrow'),'inventory','','row')+'<h2>Gestão documental</h2>'+tiles(['OBR','DOC','REL'])+'<div class="flex">'+button('Identidade e backups','page','Conta')+'</div>'
  }else if(name==='Agenda'){
-  render(s+'<div class="bar"><h1>Agenda</h1>'+button('+ Prazo','new','AGE','primary')+'</div><div id="cal"></div><div class="flex">'+button('Todos os prazos','page','Agenda')+button('Ativar notificações','permission')+'</div><div id="dueList"></div>');calendar(today().slice(0,7));return
+  render(s+agendaView());calendar(today().slice(0,7));return
  }else if(name==='Equipe'||name==='Registros'){
   let team=name==='Equipe';
   s+='<div class="bar"><h1>'+name+'</h1>'+button(team?'+ Colaborador':'+ Novo',team?'new':'page',team?'COL':'Ferramentas','primary')+'</div><input type="search" id="search" placeholder="Buscar nome, obra, código ou assunto">'+
@@ -67,10 +68,10 @@ function page(name,kind=''){
   render(s);$('main').oninput=()=>{if($('#results'))refresh()};refresh();return
  }else if(name==='Conta'){
   const auto=window.Device?.hasFolder(uid);
-  s+=pageTitle('Conta e configurações',db.email)+themePanel()+'<div class="flex">'+button('Bloquear e sair','logout','','primary')+button('Ativar biometria','enroll')+button('Desativar biometria','disable')+'</div><p>Bloqueio após 5 minutos de inatividade. Salve o rascunho antes de sair.</p>'+
+  s+=pageTitle('Conta e configurações',db.email)+'<div class="flex">'+button('Bloquear e sair','logout','','primary')+button('Ativar biometria','enroll')+button('Desativar biometria','disable')+'</div><p>Bloqueio após 5 minutos de inatividade. Salve o rascunho antes de sair.</p>'+
   '<div class="box"><em>Proteção de dados</em><h2>Backup e transferência</h2><p>Última cópia neste aparelho • '+fmt(lastBackup())+'</p><p>Use a senha da conta vigente na data da cópia para restaurar pelo login. Guarde o arquivo em local autorizado e protegido.</p><div class="flex">'+button('Exportar backup','backup','','primary')+button(auto?'Desativar cópia diária':'Escolher pasta automática',auto?'stopAuto':'folder')+'</div><small>A cópia diária é feita no primeiro acesso ou salvamento do dia, com a conta desbloqueada. A pasta pode ser externa.</small></div>'+
   '<details><summary>Identidade da empresa e obra padrão</summary><form id="identity"><img id="brandImg" class="brand" src="'+(db.cfg.logo||'jmv.webp')+'">'+button('Trocar logo','logo','','light')+fields('brand! company! cnpj! address site:sites registry color:color prefix!',db.cfg)+'<button class="primary">Salvar configurações</button></form></details>'+
-  '<details><summary>Alterar senha</summary><form id="password"><label>Senha atual<input type="password" name="old" required></label><label>Nova senha<input name="pass" minlength="10" required type="password"></label><label>Confirmar<input type="password" name="repeat" required></label><button>Atualizar senha</button></form></details><p>SST Campo • Piloto 1.1</p>';
+  '<details><summary>Alterar senha</summary><form id="password"><label>Senha atual<input type="password" name="old" required></label><label>Nova senha<input name="pass" minlength="10" required type="password"></label><label>Confirmar<input type="password" name="repeat" required></label><button>Atualizar senha</button></form></details><p>SST Campo • Piloto 1.2</p>';
   render(s);$('#password').onsubmit=e=>{e.preventDefault();run(()=>changePass(e.target))};
   $('#identity').onsubmit=e=>{e.preventDefault();run(async()=>{const cfg=Object.fromEntries(new FormData(e.target));if(!/^[A-Za-z0-9_-]{1,12}$/.test(cfg.prefix))throw Error('Prefixo deve ter 1 a 12 letras ou números, sem espaços.');if($('#brandImg').src.startsWith('data:'))cfg.logo=$('#brandImg').src;await persist({...db,cfg});page('Conta');notice('Identidade atualizada para novos documentos.')})};return
  }
@@ -82,11 +83,50 @@ function refresh(){
  results=($('#all')?.checked?db.records:latest()).filter(r=>(tab!=='Equipe'||r.t==='COL')&&(!kind||r.t===kind)&&(!date||r.f.date===date)&&[r.code,types[r.t],...Object.values(r.f),personName(r.f.person),...r.signers.map(s=>s.name)].join(' ').toLowerCase().includes(q));
  $('#results').innerHTML='<small>'+results.length+' registro(s)</small>'+rows(results)
 }
-function calendar(month){
- let start=new Date(month+'-01T12:00:00'),p=pending(),days=new Date(start.getFullYear(),start.getMonth()+1,0).getDate();
- $('#cal').innerHTML='<section class="box"><div class="bar">'+button('‹','cal',shift(month+'-01',-1).slice(0,7))+'<b>'+start.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})+'</b>'+button('›','cal',shift(month+'-01',32).slice(0,7))+'</div><div class="calendar">'+[...'DSTQQSS'].map(x=>'<small>'+x+'</small>').join('')+'<span></span>'.repeat(start.getDay())+Array.from({length:days},(_,i)=>{const d=shift(month+'-01',i);return button(i+1,'day',d,p.some(r=>r.f.due===d)?'hit':'')}).join('')+'</div></section>';
- $('#dueList').innerHTML='<h2>Vencidos</h2>'+rows(p.filter(r=>r.f.due<today()),'Nenhum vencido.')+'<h2>Próximos</h2>'+rows(p.filter(r=>r.f.due>=today()),'Nenhum prazo pendente.')
+// Os registros sem prazo entram na data em que foram feitos. Um prazo
+// sem hora própria não deve herdar a hora em que o lembrete foi cadastrado.
+function agendaEntries(){
+ return latest().filter(r=>!r.archived&&!['COL','OBR'].includes(r.t)&&r.f.state!=='Não aplicável')
+ .map(r=>({r,date:r.f.due||r.f.date,time:r.f.due?(r.f.dueTime||''):(r.f.time||'')}))
+ .sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'))
 }
+function agendaView(){
+ return '<div class="agenda-title"><h1>Agenda</h1>'+
+ button(icon('Agenda')+'<span class="sr">Ir para hoje</span>','today','','round')+
+ button(icon('plus')+'<span class="sr">Adicionar lembrete</span>','new','AGE','round')+'</div>'+
+ '<div class="planner"><section id="cal"></section><section id="dueList"></section></div>'+
+ '<div class="flex agenda-tools">'+button('Todos os prazos','allDue')+button('Ativar notificações','permission')+'</div>'
+}
+function calendar(month,selected){
+ const start=new Date(month+'-01T12:00:00'),days=new Date(start.getFullYear(),start.getMonth()+1,0).getDate();
+ const current=today(),pickDate=selected||(current.startsWith(month)?current:month+'-01');
+ const label=start.toLocaleDateString('pt-BR',{month:'long',...(current.slice(0,4)!==month.slice(0,4)?{year:'numeric'}:{})});
+ const entries=agendaEntries(),marked=new Map();
+ for(const {date,r} of entries){
+  const urgent=r.f.due&&date<current&&r.f.state!=='Concluído';
+  marked.set(date,urgent?'late':marked.get(date)||'event')
+ }
+ const dayCells=Array.from({length:days},(_,i)=>{
+  const d=month+'-'+padCount(i+1);
+  return button('<span>'+String(i+1)+'</span>','day',d,[d===pickDate?'picked':'',marked.get(d)||''].join(' '))
+ }).join('');
+ $('#cal').innerHTML='<section class="month-card"><div class="bar">'+
+ button(icon('back')+'<span class="sr">Mês anterior</span>','cal',shift(month+'-01',-1).slice(0,7))+'<b>'+label[0].toUpperCase()+label.slice(1)+'</b>'+
+ button(icon('arrow')+'<span class="sr">Próximo mês</span>','cal',shift(month+'-01',32).slice(0,7))+'</div><div class="calendar">'+
+ ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(x=>'<small>'+x+'</small>').join('')+'<span></span>'.repeat(start.getDay())+dayCells+'</div></section>';
+ const dayEntries=entries.filter(x=>x.date===pickDate);
+ $('#dueList').innerHTML='<h2>'+(pickDate===current?'Hoje':fmt(pickDate))+'</h2>'+
+ (dayEntries.length?'<div class="timeline">'+dayEntries.map(({r,time})=>
+ '<div class="event-row"><time>'+(time?html(time):'Dia todo')+'</time>'+
+ button(recordArt(r)+'<span>'+html(titleOf(r))+(r.f.person?'<small>'+html(personName(r.f.person))+'</small>':'')+'</span>'+icon('arrow'),'detail',r.id,'deadline')+'</div>').join('')+'</div>':
+ button(art('AGE')+'<span>Adicionar lembrete</span>'+icon('plus'),'scheduleDay',pickDate,'deadline'));
+ animateIn($('#dueList'))
+}
+function allDue(){
+ const list=pending();
+ showSheet('Todos os prazos',list.length?'<div class="group">'+list.map(dueRow).join('')+'</div>':empty('Nenhum prazo pendente.'))
+}
+
 function inventory(){
  view='stock';draft=null;render(pageTitle('Estoque')+'<div class="flex">'+button('+ Movimentação','new','EST','primary')+button('Entregar EPI','new','EPI')+button('Histórico','history','EST')+'</div>'+(Object.values(stock()).map(o=>'<div class="box"><b>'+html(o.name)+'</b><p>CA '+html(o.ca)+'</p><strong class="'+(o.total<=o.min?'warn':'')+'">'+o.total+' em estoque</strong><small>Mínimo '+o.min+'</small></div>').join('')||empty('Registre uma entrada antes da primeira entrega.')))
 }
@@ -115,8 +155,10 @@ function backPage(){
  page(view==='page'&&tab!=='Conta'?'Início':tab==='Conta'?'Início':tab,filter)
 }
 async function act(a,v){
+ if(a==='hideAlert'){const el=$('#sheet .alert-banner')||$('#banner .alert-banner');el?.remove();return}
+ if(a==='evidence'){const el=$('#sources');el.hidden=!el.hidden;return}
  if($('#sheet').open)closeSheet();
- if(a==='theme')return selectTheme(v);
+
  if(a==='auth')return login(v);
  if(a==='bio'){
   const email=$('#login').elements.email.value.trim().toLowerCase();if(!email)throw Error('Informe o e-mail da conta.');
@@ -181,8 +223,11 @@ async function act(a,v){
  }
  case 'inventory':return inventory();
  case 'deviations':view='issues';return render(pageTitle('Inspeções com desvios')+rows(active('INS').filter(r=>r.f.result==='Com não conformidades')));
- case 'cal':return calendar(v);
- case 'day':$('#dueList').innerHTML='<h2>'+fmt(v)+'</h2>'+rows(pending().filter(r=>r.f.due===v));return;
+ case 'cal':calendar(v);return animateIn($('#cal'),16);
+ case 'day':return calendar(v.slice(0,7),v);
+ case 'today':return calendar(today().slice(0,7));
+ case 'allDue':return allDue();
+ case 'scheduleDay':view='form';startForm('AGE');$('#record').elements.due.value=v;return;
  case 'pdf':case 'share':case 'preview':return report([current],a==='pdf'?'save':a);
  case 'batch':if(!results.length)throw Error('Sem resultados.');return report(results,'save');
  case 'attachment':return sendFile('Anexo-'+Date.now()+'.pdf',bytes(current.photos[+v].data));

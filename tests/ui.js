@@ -9,14 +9,26 @@
  try{
   expect(typeof page==='function'&&document.querySelector('#login'),'Login não carregou');
   fits('login');
-  await click('[data-v=light]');
+  expect(!document.querySelector('[data-act=theme]'),'somente tema branco');
   expect(document.documentElement.dataset.theme==='light','tema claro');
   db={name:'Teste',email:'teste@example.org',cfg:{brand:'Organização de teste',site:'Obra',prefix:'SST'},templates:{},records:[]};
   page('Início');fits('início vazio');
   expect(routine().pct===0,'percentual sem registros');
+  expect(!document.querySelector('header img')&&!document.querySelector('header').textContent.includes('JMV'),'marca própria');
+  expect($('.greeting').textContent.includes('Obra'),'obra padrão');
+  db.cfg.site='';page('Início');
+  expect(!$('.greeting').textContent.includes('Organização')&&!$('.greeting').textContent.includes('Obra'),'nenhum local automático');
+  expect($('.art').getBoundingClientRect().width>35,'ícone da marca');
+  await click('nav [data-v=Agenda]');
+  expect(document.querySelectorAll('.calendar small').length===7,'dias da semana');
+  expect($('.picked').dataset.v===today(),'hoje marcado');
+  await click('.calendar button');
+  expect($('.picked').dataset.v.endsWith('01'),'seleção de dia');
+  await click('[data-act=today]');
+  await click('nav [data-v="Início"]');
   db.records=Array.from({length:12},(_,i)=>({id:String(i),code:'T-'+i,rev:1,t:'AGE',f:{date:today(),due:today(),state:i<8?'Concluído':'Pendente',title:'Integração '+i},final:true,items:[],photos:[],signers:[]}));
   page('Início');fits('início');
-  expect($('.ring b').textContent==='67%'&&$('.daily-copy strong').textContent==='8 de 12','progresso');
+  expect($('.progress b').textContent==='67%'&&$('.metrics strong').textContent==='08','progresso');
   await click('.plus');expect($('#sheet').open,'menu fechado');
   expect(getComputedStyle($('#sheet'),'::backdrop').backdropFilter.includes('blur'),'desfoque');
   expect(document.querySelectorAll('#sheet .sheet-link').length===5,'atalhos');
@@ -24,8 +36,8 @@
   backPage();expect(!$('#sheet').open,'voltar');
   await click('.bell');expect($('#sheetTitle').textContent==='Notificações','avisos');
   await click('#sheet .close');
-  await click('.avatar');await click('[data-v=dark]');
-  expect(document.documentElement.dataset.theme==='dark','tema escuro');
+  await click('.avatar');
+  expect(document.documentElement.dataset.theme==='light','tema claro na conta');
   await click('nav [data-v="Início"]');await click('.plus');await click('#sheet [data-v=INS]');
   const form=$('#record');
   form.elements.equipment.selectedIndex=1;
@@ -35,6 +47,7 @@
   expect($('#inspection').open&&$('#inspection').scrollWidth<=$('#inspection').clientWidth+1,'inspeção');
   await click('.choice[data-v="1"]');
   expect(!$('#reason').hidden,'ação corretiva');
+  await click('.evidence');expect(!$('#sources').hidden,'opções de evidência');await click('.evidence');
   $('#reason textarea').value='Teste';$('#reason textarea').dispatchEvent(new Event('input'));
   await click('[data-act=nextItem]');await click('[data-act=prevItem]');
   expect($('#reason textarea').value==='Teste','anotação perdida');

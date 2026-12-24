@@ -14,14 +14,17 @@ function beginInspection(){
 }
 function paintInspection(direction){
  const dlg=$('#inspection'),f=$('#record').elements,it=draft.items[inspectionIndex];
- const count=draft.items.length,n=inspectionIndex+1,pct=Math.round(100*n/count);
- dlg.innerHTML='<article><div class="inspection-title">'+button(icon('back')+'<span class="sr">Voltar à ficha</span>','exitInspection','','close')+'Inspeção</div>'+
- '<section class="equipment"><h2>'+html(f.equipment.value)+'</h2><p>'+html(f.tag.value)+'</p></section>'+
- '<div class="bar"><span>Item '+n+' de '+count+'</span><span>'+pct+'%</span></div><div class="track"><div style="width:'+pct+'%"></div></div>'+
- '<div class="question"><h1>'+html(it.text)+'</h1><div class="choices">'+answers.map((answer,k)=>button('<i>'+icon('check')+'</i>'+(k===2?'Não se aplica':answer)+'<span></span>','status',k,'choice')).join('')+'</div>'+
+ const count=draft.items.length,n=inspectionIndex+1;
+ const label=f.equipment.value,grinder=label==='Lixadeira / esmerilhadeira';
+ const progress=Array.from({length:Math.min(count,24)},(_,k)=>'<i class="'+(k<Math.round(n/count*Math.min(count,24))?'filled':'')+'"></i>').join('');
+ dlg.innerHTML='<article><div class="inspection-title">'+button(icon('back')+'<span class="sr">Voltar à ficha</span>','exitInspection','','close')+'Inspeção<div class="identity">'+wordmark()+'<strong>SST Campo</strong></div></div>'+
+ '<section class="equipment"><div class="machine">'+art(grinder?'grinder':'INS')+'<div><h2>'+html(label)+'</h2><p>'+html(f.tag.value)+'</p></div></div>'+
+ '<div class="count"><b>'+padCount(n)+'</b> / '+padCount(count)+'</div><div class="steps" aria-label="Item '+n+' de '+count+'">'+progress+'</div></section>'+
+ '<div class="question"><h1>'+html(it.text)+'</h1><div class="choices">'+answers.map((answer,k)=>button('<i>'+icon('check')+'</i>'+(k===2?'Não se aplica':answer),'status',k,'choice')).join('')+'</div>'+
  '<label id="reason">Observação ou ação corretiva<textarea placeholder="Descreva o que encontrou">'+html(it.note)+'</textarea></label>'+
- '<div class="photos">'+button(icon('camera')+' Adicionar foto','itemPhoto')+button('Galeria','itemGallery')+'</div><small id="photoState" role="status"></small></div>'+
- '<footer>'+(n>1?button(icon('back')+' Anterior','prevItem'):'')+button((n===count?'Revisar ficha':'Próximo item')+' '+icon('arrow'),'nextItem','','primary')+'</footer></article>';
+ button(art('camera')+'Adicionar evidência','evidence','','evidence')+'<div id="sources" class="flex" hidden>'+button('Câmera','itemPhoto')+button('Galeria','itemGallery')+'</div><small id="photoState" role="status"></small></div>'+
+ '<footer>'+button((n===count?'Revisar ficha':'Próximo item')+' '+icon('forward'),'nextItem','','primary wide')+
+ (n>1?button('Item anterior','prevItem','','light'):'')+'</footer></article>';
  $('#reason textarea').oninput=e=>{invalidate();it.note=e.target.value};
  dlg.scrollTop=0;
  showSelection();animateIn($('.question'),direction*20)

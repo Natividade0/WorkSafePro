@@ -25,12 +25,16 @@ Na raiz com Node 22+ execute `node tests/test.cjs`. Para incluir PDF, use `LOGO=
 
 A interface fica em app/src/main/assets. vendor.js.gz contém pdf-lib, dependências e QRCode de Kazuhiko Arase em pacote CommonJS local, servido descomprimido pelo aplicativo. Licenças nos arquivos da raiz.
 
-## Interface 1.1
+## Interface 1.2
 
-O botão + abre os atalhos de registro. A foto do perfil ou a inicial abre Conta, onde se escolhe Claro, Escuro ou Sistema. Gestão dá acesso à central de registros, relatórios e demais ferramentas.
+O botão + abre os atalhos de registro. A inicial abre Conta. A interface é sempre clara. A marca empresarial permanece nos documentos e no cadastro da empresa. A obra padrão é opcional. Gestão dá acesso à central de registros, relatórios e demais ferramentas.
 
 A rotina inclui registros de trabalho com prazo hoje ou, sem prazo, data de hoje. Fichas de colaborador, obras, itens arquivados e não aplicáveis ficam fora da conta. Com prazo, só entra como concluído um registro finalizado na situação Concluído. Sem prazo, basta finalizar. Toque no indicador para consultar a lista. O sino reúne avisos de prazo, estoque, inspeções e backup.
 
 Para inspecionar, identifique o equipamento, abra Iniciar inspeção e responda um item por vez. O retorno à ficha mantém as respostas em memória. Salve o rascunho ou finalize para gravar no aparelho. O editor de modelo continua disponível. O botão de voltar fecha o painel sobreposto antes de sair da ficha.
 
 Para verificar a navegação em Chrome com dados descartáveis execute `python3 tests/ui.py` na raiz. O teste carrega os arquivos da interface em um servidor temporário local e não inclui seus dados de teste no APK.
+
+A agenda marca atividades registradas e prazos. Nos lembretes, a hora da agenda é opcional e independente da hora de cadastro. Avisos do Android continuam agrupados por dia. O botão de calendário volta para hoje.
+
+O arquivo de prévia do GitHub Actions mostra dados de teste e quatro telas renderizadas no Chrome. O aplicativo usa apenas os registros da conta local.

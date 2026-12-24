@@ -91,7 +91,9 @@ function invalidate(){
  }
 }
 function drawItems(){
- $('#extra').innerHTML='<h2>Itens de verificação</h2>'+draft.items.map((it,i)=>'<div class="box"><textarea aria-label="Item" data-i="'+i+'">'+html(it.text)+'</textarea><select data-status="'+i+'"><option value="">Avaliar</option>'+options(['Conforme','Não conforme','Não aplicável'],it.status)+'</select><input placeholder="Observação / ação" value="'+html(it.note)+'" data-note="'+i+'">'+button('Remover','rmItem',i,'light')+'</div>').join('')+'<div class="flex">'+button('Adicionar item','addItem')+button('Salvar modelo','template')+'</div>';
+ const total=draft.items.length,answered=draft.items.filter(it=>it.status).length;
+ $('#extra').innerHTML=(total?button((!answered?'Iniciar inspeção':answered===total?'Revisar inspeção':'Continuar inspeção')+' • '+answered+'/'+total+' '+icon('arrow'),'begin','','primary wide'):'')+
+ '<details '+(!total||draft.items.some(i=>!i.text)?'open':'')+'><summary>Editar itens e modelo</summary>'+draft.items.map((it,i)=>'<div class="box"><textarea aria-label="Item" data-i="'+i+'">'+html(it.text)+'</textarea><select data-status="'+i+'"><option value="">Avaliar</option>'+options(['Conforme','Não conforme','Não aplicável'],it.status)+'</select><input placeholder="Observação / ação" value="'+html(it.note)+'" data-note="'+i+'">'+button('Remover','rmItem',i,'light')+'</div>').join('')+'<div class="flex">'+button('Adicionar item','addItem')+button('Salvar modelo','template')+'</div></details>';
  $('#extra').oninput=e=>{let d=e.target.dataset;for(let k of ['i','status','note'])if(d[k]!=null)draft.items[d[k]][k==='i'?'text':k]=e.target.value}
 }
 function drawPeople(){
@@ -120,7 +122,7 @@ async function jpeg(src){
  let im=await imageOf(src),scale=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');
  c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);let ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)
 }
-function pick(kind){
+function pick(kind,index=null){
  let el=document.createElement('input');el.type='file';el.accept=kind==='attach'?'application/pdf':'image/*';if(kind==='camera')el.setAttribute('capture','environment');
  el.onchange=()=>run(async()=>{
   let f=el.files[0];if(!f)return;
@@ -130,7 +132,10 @@ function pick(kind){
    if(kind==='logo'){$('#brandImg').src=await jpeg(url);return}
    let pdf=kind==='attach';if(pdf&&await f.slice(0,5).text()!=='%PDF-')throw Error('Selecione um PDF.');
    let data=pdf?b64(await f.arrayBuffer()):await jpeg(url);
-   invalidate();draft.photos.push({pdf,name:f.name,data,caption:'',at:new Date().toLocaleString('pt-BR')});drawPhotos()
+   invalidate();
+   const caption=index===null?'':'Item '+(index+1)+' • '+draft.items[index].text;
+   draft.photos.push({pdf,name:f.name,data,caption,at:new Date().toLocaleString('pt-BR')});drawPhotos();
+   if(index!==null&&$('#inspection').open)$('#photoState').textContent='Foto adicionada ao item '+(index+1)
   }finally{URL.revokeObjectURL(url)}
  });el.click()
 }

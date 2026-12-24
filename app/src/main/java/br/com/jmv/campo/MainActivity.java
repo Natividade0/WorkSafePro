@@ -90,6 +90,17 @@ public class MainActivity extends Activity {
         reset();web.loadUrl(ORIGIN+"index.html");
     }
     @Override public void onBackPressed(){web.evaluateJavascript("window.backPage && backPage()",null);}
+    @Override public void onConfigurationChanged(android.content.res.Configuration config){
+        super.onConfigurationChanged(config);
+        web.evaluateJavascript("window.applyTheme && applyTheme()",null);
+    }
+    private void styleBars(boolean dark){
+        int color=android.graphics.Color.parseColor(dark?"#101318":"#F6F8FC");
+        getWindow().setStatusBarColor(color);
+        getWindow().setNavigationBarColor(color);
+        getWindow().getDecorView().setSystemUiVisibility(dark?0:
+            android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+    }
     private void js(String name,String value){runOnUiThread(()->web.evaluateJavascript("window."+name+" && "+name+"("+JSONObject.quote(value)+")",null));}
     private void notice(String value){js("notice",value);}
     private SharedPreferences prefs(){return getSharedPreferences("vault",0);}
@@ -150,6 +161,8 @@ public class MainActivity extends Activity {
         }catch(Exception e){notice("Entre com senha e ative a biometria em Conta.");}
     }
     public class Bridge {
+        @JavascriptInterface public boolean night(){return (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;}
+        @JavascriptInterface public void appearance(boolean dark){runOnUiThread(()->styleBars(dark));}
         private File file;
         @JavascriptInterface public void bio(String id,String secret){runOnUiThread(()->biometric(id,secret));}
         @JavascriptInterface public void disable(String id){

@@ -8,7 +8,7 @@ const nodes={}
 global.localStorage={getItem:()=>''}
 global.require=require
 vm.runInThisContext(z.gunzipSync(fs.readFileSync(root+'vendor.js.gz')).toString())
-for (const file of ['vault','forms','reports','app'])vm.runInThisContext(fs.readFileSync(root+file+'.js','utf8'),{filename:file})
+for (const file of ['vault','forms','reports','interface','inspection','app'])vm.runInThisContext(fs.readFileSync(root+file+'.js','utf8'),{filename:file})
 async function test(){
  const salt=b64(random(16)),k=await derive('teste-local-123',salt)
  const pack=await seal({nome:'Ensaio'},k,salt)

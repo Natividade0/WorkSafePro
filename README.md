@@ -24,3 +24,13 @@ Validar com registros fictícios antes de cadastrar pessoas reais. Obter autoriz
 Na raiz com Node 22+ execute `node tests/test.cjs`. Para incluir PDF, use `LOGO=/caminho/logo.jpg node tests/test.cjs` com um JPEG de teste. As verificações com DOM simulado não substituem os testes Android. Validar câmera, rotação, biometria, notificações após reinício, negação de permissões, restauração em outro aparelho e lotes com fotos.
 
 A interface fica em app/src/main/assets. vendor.js.gz contém pdf-lib, dependências e QRCode de Kazuhiko Arase em pacote CommonJS local, servido descomprimido pelo aplicativo. Licenças nos arquivos da raiz.
+
+## Interface 1.1
+
+O botão + abre os atalhos de registro. A foto do perfil ou a inicial abre Conta, onde se escolhe Claro, Escuro ou Sistema. Gestão dá acesso à central de registros, relatórios e demais ferramentas.
+
+A rotina inclui registros de trabalho com prazo hoje ou, sem prazo, data de hoje. Fichas de colaborador, obras, itens arquivados e não aplicáveis ficam fora da conta. Com prazo, só entra como concluído um registro finalizado na situação Concluído. Sem prazo, basta finalizar. Toque no indicador para consultar a lista. O sino reúne avisos de prazo, estoque, inspeções e backup.
+
+Para inspecionar, identifique o equipamento, abra Iniciar inspeção e responda um item por vez. O retorno à ficha mantém as respostas em memória. Salve o rascunho ou finalize para gravar no aparelho. O editor de modelo continua disponível. O botão de voltar fecha o painel sobreposto antes de sair da ficha.
+
+Para verificar a navegação em Chrome com dados descartáveis execute `python3 tests/ui.py` na raiz. O teste carrega os arquivos da interface em um servidor temporário local e não inclui seus dados de teste no APK.

@@ -95,7 +95,6 @@ function agendaView(){
  button(icon('Agenda')+'<span class="sr">Opções da agenda</span>','agendaOptions','','round')+
  button(icon('plus')+'<span class="sr">Adicionar lembrete</span>','new','AGE','round')+'</div>'+
  '<div class="planner"><section id="cal"></section><section id="dueList"></section></div>'
- '<div class="flex agenda-tools">'+button('Todos os prazos','allDue')+button('Ativar notificações','permission')+'</div>'
 }
 function calendar(month,selected){
  const start=new Date(month+'-01T12:00:00'),days=new Date(start.getFullYear(),start.getMonth()+1,0).getDate();

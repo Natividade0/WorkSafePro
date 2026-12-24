@@ -35,6 +35,6 @@ Para inspecionar, identifique o equipamento, abra Iniciar inspeção e responda 
 
 Para verificar a navegação em Chrome com dados descartáveis execute `python3 tests/ui.py` na raiz. O teste carrega os arquivos da interface em um servidor temporário local e não inclui seus dados de teste no APK.
 
-A agenda marca atividades registradas e prazos. Nos lembretes, a hora da agenda é opcional e independente da hora de cadastro. Avisos do Android continuam agrupados por dia. O botão de calendário volta para hoje.
+A agenda marca atividades registradas e prazos. Nos lembretes, a hora da agenda é opcional e independente da hora de cadastro. Avisos do Android continuam agrupados por dia. O ícone de calendário abre as opções de voltar para hoje, consultar todos os prazos e ativar notificações.
 
 O arquivo de prévia do GitHub Actions mostra dados de teste e quatro telas renderizadas no Chrome. O aplicativo usa apenas os registros da conta local.

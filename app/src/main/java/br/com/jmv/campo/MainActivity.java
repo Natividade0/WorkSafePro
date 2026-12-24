@@ -153,6 +153,7 @@ public class MainActivity extends Activity {
         }catch(Exception e){notice("Entre com senha e ative a biometria em Conta.");}
     }
     public class Bridge {
+        private File file;
         @JavascriptInterface public void bio(String id,String secret){runOnUiThread(()->biometric(id,secret));}
         @JavascriptInterface public void disable(String id){
             try{KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);ks.deleteEntry("sst"+id);

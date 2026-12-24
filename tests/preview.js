@@ -1,4 +1,5 @@
 // Somente para capturas em perfil descartável. Não é incluído no APK.
+animateIn=()=>{};
 db={name:'Rafael',email:'demo@example.org',cfg:{brand:'',site:'',prefix:'SST'},templates:{},records:[]};
 const sample=(title,date,time,i)=>({id:String(i),code:'T-'+i,rev:1,t:'AGE',f:{time,date,due:date,dueTime:time,state:i<8?'Concluído':'Pendente',title},final:true,items:[],photos:[],signers:[]})
 db.records=Array.from({length:11},(_,i)=>sample(i===8?'Treinamento NR-35':i===9?'ASO periódico':'Inspeção de equipamento',today(),i===8?'08:00':'10:30',i))

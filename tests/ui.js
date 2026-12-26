@@ -59,6 +59,24 @@
   }
   expect(!$('#inspection').open&&draft.items[0].status==='Não conforme'&&draft.items.every(i=>i.status),'itens');
   fits('ficha');
+  await click('[data-act=pickProduct]');
+  expect($('#sheet').open&&document.querySelectorAll('.catalog-card').length>=15,'catálogo de equipamentos');
+  $('#catalogSearch').value='solda';$('#catalogSearch').dispatchEvent(new Event('input'));
+  expect(document.querySelectorAll('.catalog-card').length===1,'busca de equipamento');
+  await click('.catalog-card');
+  expect(form.elements.equipment.value==='Máquina de solda'&&document.querySelector('.product-preview .catalog-art'),'seleção ilustrada');
+  const leaving=backPage();expect($('#basic').open,'aviso próprio');
+  expect(getComputedStyle($('#basic'),'::backdrop').backdropFilter.includes('blur'),'desfoque do aviso');
+  $('.modal-actions [data-modal=cancel]').click();await leaving;
+  expect(draft&&$('#record'),'cancelamento preserva a ficha');
+  const discard=backPage();$('.modal-actions [data-modal=discard]').click();await discard;
+  expect(!draft,'descarte explícito');
+  catalogPage('epi');fits('catálogo EPI');
+  expect(document.querySelectorAll('.catalog-card').length>=24,'EPIs ilustrados');
+  page('Conta');fits('configurações');
+  db.prefs={motion:false,blur:false};applyPreferences();
+  expect(document.documentElement.dataset.motion==='off'&&document.documentElement.dataset.blur==='off','preferências aplicadas');
+  db.prefs={};applyPreferences();
   for(const section of ['Agenda','Equipe','Registros','Conta','Ferramentas']){page(section);fits(section)}
   for(const t of Object.keys(types)){startForm(t);fits(t)}
   document.body.textContent='UI_PASS'

@@ -3,12 +3,12 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const root='app/src/main/assets/'
 global.window=global;global.scrollTo=()=>{}
 global.indexedDB={open(){return {}}}
-global.document={addEventListener(){},querySelector(k){return nodes[k]??={elements:{equipment:{},person:{}},value:"",addEventListener(){},querySelectorAll:()=>[]}}}
+global.document={addEventListener(){},querySelector(k){return nodes[k]??={elements:{equipment:{},person:{},item:{}},value:"",addEventListener(){},querySelectorAll:()=>[]}}}
 const nodes={}
 global.localStorage={getItem:()=>''}
 global.require=require
 vm.runInThisContext(z.gunzipSync(fs.readFileSync(root+'vendor.js.gz')).toString())
-for (const file of ['vault','forms','reports','interface','inspection','app'])vm.runInThisContext(fs.readFileSync(root+file+'.js','utf8'),{filename:file})
+for (const file of ['vault','forms','reports','interface','inspection','catalog','dialogs','app'])vm.runInThisContext(fs.readFileSync(root+file+'.js','utf8'),{filename:file})
 async function test(){
  const salt=b64(random(16)),k=await derive('teste-local-123',salt)
  const pack=await seal({nome:'Ensaio'},k,salt)
@@ -36,7 +36,7 @@ async function test(){
  console.log('OK')
  const captured=[]
  global.FormData=class extends Map{constructor(form){super(Object.entries(form.fields))}}
- global.confirm=()=>true
+ ask=async()=>true
  persist=async next=>{db=next}
  db.records=[]
  function fill(fields){nodes['#record'].fields={date:'2026-12-23',owner:'Teste',time:'09:00',...fields}}
@@ -60,6 +60,7 @@ async function test(){
  const snapshot=await unseal(await seal(db,k,salt),k)
  await validateBackup(snapshot)
  assert.equal(snapshot.records.length,6)
+ snapshot.catalog={equipment:{'Máquina especial':{photo:img}},epi:{'EPI extra':{photo:''}}};await validateBackup(snapshot);db=snapshot;assert(catalogList('equipment').includes('Máquina especial'));assert(productArt('equipment','Máquina especial').includes(img));snapshot.catalog.epi['EPI extra'].photo='https://invalid';await assert.rejects(()=>validateBackup(snapshot));snapshot.catalog.epi['EPI extra'].photo=''
  if(process.env.LOGO){const blob=fs.readFileSync(process.env.LOGO);jpeg=async()=>blob;sendFile=(name,v)=>captured.push(v);await report(snapshot.records);assert(captured[0].length>5000)}
  console.log('Fluxos de campo, backup e revisões OK')
 }

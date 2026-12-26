@@ -279,3 +279,55 @@ button:not(.light,.close,.bell,.plus,.primary):active{box-shadow:inset 0 2px 10p
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,dialog::backdrop{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 
+
+/* Catálogos e superfícies de configuração */
+.product-image{display:block;width:100%;aspect-ratio:1;object-fit:contain;flex:none;border-radius:16px;background-color:#f5f9ff}
+.catalog-art{background-image:url(catalog.webp);background-size:500% 500%;background-position:var(--x) var(--y);background-repeat:no-repeat;mix-blend-mode:multiply}
+.row .product-image,.deadline .product-image{width:48px}
+.machine .product-image{width:clamp(84px,27vw,112px)}
+.catalog-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.catalog-card{display:flex;flex-direction:column;justify-content:flex-start;gap:8px;padding:12px 9px;min-width:0;text-align:center;background:var(--pearl);border-radius:22px;overflow:hidden}
+.catalog-card .art,.catalog-card .product-image{width:min(100%,124px);height:auto;aspect-ratio:1;--size:124px;margin:0 auto}
+.catalog-card b{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.segmented{padding:4px;border:1px solid white;background:#dceaff80;border-radius:18px;display:flex;margin:12px 0;gap:5px}
+.segmented[hidden]{display:none}
+.segmented button{flex:1;background:transparent;border:0;box-shadow:none}
+.segmented .selected{background:white;color:#005cee;box-shadow:0 3px 12px #4879a72a}
+.catalog-tools{margin-top:8px}
+.product-preview{width:100%;text-align:left;gap:12px;padding:6px 10px;margin-bottom:15px;justify-content:flex-start;background:var(--pearl)}
+.product-preview .art,.product-preview .product-image{width:70px;height:70px;--size:70px}
+.product-preview span{flex:1;min-width:0;overflow-wrap:anywhere}
+.settings-profile{display:flex;align-items:center;gap:14px;background:var(--pearl);border:1px solid white;border-radius:24px;padding:20px;box-shadow:var(--shadow)}
+.settings-profile .avatar{width:56px;height:56px;display:grid;place-items:center;font-size:25px;flex:none;border-radius:50%;background:var(--action);color:white;box-shadow:var(--shine)}
+.settings-profile div{min-width:0;overflow-wrap:anywhere}
+.settings-profile b{font-size:20px}
+.settings-profile small{margin-top:4px}
+details summary:has(.art){display:flex;align-items:center;gap:8px;list-style:none}
+details summary:has(.art)::after{content:"›";margin-left:auto;font-size:24px;color:#4873aa;transition:transform .2s}
+details[open] summary:has(.art)::after{transform:rotate(90deg)}
+details summary .art{--size:38px}
+.settings-footer{text-align:center;margin:24px 0}
+.settings-footer button{margin-top:14px}
+.switch-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #b7cceb50}
+.switch-row input[type=checkbox]{appearance:none;width:46px;height:26px;border-radius:22px;background:#b3c3d8;margin:0;position:relative;flex:none;transition:background .2s}
+.switch-row input[type=checkbox]::after{content:"";position:absolute;width:20px;height:20px;left:3px;top:2px;border-radius:50%;background:white;box-shadow:0 2px 5px #1d487b44;transition:transform .2s}
+.switch-row input[type=checkbox]:checked{background:var(--action)}
+.switch-row input[type=checkbox]:checked::after{transform:translateX(20px)}
+.glass-dialog{width:min(calc(100% - 34px),420px);border:1px solid white;padding:22px;background:radial-gradient(ellipse at 85% 0%,#c7e5ffb5,transparent 45%),linear-gradient(145deg,#fffffff5,#e4eefff2);box-shadow:0 20px 68px #123f7950,inset 0 2px 5px white,0 0 1px 1px #c1ddff;border-radius:28px}
+.glass-dialog[open]{animation:modal-in .3s cubic-bezier(.2,.8,.2,1)}
+.glass-dialog::backdrop{background:#203c654a;backdrop-filter:blur(12px) saturate(120%)}
+.glass-dialog .modal-top{display:flex;justify-content:space-between;align-items:flex-start}
+.glass-dialog .modal-top .art,.glass-dialog .modal-top .product-image{--size:76px;width:76px;height:76px}
+.glass-dialog h2{font-size:25px;margin:7px 0 8px}
+.glass-dialog p{white-space:pre-line;overflow-wrap:anywhere;margin:0 0 18px}
+.modal-actions{display:grid;gap:9px;margin-top:19px}
+.modal-actions button{min-height:48px}
+.danger-button{color:#b42b42;background:#fff1f4}
+.photo-button{width:100%;padding:0;background:none;border:0}
+.photo-large{width:calc(100% - 35px);max-height:70vh;object-fit:contain}
+@keyframes modal-in{from{opacity:0;transform:translateY(15px) scale(.94)}}
+html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *::after,html[data-motion=off] dialog::backdrop{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html[data-blur=off] *,html[data-blur=off] dialog::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important}
+@media(min-width:620px){.catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.row i.catalog-art{background:url(catalog.webp) var(--x) var(--y)/500% 500% no-repeat;padding:0;border-radius:14px}
+html[data-blur=off] .glass-dialog::backdrop{background:#203c6565}

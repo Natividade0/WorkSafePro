@@ -58,7 +58,7 @@ async function persist(next=db){
 async function folderReady(id){if(id===uid){localStorage.removeItem('backup'+uid);await persist();page('Conta')}}
 async function enter(id,k,p){
  const data=await unseal(p,k);if(await digest(data.email)!==id)throw Error('Conta inválida.');
- uid=id;key=k;salt=p.salt;db=data;page('Início');
+ uid=id;key=k;salt=p.salt;db=data;applyPreferences();page('Início');
  try{automatic(p);schedule()}catch(e){notice(e.message)}
 }
 async function unlocked(value){
@@ -75,7 +75,7 @@ async function authenticate(mode,form){
    if(!current)return;
    await unseal(existing,await derive(current,existing.salt))
   }
-  if(!confirm('Restaurar '+d.email+'?\nÚltima alteração em '+(d.updated||'—')+'\n'+d.records.length+' registros, incluindo revisões.'+(existing?'\nIsso substituirá os dados locais da conta.':'')))return;
+  if(!await ask('Restaurar backup','Conta: '+d.email+'\nÚltima alteração em '+(d.updated||'—')+'\n'+d.records.length+' registros, incluindo revisões.'+(existing?'\nIsso substituirá os dados locais da conta.':''),'Restaurar','DOC'))return;
   window.Device?.disable(id);await account(id,p);localStorage.removeItem('backup'+id);return enter(id,k,p)
  }
  const id=await digest(email),p=await account(id);
@@ -100,15 +100,12 @@ async function changePass(form){
 async function validateBackup(d){
  const image=v=>!v||/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v);
  if(!d.cfg||!image(d.cfg.logo)||typeof d.email!=='string'||!d.name||!Array.isArray(d.records)||!d.templates)throw Error('Dados de backup inválidos.');
+ if(d.catalog){for(const kind of ['equipment','epi'])for(const [name,entry] of Object.entries(d.catalog[kind]||{})){if(!name||name.length>100||['__proto__','constructor','prototype'].includes(name)||!entry||!image(entry.photo))throw Error('Catálogo inválido no backup.')}}
  for(const r of d.records){
   if(!Object.hasOwn(types,r.t)||!r.f||!r.cfg||!image(r.cfg.logo)||!image(r.signature)||!r.signers.every(s=>image(s.sig))||!r.photos.every(p=>p.pdf||image(p.data))||!await checkHash(r))throw Error('Registro inválido no backup.');
  }
 }
-function localPassword(){
- return new Promise(resolve=>{
-  const d=$('dialog');
-  d.innerHTML='<form method="dialog"><label>Senha atual da conta neste aparelho<input type="password" required></label><button class="primary">Conferir</button></form>';
-  d.querySelector('form').onsubmit=e=>{e.preventDefault();let password=d.querySelector('input').value;d.close();resolve(password)};
-  d.oncancel=()=>resolve(null);d.showModal()
- })
+async function localPassword(){
+ const result=await glassDialog({title:'Validar conta local',message:'Informe a senha atual para autorizar a substituição dos dados.',image:'settings',inputs:[{name:'password',label:'Senha atual',type:'password',required:true}],actions:[['cancel','Cancelar'],['ok','Conferir','primary']]});
+ return result?.password
 }

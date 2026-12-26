@@ -18,7 +18,7 @@ function paintInspection(direction){
  const label=f.equipment.value,grinder=label==='Esmerilhadeira'||label==='Lixadeira / esmerilhadeira';
  const progress=Array.from({length:Math.min(count,24)},(_,k)=>'<i class="'+(k<Math.round(n/count*Math.min(count,24))?'filled':'')+'"></i>').join('');
  dlg.innerHTML='<article><div class="inspection-title">'+button(icon('back')+'<span class="sr">Voltar à ficha</span>','exitInspection','','close')+'Inspeção<div class="identity">'+wordmark()+'<strong>SST Campo</strong></div></div>'+
- '<section class="equipment"><div class="machine">'+art(grinder?'grinder':'INS')+'<div><h2>'+html(label)+'</h2><p>'+html(f.tag.value)+'</p></div></div>'+
+ '<section class="equipment"><div class="machine">'+productArt('equipment',label)+'<div><h2>'+html(label)+'</h2><p>'+html(f.tag.value)+'</p></div></div>'+
  '<div class="count"><b>'+padCount(n)+'</b> / '+padCount(count)+'</div><div class="steps" aria-label="Item '+n+' de '+count+'">'+progress+'</div></section>'+
  '<div class="question"><h1>'+html(it.text)+'</h1><div class="choices">'+answers.map((answer,k)=>button('<i>'+icon('check')+'</i>'+(k===2?'Não se aplica':answer),'status',k,'choice')).join('')+'</div>'+
  '<label id="reason">Observação ou ação corretiva<textarea placeholder="Descreva o que encontrou">'+html(it.note)+'</textarea></label>'+

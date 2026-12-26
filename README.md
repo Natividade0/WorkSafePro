@@ -38,3 +38,9 @@ Para verificar a navegação em Chrome com dados descartáveis execute `python3 
 A agenda marca atividades registradas e prazos. Nos lembretes, a hora da agenda é opcional e independente da hora de cadastro. Avisos do Android continuam agrupados por dia. O ícone de calendário abre as opções de voltar para hoje, consultar todos os prazos e ativar notificações.
 
 O arquivo de prévia do GitHub Actions mostra dados de teste e quatro telas renderizadas no Chrome. O aplicativo usa apenas os registros da conta local.
+
+## Interface 1.3
+- Catálogos ilustrados de equipamentos e EPIs, busca, seleção dentro das fichas e fotos próprias para itens cadastrados. As ilustrações são referências visuais, não especificações técnicas.
+- Configurações agrupadas de perfil, obra padrão, animações, desfoque, avisos iniciais, acesso, documentos e backups.
+- Confirmações internas com vidro e desfoque, incluindo sair da ficha com opção de salvar rascunho, descartar ou continuar. Permissões do Android continuam sendo exibidas pelo sistema.
+- Preferências e catálogos são armazenados no backup criptografado da conta; registros antigos não precisam de migração.

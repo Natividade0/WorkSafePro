@@ -22,3 +22,8 @@ if(location.search==='?4'){db.records=db.records.filter(r=>r.id==='8'||r.id==='1
   db.records.push(event)
  }
  page('Agenda')}
+
+if(location.search==='?1')catalogPage('equipment');
+if(location.search==='?2'){closeSheet();catalogPage('epi')}
+if(location.search==='?3'){exitInspection();backPage()}
+if(location.search==='?4')page('Conta')

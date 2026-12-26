@@ -1,6 +1,7 @@
 'use strict';
 
-const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const reduced=()=>db?.prefs?.motion===false||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+function applyPreferences(){document.documentElement.dataset.motion=db?.prefs?.motion===false?'off':'on';document.documentElement.dataset.blur=db?.prefs?.blur===false?'off':'on'}
 function animateIn(el,dx=0){
  if(!reduced()&&el?.animate)el.animate([
   {opacity:.25,transform:'translate('+dx+'px,'+(dx?0:9)+'px) scale(.989)'},
@@ -18,6 +19,7 @@ function art(name){
 }
 function recordArt(r){
  const title=titleOf(r);
+ if(r.t==='INS'||r.t==='EPI'||r.t==='EST')return productArt(r.t==='INS'?'equipment':'epi',r.f.equipment||r.f.item);
  return art(/\bASO\b/i.test(title)?'aso':/NR[\s-]*35\b|trabalho em altura/i.test(title)?'harness':r.t)
 }
 function wordmark(){return art('logo')}
@@ -80,7 +82,7 @@ function bannerFor(r){
 const alreadyShown=new Set();
 function alertOnce(){
  const r=alertsList()[0],key=uid+today();
- if(!r||alreadyShown.has(key))return;
+ if(!r||alreadyShown.has(key)||db.prefs?.banner===false)return;
  alreadyShown.add(key);$('#banner').innerHTML=bannerFor(r);
  setTimeout(()=>{$('#banner').innerHTML=''},5500)
 }

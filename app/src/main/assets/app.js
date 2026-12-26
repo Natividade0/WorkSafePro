@@ -27,7 +27,7 @@ const empty=s=>'<p class="empty">'+s+'</p>';
 const pageTitle=(title,subtitle='SST Campo')=>'<div class="bar"><div><em>'+html(subtitle)+'</em><h1>'+html(title)+'</h1></div>'+button(icon('back')+' Voltar','back')+'</div>';
 let timer,tab='Início',current,view,filter='',running=false;
 function notice(s){clearTimeout(timer);const el=$('#toast');animateIn(el);$('#toast').textContent=s;timer=setTimeout(()=>$('#toast').textContent='',4800)}
-async function run(fn){if(running)return;running=true;try{await fn()}catch(e){console.error(e);notice(e.message||'Erro no processamento.')}finally{running=false}}
+async function run(fn){if(running)return;running=true;try{await fn()}catch(e){console.error(e);await glassDialog({title:'Não foi possível concluir',message:e.message||'Erro no processamento.',actions:[['cancel','Entendi','primary']]})}finally{running=false}}
 function render(body,hide=false){
  $('main').innerHTML=body;window.scrollTo(0,0);
  $('nav').hidden=hide;
@@ -58,7 +58,7 @@ function page(name,kind=''){
  if(name==='Início'){
   render(s+homeView());alertOnce();return
  }else if(name==='Ferramentas'){
-  s+='<h1>Gestão</h1>'+button(icon('Registros')+'<span>Central de registros<small>Histórico, filtros e PDFs</small></span>'+icon('arrow'),'page','Registros','row')+'<h2>Rotina de campo</h2>'+tiles(['INS','DDS','NC','DIA','OCO','APR','PT'])+'<h2>Pessoas e materiais</h2>'+tiles(['COL','AGE','EPI','EST'])+button('Consultar estoque '+icon('arrow'),'inventory','','row')+'<h2>Gestão documental</h2>'+tiles(['OBR','DOC','REL'])+'<div class="flex">'+button('Identidade e backups','page','Conta')+'</div>'
+  s+='<h1>Gestão</h1>'+button(icon('Registros')+'<span>Central de registros<small>Histórico, filtros e PDFs</small></span>'+icon('arrow'),'page','Registros','row')+'<h2>Rotina de campo</h2>'+tiles(['INS','DDS','NC','DIA','OCO','APR','PT'])+'<h2>Pessoas e materiais</h2>'+tiles(['COL','AGE','EPI','EST'])+button('Consultar estoque '+icon('arrow'),'inventory','','row')+'<h2>Gestão documental</h2>'+tiles(['OBR','DOC','REL'])+button(art('settings')+'<span>Configurações<small>Preferências, segurança e arquivos</small></span>'+icon('arrow'),'page','Conta','row')+button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')
  }else if(name==='Agenda'){
   render(s+agendaView());calendar(today().slice(0,7));return
  }else if(name==='Equipe'||name==='Registros'){
@@ -67,13 +67,19 @@ function page(name,kind=''){
   (team?'':'<div class="fields"><select id="kind"><option value="">Todas as categorias</option>'+options(Object.entries(types),kind)+'</select><input type="date" aria-label="Filtrar data" id="date"></div><label><input id="all" type="checkbox">Incluir revisões anteriores</label><div class="flex">'+button('PDF dos resultados','batch')+button('Verificar PDF','verify')+'</div>')+'<div id="results"></div>';
   render(s);$('main').oninput=()=>{if($('#results'))refresh()};refresh();return
  }else if(name==='Conta'){
-  const auto=window.Device?.hasFolder(uid);
-  s+=pageTitle('Conta e configurações',db.email)+'<div class="flex">'+button('Bloquear e sair','logout','','primary')+button('Ativar biometria','enroll')+button('Desativar biometria','disable')+'</div><p>Bloqueio após 5 minutos de inatividade. Salve o rascunho antes de sair.</p>'+
-  '<div class="box"><em>Proteção de dados</em><h2>Backup e transferência</h2><p>Última cópia neste aparelho • '+fmt(lastBackup())+'</p><p>Use a senha da conta vigente na data da cópia para restaurar pelo login. Guarde o arquivo em local autorizado e protegido.</p><div class="flex">'+button('Exportar backup','backup','','primary')+button(auto?'Desativar cópia diária':'Escolher pasta automática',auto?'stopAuto':'folder')+'</div><small>A cópia diária é feita no primeiro acesso ou salvamento do dia, com a conta desbloqueada. A pasta pode ser externa.</small></div>'+
-  '<details><summary>Identidade da empresa e obra padrão</summary><form id="identity"><img id="brandImg" class="brand" src="'+(db.cfg.logo||'jmv.webp')+'">'+button('Trocar logo','logo','','light')+fields('brand! company! cnpj! address site:sites registry color:color prefix!',db.cfg)+'<button class="primary">Salvar configurações</button></form></details>'+
-  '<details><summary>Alterar senha</summary><form id="password"><label>Senha atual<input type="password" name="old" required></label><label>Nova senha<input name="pass" minlength="10" required type="password"></label><label>Confirmar<input type="password" name="repeat" required></label><button>Atualizar senha</button></form></details><p>SST Campo • Piloto 1.2</p>';
-  render(s);$('#password').onsubmit=e=>{e.preventDefault();run(()=>changePass(e.target))};
-  $('#identity').onsubmit=e=>{e.preventDefault();run(async()=>{const cfg=Object.fromEntries(new FormData(e.target));if(!/^[A-Za-z0-9_-]{1,12}$/.test(cfg.prefix))throw Error('Prefixo deve ter 1 a 12 letras ou números, sem espaços.');if($('#brandImg').src.startsWith('data:'))cfg.logo=$('#brandImg').src;await persist({...db,cfg});page('Conta');notice('Identidade atualizada para novos documentos.')})};return
+  const auto=window.Device?.hasFolder(uid),prefs=db.prefs||{};
+  s+= '<h1>Configurações</h1><section class="settings-profile"><span class="avatar">'+html(db.name.trim()[0].toUpperCase())+'</span><div><b>'+html(db.name)+'</b><small>'+html(db.email)+'</small></div></section>'+
+  '<h2>Personalização</h2><details open><summary>'+art('settings')+' Aparência e perfil</summary><form id="preferences"><label>Nome de exibição<input required name="name" value="'+html(db.name)+'"></label><label>Obra / unidade padrão<input name="site" value="'+html(db.cfg.site||'')+'" placeholder="Opcional"></label><label class="switch-row">Animações da interface<input type="checkbox" name="motion" '+(prefs.motion!==false?'checked':'')+'></label><label class="switch-row">Desfoque de vidro<input type="checkbox" name="blur" '+(prefs.blur!==false?'checked':'')+'></label><label class="switch-row">Avisos ao abrir o início<input type="checkbox" name="banner" '+(prefs.banner!==false?'checked':'')+'></label><button class="primary wide">Salvar preferências</button></form></details>'+
+  '<h2>Dados e segurança</h2><details><summary>'+art('bell')+' Notificações</summary><p>Os prazos cadastrados geram avisos locais. Autorize as notificações nas configurações do Android.</p>'+button('Permitir notificações','permission','','wide')+'</details>'+
+  '<details><summary>'+art('settings')+' Acesso e biometria</summary><p>Bloqueio após 5 minutos de inatividade.</p><div class="flex">'+button('Ativar biometria','enroll')+button('Desativar biometria','disable')+'</div><form id="password"><label>Senha atual<input type="password" name="old" required></label><label>Nova senha<input name="pass" minlength="10" required type="password"></label><label>Confirmar<input type="password" name="repeat" required></label><button class="wide">Atualizar senha</button></form></details>'+
+  '<details><summary>'+art('DOC')+' Backup e transferência</summary><p>Última cópia neste aparelho • '+fmt(lastBackup())+'</p><p>Use a senha vigente na data da cópia para restaurar pelo login. Guarde o arquivo em local autorizado e protegido.</p><div class="flex">'+button('Exportar backup','backup','','primary')+button(auto?'Desativar cópia diária':'Escolher pasta automática',auto?'stopAuto':'folder')+'</div><small>A cópia diária é feita no primeiro acesso ou salvamento do dia, com a conta desbloqueada.</small></details>'+
+  '<h2>Documentos e catálogos</h2><details><summary>'+art('DOC')+' Identidade dos PDFs</summary><form id="identity"><img id="brandImg" class="brand" src="'+(db.cfg.logo||'jmv.webp')+'">'+button('Trocar logo','logo','','light')+fields('brand! company! cnpj! address registry color:color prefix!',db.cfg)+'<button class="primary wide">Salvar identidade</button></form></details>'+
+  button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Gerenciar equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')+
+  '<div class="settings-footer"><small>SST Campo • 1.3.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
+  render(s);
+  $('#preferences').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target),name=f.get('name').trim();if(!name)throw Error('Informe seu nome.');await persist({...db,name,cfg:{...db.cfg,site:f.get('site').trim()},prefs:{...prefs,motion:f.has('motion'),blur:f.has('blur'),banner:f.has('banner')}});applyPreferences();page('Conta');notice('Preferências salvas.')})};
+  $('#password').onsubmit=e=>{e.preventDefault();run(()=>changePass(e.target))};
+  $('#identity').onsubmit=e=>{e.preventDefault();run(async()=>{const cfg={...db.cfg,...Object.fromEntries(new FormData(e.target))};if(!/^[A-Za-z0-9_-]{1,12}$/.test(cfg.prefix))throw Error('Prefixo deve ter 1 a 12 letras ou números, sem espaços.');if($('#brandImg').src.startsWith('data:'))cfg.logo=$('#brandImg').src;await persist({...db,cfg});page('Conta');notice('Identidade atualizada para novos documentos.')})};return
  }
  render(s)
 }
@@ -139,18 +145,23 @@ function detail(id){
  }
  s+='<section class="box">'+entries(r).map(([k,v])=>'<small>'+html(k)+'</small><div class="copy">'+html(v)+'</div>').join('')+'</section>';
  s+=r.items.map(a=>'<div class="box">'+html(a.text)+'<p>'+html(a.status)+' • '+html(a.note)+'</p></div>').join('');
- s+=r.photos.map((p,i)=>'<div class="box">'+(p.pdf?button('Salvar '+html(p.name),'attachment',i):'<img class="pic" src="'+p.data+'">')+'<small>'+html(p.caption)+' • '+html(p.at)+'</small></div>').join('');
+ s+=r.photos.map((p,i)=>'<div class="box">'+(p.pdf?button('Salvar '+html(p.name),'attachment',i):button('<img class="pic" src="'+p.data+'" alt="Ampliar evidência">','photo',i,'photo-button'))+'<small>'+html(p.caption)+' • '+html(p.at)+'</small></div>').join('');
  s+=r.signers.map(a=>'<div class="box">'+html(a.name)+' • '+html(a.job)+(a.sig?'<img class="sig" src="'+a.sig+'">':' • Pendente')+'</div>').join('');
  if(r.signature)s+='<small>Responsável</small><img class="sig" src="'+r.signature+'">';
  s+='<details><summary>Conferir registro e QR Code</summary><small>'+html(r.hash)+'</small>'+button('Comparar conteúdo do QR','qr')+'</details>';render(s)
 }
-function backPage(){
+async function backPage(){
+ if(dismissGlass){dismissGlass();return}
  if($('#sheet').open)return closeSheet();
  if($('#inspection').open)return exitInspection();
  if($('#basic').open){const d=$('#basic');d.oncancel?.();d.close();return}
 
  if(!db)return login();
- if(draft&&!confirm('Sair sem salvar as alterações?'))return;
+ if(draft){
+  const choice=await glassDialog({title:'Sair do registro?',message:'Você pode salvar o que preencheu como rascunho e continuar depois.',image:'DOC',actions:[['cancel','Continuar editando'],['discard','Descartar alterações','danger-button'],['save','Salvar rascunho','primary']]});
+  if(!choice)return;
+  if(choice==='save'){try{await saveRecord(false)}catch(e){await glassDialog({title:'Rascunho não salvo',message:e.message,actions:[['cancel','Voltar à ficha','primary']]});return}}
+ }
  page(view==='page'&&tab!=='Conta'?'Início':tab==='Conta'?'Início':tab,filter)
 }
 async function act(a,v){
@@ -167,6 +178,11 @@ async function act(a,v){
  if(!db)return;
  switch(a){
  case 'dismiss':return;
+ case 'catalog':return catalogPage(v);
+ case 'pickProduct':return catalogPage(v,true);
+ case 'selectProduct':return selectProduct(v);
+ case 'customProduct':return editProduct();
+ case 'photo':return photoDialog((draft||current).photos[+v].data);
  case 'create':return openCreate();
  case 'alerts':return openAlerts();
  case 'routine':return openRoutine();
@@ -179,13 +195,13 @@ async function act(a,v){
  case 'itemGallery':return pick('gallery',inspectionIndex);
  case 'page':return page(v);
  case 'history':return page('Registros',v);
- case 'logout':location.reload();return;
+ case 'logout':if(await ask('Bloquear e sair?','Você poderá entrar novamente com sua senha ou biometria.','Sair','settings'))location.reload();return;
  case 'back':return backPage();
  case 'permission':return window.Device?.permission();
  case 'enroll':return window.Device?.bio(uid,b64(key));
- case 'disable':window.Device?.disable(uid);return notice('Biometria desativada.');
+ case 'disable':if(!await ask('Desativar biometria?','O próximo acesso exigirá sua senha.','Desativar','settings'))return;window.Device?.disable(uid);return notice('Biometria desativada.');
  case 'folder':return window.Device?.folder(uid);
- case 'stopAuto':window.Device?.stop(uid);return page('Conta');
+ case 'stopAuto':if(!await ask('Desativar cópia diária?','Você ainda poderá exportar backups manualmente.','Desativar','DOC'))return;window.Device?.stop(uid);return page('Conta');
  case 'backup':return sendFile('SST-'+Date.now()+'.sst',enc.encode(JSON.stringify(await account(uid))));
  case 'logo':case 'gallery':case 'camera':case 'attach':return pick(a);
  case 'new':view='form';return startForm(v);
@@ -202,8 +218,7 @@ async function act(a,v){
  case 'addPerson':case 'guest':{
   let p;
   if(a==='guest'){
-   let name=prompt('Nome do participante')?.trim();if(!name)return;
-   p={name,job:prompt('Função')||'—',reg:prompt('Matrícula')||'—'}
+   const data=await glassDialog({title:'Participante avulso',image:'Equipe',inputs:[{name:'name',label:'Nome',required:true},{name:'job',label:'Função'},{name:'reg',label:'Matrícula'}],actions:[['cancel','Cancelar'],['ok','Adicionar','primary']]});if(!data?.name.trim())return;p={name:data.name.trim(),job:data.job||'—',reg:data.reg||'—'}
   }else{
    let r=get($('#who').value);if(!r)throw Error('Selecione o colaborador.');
    if(draft.signers.some(s=>s.id===r.id))throw Error('Participante já selecionado.');
@@ -214,7 +229,7 @@ async function act(a,v){
  case 'addItem':invalidate();draft.items.push({text:'',status:'',note:''});return drawItems();
  case 'rmItem':invalidate();draft.items.splice(+v,1);return drawItems();
  case 'template':{
-  let name=prompt('Nome do modelo',$('#record').elements.equipment.value)?.trim();
+  const data=await glassDialog({title:'Salvar modelo de checklist',image:'INS',inputs:[{name:'name',label:'Nome do modelo',value:$('#record').elements.equipment.value,required:true}],actions:[['cancel','Cancelar'],['ok','Salvar','primary']]});let name=data?.name.trim();
   if(!name)return;
   let value=draft.items.map(x=>x.text.trim().replace(/\|/g,'/')).filter(Boolean).join('|');
   if(!value)throw Error('Inclua pelo menos um item.');
@@ -236,7 +251,7 @@ async function act(a,v){
  case 'attachment':return sendFile('Anexo-'+Date.now()+'.pdf',bytes(current.photos[+v].data));
  case 'verify':{const file=document.createElement('input');file.type='file';file.accept='application/pdf';file.onchange=()=>run(()=>verify(file.files[0]));file.click();return}
  case 'qr':{
-  const value=prompt('Cole o texto lido pelo leitor de QR Code.');
+  const input=await glassDialog({title:'Conferir QR Code',image:'DOC',inputs:[{name:'value',label:'Texto lido pelo leitor',required:true}],actions:[['cancel','Cancelar'],['ok','Conferir','primary']]});const value=input?.value;
   if(value)return notice(value.trim()===current.code+' / '+current.rev+' / '+current.hash&&await checkHash(current)?'Confere com o registro local.':'Código divergente.')
  }
  }

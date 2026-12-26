@@ -47,7 +47,7 @@ function stock(exclude){
 }
 function options(list,current){return list.map(x=>{let [v,l]=Array.isArray(x)?x:[x,x];return '<option value="'+html(v)+'" '+(v===current?'selected':'')+'>'+html(l)+'</option>'}).join('')}
 function fields(schema,values){
- const sets={states:['Pendente','Em acompanhamento','Concluído','Não aplicável'],events:['Quase acidente','Incidente','Acidente'],moves:['Entrada','Saída avulsa'],people:active('COL').map(r=>[r.id,personName(r.id)]),equipment:[...Object.keys(checks),...Object.keys(db.templates).filter(x=>!(x in checks))],epi:[...new Set([...epi,...Object.values(stock()).map(o=>o.name)])],exams,sites:active('OBR').map(r=>r.f.title)};
+ const sets={states:['Pendente','Em acompanhamento','Concluído','Não aplicável'],events:['Quase acidente','Incidente','Acidente'],moves:['Entrada','Saída avulsa'],people:active('COL').map(r=>[r.id,personName(r.id)]),equipment:catalogList('equipment'),epi:catalogList('epi'),exams,sites:active('OBR').map(r=>r.f.title)};
  return schema.split(' ').filter(Boolean).map(spec=>{
   let req=spec.endsWith('!'),[k,kind='text']=spec.replace('!','').split(':'),v=values[k]??'',attrs='name="'+k+'" '+(req?'required':'');
   if(kind==='people'&&v&&!sets.people.some(a=>a[0]===v))sets.people.push([v,personName(v)]);
@@ -67,7 +67,7 @@ function startForm(t,old){
  render(pageTitle(types[t],draft.prev?'Nova revisão':'Registro de campo')+'<form id="record">'+
  '<div class="box"><div class="fields">'+fields('date:date! time:time!',f)+'</div>'+fields((t==='OBR'?'':'site:sites sector ')+'owner!'+(draft.prev?' revision!':''),f)+'</div>'+
  (['INS','PT','APR','EPI'].includes(t)?'<p>Modelo inicial. Valide os critérios com a empresa, o procedimento da atividade e o fabricante. O aplicativo não libera o serviço.</p>':'')+
- '<div class="box">'+fields(schemas[t],f)+'<div id="extra"></div>'+fields('notes:area',f)+'</div>'+
+ '<div class="box">'+(['INS','EPI','EST'].includes(t)?'<div id="productPreview"></div>':'')+fields(schemas[t],f)+'<div id="extra"></div>'+fields('notes:area',f)+'</div>'+
  (schemas[t].includes('due:')?'<h2>Avisar antes do prazo</h2><div class="flex">'+[60,30,15,7,1,0].map(n=>'<label><input type="checkbox" data-day="'+n+'" '+(draft.alerts.includes(n)?'checked':'')+'>'+(n?n+' dias':'No dia')+'</label>').join('')+'</div><p>Informe as datas conforme o documento ou procedimento da empresa.</p>':'')+
  '<h2>Evidências e anexos</h2><div class="flex">'+button('Câmera','camera')+button('Galeria','gallery')+button('Anexar PDF','attach')+'</div><div id="photos"></div>'+
  (['DDS','PT','APR'].includes(t)?'<h2>Participantes</h2><p>Confira o conteúdo antes de assinar. Alterar os campos após a assinatura exige nova coleta.</p><div class="flex"><select id="who"><option value="">Selecionar colaborador</option>'+options(active('COL').map(r=>[r.id,personName(r.id)]))+'</select>'+button('Adicionar','addPerson')+button('Avulso','guest')+'</div>':'')+
@@ -75,7 +75,7 @@ function startForm(t,old){
  const form=$('#record');
  if(t==='INS'){
   const select=form.elements.equipment;
-  select.onchange=()=>{const name=select.value;draft.items=(db.templates[name]??checks[name]??'').split('|').filter(Boolean).map(text=>({text,status:'',note:''}));drawItems()};
+  select.onchange=()=>{const name=select.value;draft.items=(db.templates[name]??checks[name]??'').split('|').filter(Boolean).map(text=>({text,status:'',note:''}));drawItems();catalogPreview()};
   drawItems()
  }
  if(t==='EPI'){
@@ -83,6 +83,7 @@ function startForm(t,old){
   if(!old&&form.elements.person.value)form.elements.person.onchange()
  }
  form.addEventListener('input',invalidate);
+ if(['INS','EPI','EST'].includes(t)){catalogPreview();const el=form.elements[t==='INS'?'equipment':'item'];el.addEventListener?.('input',catalogPreview);el.addEventListener?.('change',catalogPreview)}
  drawPhotos();drawPeople();
  form.onsubmit=e=>{e.preventDefault();run(()=>saveRecord(true))}
 }
@@ -103,7 +104,8 @@ function drawPeople(){
  $('#ownerSig').innerHTML='<h2>Responsável</h2>'+(draft.signature?'<img class="sig" src="'+draft.signature+'">':'')+button(draft.signature?'Refazer assinatura':'Assinar como responsável','sign','owner')
 }
 function signature(i){
- const dlg=$('dialog'),s=i==='owner'?null:draft.signers[i];
+ const dlg=$('#basic'),s=i==='owner'?null:draft.signers[i];
+ dlg.className='signature-dialog';dlg.oncancel=null;dlg.removeAttribute('aria-labelledby');dlg.setAttribute('aria-label','Coleta de assinatura');
  dlg.innerHTML='<h2>'+html(s?s.name:$('#record').elements.owner.value)+'</h2><p>Assine no espaço abaixo</p><canvas width="900" height="390"></canvas><div class="flex">'+button('Cancelar','cancel')+button('Limpar','sign',i)+'<button type="button" id="accept" class="primary">Confirmar</button></div>';
  if(!dlg.open)dlg.showModal();
  const c=$('canvas'),ctx=c.getContext('2d');ctx.lineWidth=4;ctx.lineCap='round';ctx.strokeStyle='#142945';
@@ -115,7 +117,7 @@ function signature(i){
  $('#accept').onclick=()=>{if(length<32)return;const data=c.toDataURL();if(s)s.sig=data;else draft.signature=data;dlg.close();drawPeople()}
 }
 function drawPhotos(){
- $('#photos').innerHTML=draft.photos.map((p,i)=>'<div class="box">'+(p.pdf?html(p.name):'<img class="pic" src="'+p.data+'">')+'<input data-caption="'+i+'" value="'+html(p.caption)+'" placeholder="Legenda, local ou identificação">'+button('Remover','rmPhoto',i,'light')+'</div>').join('');
+ $('#photos').innerHTML=draft.photos.map((p,i)=>'<div class="box">'+(p.pdf?html(p.name):button('<img class="pic" src="'+p.data+'" alt="Ampliar evidência">','photo',i,'photo-button'))+'<input data-caption="'+i+'" value="'+html(p.caption)+'" placeholder="Legenda, local ou identificação">'+button('Remover','rmPhoto',i,'light')+'</div>').join('');
  $('#photos').oninput=e=>draft.photos[e.target.dataset.caption].caption=e.target.value
 }
 function imageOf(src){return new Promise((ok,fail)=>{let im=new Image;im.onload=()=>ok(im);im.onerror=()=>fail(Error('Imagem inválida.'));im.src=src})}
@@ -151,7 +153,7 @@ async function saveRecord(final){
    f.result=draft.items.some(i=>i.status==='Não conforme')?'Com não conformidades':draft.items.some(i=>i.status==='Conforme')?'Sem desvios registrados':'Sem itens aplicáveis'
   }
   if(['DDS','EPI','PT'].includes(t)&&(!draft.signers.length||draft.signers.some(s=>!s.sig)||!draft.signature))throw Error('Colete as assinaturas dos participantes e do responsável.');
-  if(t==='DDS'&&!draft.photos.some(p=>!p.pdf)&&!confirm('Finalizar o DDS sem foto?'))return;
+  if(t==='DDS'&&!draft.photos.some(p=>!p.pdf)&&!await ask('Finalizar sem foto?','O DDS será registrado sem evidência fotográfica.','Finalizar','DDS'))return;
   if(['EPI','EST'].includes(t)){
    const balance=stock(draft.prev)[stockKey(f)]?.total||0;
    if(f.movement!=='Entrada'&&balance<Number(f.qty))throw Error('Saldo insuficiente. Registre a entrada no estoque com o mesmo EPI e CA.');

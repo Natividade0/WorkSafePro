@@ -50,13 +50,13 @@ function dueText(date){
  return new Date(date+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'short',...(date.slice(0,4)!==now.slice(0,4)?{year:'numeric'}:{})}).replace(' de ',' ').replace('.','')
 }
 function dueRow(r){
- const due=r.f.due,tag=dueText(due),person=r.f.person?personName(r.f.person):'';
- return button(recordArt(r)+'<span>'+html(titleOf(r))+(person?'<small>'+html(person)+'</small>':'')+'</span><b class="badge '+(due<today()?'urgent':'soon')+'">'+tag+'</b>'+icon('arrow'),'detail',r.id,'deadline')
+ const due=r.f.due,tag=validDate(due)?dueText(due):'Definir prazo',person=r.f.person?personName(r.f.person):'';
+ return button(recordArt(r)+'<span>'+html(titleOf(r))+(person?'<small>'+html(person)+'</small>':'')+'</span><b class="badge '+(due&&due<today()?'urgent':'soon')+'">'+tag+'</b>'+icon('arrow'),'detail',r.id,'deadline')
 }
 function padCount(n){return String(n).padStart(2,'0')}
 function homeView(){
  const now=new Date(),salute=now.getHours()<12?'Bom dia':now.getHours()<18?'Boa tarde':'Boa noite';
- const {tasks,done,pct}=routine(),p=pending();
+ const {tasks,done,pct}=routine(),p=[...pending(),...dueGroups().unscheduled];
  const shortcuts=[['INS','Inspeção'],['DDS','DDS'],['EPI','EPIs'],['Equipe','Equipe']];
  const summary='<span class="overview-title">'+art('REL')+'Visão do dia</span>'+
  '<span class="metrics"><span><strong>'+padCount(done)+'</strong><span><i class="ok">'+icon('check')+'</i>Concluídos</span></span>'+
@@ -64,9 +64,9 @@ function homeView(){
  '<span class="progress"><span class="rail"><i style="width:'+pct+'%"></i></span><b>'+pct+'%</b></span>';
  const site=(db.cfg.site||'').trim();
  return '<section class="greeting"><h1>'+salute+', '+html(db.name.trim().split(/\s+/)[0])+'.</h1><p>'+
- now.toLocaleDateString('pt-BR',{day:'numeric',month:'long'})+(site?' · '+html(site):'')+'</p></section>'+
+ now.toLocaleDateString('pt-BR',{day:'numeric',month:'long'})+(site?' · '+html(site):'')+'</p></section>'+recoveryCard()+
  '<div class="home-grid">'+button(summary,'routine','','daily')+
- '<section class="deadlines"><div class="heading"><h2>Requer atenção</h2>'+(p.length>2?button('Ver todos','allDue','','light'):'')+'</div>'+
+ '<section class="deadlines"><div class="heading"><h2>Requer atenção</h2>'+button('Ver todos','allDue','','light')+'</div>'+
  '<div class="group">'+(p.length?p.slice(0,2).map(dueRow).join(''):button(art('AGE')+'<span>Nenhum prazo pendente<small>Adicionar lembrete</small></span>'+icon('plus'),'new','AGE','deadline'))+'</div></section>'+
  '<section class="quick"><h2>Acesso rápido</h2><div>'+shortcuts.map(([k,title])=>button(art(k)+title,k==='Equipe'?'page':'new',k)).join('')+'</div></section></div>'
 }
@@ -108,16 +108,16 @@ function openCreate(){
  showSheet('Novo registro','<div class="group">'+items.map(([key,label])=>button(art(key)+'<span>'+label+'</span>'+icon('arrow'),'new',key,'sheet-link')).join('')+'</div>',upcoming?bannerFor(upcoming):'')
 }
 function openAlerts(){
- const list=alertsList(),issues=active('INS').filter(r=>r.f.result==='Com não conformidades').length;
+ const list=alertsList(),issues=dueGroups().unscheduled;
  const low=Object.values(stock()).filter(o=>o.total<=o.min).length;
  showSheet('Notificações',(list.length?'<div class="group">'+list.map(dueRow).join('')+'</div>':empty('Sem avisos de prazo para hoje.'))+
- (issues?button(issues+' inspeções com desvios '+icon('arrow'),'deviations','','row'):'')+
+ (issues.length?button(art('NC')+'<span>'+issues.length+' pendência(s) sem prazo</span>'+icon('arrow'),'dueView','unscheduled','row'):'')+
  (low?button(low+' itens no mínimo ou abaixo '+icon('arrow'),'inventory','','row'):'')+
  (!lastBackup()||lastBackup()<shift(today(),-7)?button('Fazer backup '+icon('arrow'),'page','Conta','row'):'')+
- button('Abrir agenda','page','Agenda','primary wide'))
+ button('Central de prazos','dueView','all','primary wide'))
 }
 function openRoutine(){
  const {tasks}=routine();
- showSheet('Visão do dia',rows(tasks,'Ainda não há atividades para hoje.')+button('Novo registro','create','','primary wide'))
+ showSheet('Visão do dia',rows(tasks,'Ainda não há atividades para hoje.')+button('PDF das atividades de hoje','dailyPdf','','wide')+button('Novo registro','create','','primary wide'))
 }
 

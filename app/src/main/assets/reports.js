@@ -1,9 +1,9 @@
 function titleOf(r){
- const f=r.f;return f.title||f.name||f.item||(f.equipment?f.equipment+' • '+f.tag:'')||f.category||f.month||types[r.t]
+ const f=r.f;return f.title||f.name||(f.item?f.item+(r.delivery?.length?' + '+r.delivery.length+' EPI(s)':''):'')||(f.equipment?f.equipment+' • '+f.tag:'')||f.category||f.month||types[r.t]
 }
 function entries(r){return Object.entries(r.f).filter(([k,v])=>v&&labels[k]).map(([k,v])=>[k==='title'&&r.t==='DDS'?'Tema do DDS':labels[k],['due','date','start'].includes(k)?fmt(v):fieldValue(k,v)])}
 function checkHash(r){let {hash,...content}=r;return digest(JSON.stringify(content)).then(x=>x===hash)}
-async function report(records,action){
+async function report(records,action,context={}){
  const {PDFDocument,StandardFonts,rgb}=PDFLib;
  const pdf=await PDFDocument.create(),plain=await pdf.embedFont(StandardFonts.Helvetica),bold=await pdf.embedFont(StandardFonts.HelveticaBold);
  pdf.setTitle(records.length===1?types[records[0].t]:'Central de documentos • SST Campo');
@@ -27,6 +27,26 @@ async function report(records,action){
  }
  function fit(s,x,top,w,size=10,font=plain,color=ink){
   const a=wrap(s,w,size,font);line(a.length>1?a[0].slice(0,-2)+'…':a[0],x,top,size,font,color)
+ }
+ if(context.daily||records.length>1){
+  const heading=context.daily?'Relatório diário de atividades':'Índice de documentos';
+  let index=0;
+  function overviewPage(){
+   pg=pdf.addPage([595,842]);index++;
+   box(0,0,595,8,rgb(.13,.31,.53));
+   line('SST CAMPO    /    SEGURANÇA DO TRABALHO',36,35,10,bold,muted);
+   line(heading,36,66,24,bold);
+   line((context.daily?'Data: '+fmt(context.daily):'Documentos selecionados')+'    •    '+records.length+' registro(s)',36,102,11,plain,muted);
+   box(36,135,523,25,pale);['REGISTRO','TIPO / ASSUNTO','SITUAÇÃO'].forEach((v,i)=>line(v,[44,185,470][i],142,9,bold,muted));
+   y=167;line('Índice '+index+'    •    Gerado em '+new Date().toLocaleString('pt-BR'),36,800,8,plain,muted)
+  }
+  overviewPage();
+  for(const r of records){
+   const title=wrap(types[r.t]+' • '+titleOf(r),270,10),h=Math.min(6,title.length)*14+18;
+   if(y+h>770)overviewPage();
+   fit(r.code+' / R'+r.rev,44,y+4,135,9,bold);title.slice(0,6).forEach((v,i)=>line(v,185,y+4+i*14,10));line(r.final?'Finalizado':'Rascunho',470,y+4,9,bold,muted);
+   y+=h;box(36,y-5,523,.6,pale)
+  }
  }
  for(const r of records){
   if(!await checkHash(r))throw Error('O registro não passou na verificação de integridade.');
@@ -62,7 +82,11 @@ async function report(records,action){
    }
   }
   next();band('01    /    IDENTIFICAÇÃO E REGISTRO');
-  entries(r).forEach(([k,v])=>field(k,v));y+=16;
+  entries(r).filter(([k])=>r.t!=='EPI'||!deliveryFields.map(x=>labels[x]).includes(k)).forEach(([k,v])=>field(k,v));y+=16;
+  if(r.t==='EPI'){
+   band('ENTREGA    /    EQUIPAMENTOS DE PROTEÇÃO INDIVIDUAL');
+   deliveryLines(r).forEach((l,i)=>field('EPI '+String(i+1).padStart(2,'0'),[l.item,'CA '+l.ca,'Quantidade: '+l.qty,(l.size?'Tamanho / modelo: '+l.size:'')].filter(Boolean).join('\n')))
+  }
   if(r.metrics){
    band('INDICADORES    /    REGISTROS FINALIZADOS');
    let max=Math.max(1,...r.metrics.map(x=>x[1]));
@@ -74,7 +98,7 @@ async function report(records,action){
   }
   if(r.signers.length){
    space(112);band('PARTICIPAÇÃO    /    '+r.signers.length+' PESSOA(S)');
-   if(['DDS','EPI'].includes(r.t)){line(r.t==='DDS'?'Declaro que participei do diálogo de segurança registrado neste documento.':'Confirmo o recebimento do EPI e da quantidade registrados neste documento.',40,y,10);y+=24}
+   if(['DDS','EPI'].includes(r.t)){line(r.t==='DDS'?'Declaro que participei do diálogo de segurança registrado neste documento.':'Confirmo o recebimento dos EPIs e quantidades registrados neste documento.',40,y,10);y+=24}
    function head(){box(36,y,523,21,pale);['NOME','FUNÇÃO','MATRÍCULA','ASSINATURA'].forEach((s,i)=>line(s,[42,223,344,438][i],y+6,8,bold,muted));y+=21}
    head();
    for(const s of r.signers){
@@ -100,7 +124,7 @@ async function report(records,action){
  }
  let raw=await pdf.save(),hash=await digest(raw),trailer=enc.encode('\n%SST:'+hash+'\n'),output=new Uint8Array(raw.length+trailer.length);
  output.set(raw);output.set(trailer,raw.length);
- let name=records.length===1?records[0].code+'-R'+records[0].rev:'SST-Lote';
+ let name=context.daily?'SST-Diario-'+context.daily:records.length===1?records[0].code+'-R'+records[0].rev:'SST-Lote';
  sendFile(name+'-'+Date.now()+'.pdf',output,action)
 }
 async function verify(file){

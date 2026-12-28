@@ -45,5 +45,5 @@ async function selectProduct(name){
  }
  const choice=await glassDialog({title:name,visual:productArt(catalogKind,name),message:'Ilustração de referência. Confira o modelo e as condições reais antes de utilizar.',actions:[['cancel','Fechar'],['custom','Personalizar'],['use',catalogKind==='equipment'?'Inspecionar':'Entregar EPI','primary']]});
  if(choice==='custom')return editProduct(name);
- if(choice==='use'){view='form';startForm(catalogKind==='equipment'?'INS':'EPI');const el=$('#record').elements[catalogKind==='equipment'?'equipment':'item'];el.value=name;el.dispatchEvent(new Event('change',{bubbles:true}));catalogPreview()}
+ if(choice==='use'){if(!await allowNewForm())return;view='form';startForm(catalogKind==='equipment'?'INS':'EPI');const el=$('#record').elements[catalogKind==='equipment'?'equipment':'item'];el.value=name;el.dispatchEvent(new Event('change',{bubbles:true}));catalogPreview()}
 }

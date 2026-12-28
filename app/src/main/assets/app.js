@@ -27,9 +27,9 @@ const empty=s=>'<p class="empty">'+s+'</p>';
 const pageTitle=(title,subtitle='SST Campo')=>'<div class="bar"><div><em>'+html(subtitle)+'</em><h1>'+html(title)+'</h1></div>'+button(icon('back')+' Voltar','back')+'</div>';
 let timer,tab='Início',current,view,filter='',running=false;
 function notice(s){clearTimeout(timer);const el=$('#toast');animateIn(el);$('#toast').textContent=s;timer=setTimeout(()=>$('#toast').textContent='',4800)}
-async function run(fn){if(running)return;running=true;try{await fn()}catch(e){console.error(e);await glassDialog({title:'Não foi possível concluir',message:e.message||'Erro no processamento.',actions:[['cancel','Entendi','primary']]})}finally{running=false}}
+async function run(fn){if(running)return;running=true;try{await fn()}catch(e){console.error(e);await glassDialog({title:'Não foi possível concluir',message:e.message||'Erro no processamento.',actions:[['cancel','Entendi','primary']]})}finally{running=false;if(draft)queueCheckpoint()}}
 function render(body,hide=false){
- $('main').innerHTML=body;window.scrollTo(0,0);
+ $('main').oninput=null;$('main').innerHTML=body;window.scrollTo(0,0);
  $('nav').hidden=hide;
  $('nav').innerHTML=hide?'':menuBar();
  $('#banner').innerHTML='';
@@ -60,24 +60,25 @@ function page(name,kind=''){
  }else if(name==='Ferramentas'){
   s+='<h1>Gestão</h1>'+button(icon('Registros')+'<span>Central de registros<small>Histórico, filtros e PDFs</small></span>'+icon('arrow'),'page','Registros','row')+'<h2>Rotina de campo</h2>'+tiles(['INS','DDS','NC','DIA','OCO','APR','PT'])+'<h2>Pessoas e materiais</h2>'+tiles(['COL','AGE','EPI','EST'])+button('Consultar estoque '+icon('arrow'),'inventory','','row')+'<h2>Gestão documental</h2>'+tiles(['OBR','DOC','REL'])+button(art('settings')+'<span>Configurações<small>Preferências, segurança e arquivos</small></span>'+icon('arrow'),'page','Conta','row')+button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')
  }else if(name==='Agenda'){
-  render(s+agendaView());calendar(today().slice(0,7));return
+  render(s+agendaView()+dueSummary());calendar(today().slice(0,7));return
  }else if(name==='Equipe'||name==='Registros'){
   let team=name==='Equipe';
-  s+='<div class="bar"><h1>'+name+'</h1>'+button(team?'+ Colaborador':'+ Novo',team?'new':'page',team?'COL':'Ferramentas','primary')+'</div><input type="search" id="search" placeholder="Buscar nome, obra, código ou assunto">'+
+  s+=(!team?recoveryCard():'')+'<div class="bar"><h1>'+name+'</h1>'+button(team?'+ Colaborador':'+ Novo',team?'new':'page',team?'COL':'Ferramentas','primary')+'</div><input type="search" id="search" placeholder="Buscar nome, obra, código ou assunto">'+
   (team?'':'<div class="fields"><select id="kind"><option value="">Todas as categorias</option>'+options(Object.entries(types),kind)+'</select><input type="date" aria-label="Filtrar data" id="date"></div><label><input id="all" type="checkbox">Incluir revisões anteriores</label><div class="flex">'+button('PDF dos resultados','batch')+button('Verificar PDF','verify')+'</div>')+'<div id="results"></div>';
   render(s);$('main').oninput=()=>{if($('#results'))refresh()};refresh();return
  }else if(name==='Conta'){
   const auto=window.Device?.hasFolder(uid),prefs=db.prefs||{};
   s+= '<h1>Configurações</h1><section class="settings-profile"><span class="avatar">'+html(db.name.trim()[0].toUpperCase())+'</span><div><b>'+html(db.name)+'</b><small>'+html(db.email)+'</small></div></section>'+
   '<h2>Personalização</h2><details open><summary>'+art('settings')+' Aparência e perfil</summary><form id="preferences"><label>Nome de exibição<input required name="name" value="'+html(db.name)+'"></label><label>Obra / unidade padrão<input name="site" value="'+html(db.cfg.site||'')+'" placeholder="Opcional"></label><label class="switch-row">Animações da interface<input type="checkbox" name="motion" '+(prefs.motion!==false?'checked':'')+'></label><label class="switch-row">Desfoque de vidro<input type="checkbox" name="blur" '+(prefs.blur!==false?'checked':'')+'></label><label class="switch-row">Avisos ao abrir o início<input type="checkbox" name="banner" '+(prefs.banner!==false?'checked':'')+'></label><button class="primary wide">Salvar preferências</button></form></details>'+
-  '<h2>Dados e segurança</h2><details><summary>'+art('bell')+' Notificações</summary><p>Os prazos cadastrados geram avisos locais. Autorize as notificações nas configurações do Android.</p>'+button('Permitir notificações','permission','','wide')+'</details>'+
+  '<h2>Dados e segurança</h2><details><summary>'+art('bell')+' Notificações</summary><p>Os prazos cadastrados geram avisos locais. Autorize as notificações nas configurações do Android. Prazos vencidos continuam em alerta até a conclusão.</p>'+button('Permitir notificações','permission','','wide')+'<form id="reminderPrefs"><p>Antecedência padrão para novos registros</p><div class="flex">'+[60,30,15,7,1,0].map(n=>'<label><input type="checkbox" name="days" value="'+n+'" '+(defaultAlerts().includes(n)?'checked':'')+'>'+(n?n+' dias':'No dia')+'</label>').join('')+'</div><button class="wide primary">Salvar antecedência</button></form></details>'+
   '<details><summary>'+art('settings')+' Acesso e biometria</summary><p>Bloqueio após 5 minutos de inatividade.</p><div class="flex">'+button('Ativar biometria','enroll')+button('Desativar biometria','disable')+'</div><form id="password"><label>Senha atual<input type="password" name="old" required></label><label>Nova senha<input name="pass" minlength="10" required type="password"></label><label>Confirmar<input type="password" name="repeat" required></label><button class="wide">Atualizar senha</button></form></details>'+
   '<details><summary>'+art('DOC')+' Backup e transferência</summary><p>Última cópia neste aparelho • '+fmt(lastBackup())+'</p><p>Use a senha vigente na data da cópia para restaurar pelo login. Guarde o arquivo em local autorizado e protegido.</p><div class="flex">'+button('Exportar backup','backup','','primary')+button(auto?'Desativar cópia diária':'Escolher pasta automática',auto?'stopAuto':'folder')+'</div><small>A cópia diária é feita no primeiro acesso ou salvamento do dia, com a conta desbloqueada.</small></details>'+
   '<h2>Documentos e catálogos</h2><details><summary>'+art('DOC')+' Identidade dos PDFs</summary><form id="identity"><img id="brandImg" class="brand" src="'+(db.cfg.logo||'jmv.webp')+'">'+button('Trocar logo','logo','','light')+fields('brand! company! cnpj! address registry color:color prefix!',db.cfg)+'<button class="primary wide">Salvar identidade</button></form></details>'+
   button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Gerenciar equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')+
-  '<div class="settings-footer"><small>SST Campo • 1.3.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
+  '<div class="settings-footer"><small>SST Campo • 1.4.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
   render(s);
   $('#preferences').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target),name=f.get('name').trim();if(!name)throw Error('Informe seu nome.');await persist({...db,name,cfg:{...db.cfg,site:f.get('site').trim()},prefs:{...prefs,motion:f.has('motion'),blur:f.has('blur'),banner:f.has('banner')}});applyPreferences();page('Conta');notice('Preferências salvas.')})};
+  $('#reminderPrefs').onsubmit=e=>{e.preventDefault();run(async()=>{const days=new FormData(e.target).getAll('days').map(Number);await persist({...db,prefs:{...db.prefs,alertDays:days}});notice('Antecedência salva para novos registros.')})};
   $('#password').onsubmit=e=>{e.preventDefault();run(()=>changePass(e.target))};
   $('#identity').onsubmit=e=>{e.preventDefault();run(async()=>{const cfg={...db.cfg,...Object.fromEntries(new FormData(e.target))};if(!/^[A-Za-z0-9_-]{1,12}$/.test(cfg.prefix))throw Error('Prefixo deve ter 1 a 12 letras ou números, sem espaços.');if($('#brandImg').src.startsWith('data:'))cfg.logo=$('#brandImg').src;await persist({...db,cfg});page('Conta');notice('Identidade atualizada para novos documentos.')})};return
  }
@@ -85,8 +86,8 @@ function page(name,kind=''){
 }
 let results=[];
 function refresh(){
- const q=$('#search').value.toLowerCase(),kind=$('#kind')?.value,date=$('#date')?.value;
- results=($('#all')?.checked?db.records:latest()).filter(r=>(tab!=='Equipe'||r.t==='COL')&&(!kind||r.t===kind)&&(!date||r.f.date===date)&&[r.code,types[r.t],...Object.values(r.f),personName(r.f.person),...r.signers.map(s=>s.name)].join(' ').toLowerCase().includes(q));
+ const q=normalized($('#search').value),kind=$('#kind')?.value,date=$('#date')?.value;
+ results=($('#all')?.checked?db.records:latest()).filter(r=>(tab!=='Equipe'||r.t==='COL')&&(!kind||r.t===kind)&&(!date||r.f.date===date)&&normalized([r.code,types[r.t],...Object.values(r.f),...(r.delivery||[]).map(x=>x.item+' '+x.ca),personName(r.f.person),...r.signers.map(s=>s.name)].join(' ')).includes(q));
  $('#results').innerHTML='<small>'+results.length+' registro(s)</small>'+rows(results)
 }
 // Os registros sem prazo entram na data em que foram feitos. Um prazo
@@ -108,8 +109,8 @@ function calendar(month,selected){
  const label=start.toLocaleDateString('pt-BR',{month:'long',...(current.slice(0,4)!==month.slice(0,4)?{year:'numeric'}:{})});
  const entries=agendaEntries(),marked=new Map();
  for(const {date,r} of entries){
-  const urgent=r.f.due&&date<current&&r.f.state!=='Concluído';
-  marked.set(date,urgent?'late':marked.get(date)||'event')
+  const urgent=r.f.due&&date<current&&!doneState(r);
+  marked.set(date,urgent?'late':marked.get(date)==='late'?'late':doneState(r)?marked.get(date)||'complete':'event')
  }
  const dayCells=Array.from({length:days},(_,i)=>{
   const d=month+'-'+padCount(i+1);
@@ -127,10 +128,7 @@ function calendar(month,selected){
  button(art('AGE')+'<span>Adicionar lembrete</span>'+icon('plus'),'scheduleDay',pickDate,'deadline'));
  animateIn($('#dueList'))
 }
-function allDue(){
- const list=pending();
- showSheet('Todos os prazos',list.length?'<div class="group">'+list.map(dueRow).join('')+'</div>':empty('Nenhum prazo pendente.'))
-}
+function allDue(){return dueCenter('all')}
 
 function inventory(){
  view='stock';draft=null;render(pageTitle('Estoque')+'<div class="flex">'+button('+ Movimentação','new','EST','primary')+button('Entregar EPI','new','EPI')+button('Histórico','history','EST')+'</div>'+(Object.values(stock()).map(o=>'<div class="box"><b>'+html(o.name)+'</b><p>CA '+html(o.ca)+'</p><strong class="'+(o.total<=o.min?'warn':'')+'">'+o.total+' em estoque</strong><small>Mínimo '+o.min+'</small></div>').join('')||empty('Registre uma entrada antes da primeira entrega.')))
@@ -139,11 +137,14 @@ function detail(id){
  const r=get(id);current=r;view='detail';draft=null;
  let next=db.records.find(x=>x.prev===id);
  let s=pageTitle(titleOf(r),types[r.t])+'<small>'+html(r.code)+' • Revisão '+r.rev+' • '+(r.final?'Finalizado':'Rascunho')+'</small><div class="flex">'+button('Visualizar PDF','preview','','primary')+button('Salvar PDF','pdf')+button('Compartilhar','share')+(next?button('Revisão seguinte','detail',next.id):button(r.final?'Criar revisão':'Continuar','edit'))+(r.prev?button('Revisão anterior','detail',r.prev):'')+'</div>';
+ if(r.t==='AGE'&&r.final&&!next){s+='<div class="flex">'+(!doneState(r)?button('Concluir lembrete','completeDue','','primary'):'')+button('Renovar prazo','renewDue')+'</div>'}
  if(r.t==='COL'&&r.final){
   const linked=latest().filter(x=>get(x.f.person)?.code===r.code||x.signers.some(a=>get(a.id)?.code===r.code));
-  s+='<div class="flex">'+button('+ Prazo','linked','AGE')+button('+ Entrega','linked','EPI')+'</div><details open><summary>Histórico individual</summary>'+rows(linked)+'</details>'
+  s+='<div class="flex">'+button('+ Prazo','linked','AGE')+button('+ Entrega','linked','EPI')+'</div><h2>Prazos do colaborador</h2>'+rows(linked.filter(x=>x.f.due&&!doneState(x)).sort((a,b)=>a.f.due.localeCompare(b.f.due)),'Nenhum prazo pendente.')+'<details><summary>Treinamentos, ASOs e integrações</summary>'+rows(linked.filter(x=>x.t==='AGE'||x.t==='DOC'))+'</details><details><summary>Entregas de EPIs</summary>'+rows(linked.filter(x=>x.t==='EPI'))+'</details><details><summary>Todos os registros relacionados</summary>'+rows(linked)+'</details>'
  }
  s+='<section class="box">'+entries(r).map(([k,v])=>'<small>'+html(k)+'</small><div class="copy">'+html(v)+'</div>').join('')+'</section>';
+ if(r.t==='EPI'&&r.delivery?.length)s+='<h2>EPIs adicionais</h2>'+r.delivery.map(l=>'<div class="box"><b>'+html(l.item)+'</b><p>CA '+html(l.ca)+' · '+html(l.qty)+' unidade(s) '+html(l.size)+'</p></div>').join('');
+ if(r.t==='INS'){const issues=latest().filter(x=>x.t==='NC'&&x.f.sourceCode===r.code);if(issues.length)s+='<h2>Pendências vinculadas</h2>'+rows(issues)}
  s+=r.items.map(a=>'<div class="box">'+html(a.text)+'<p>'+html(a.status)+' • '+html(a.note)+'</p></div>').join('');
  s+=r.photos.map((p,i)=>'<div class="box">'+(p.pdf?button('Salvar '+html(p.name),'attachment',i):button('<img class="pic" src="'+p.data+'" alt="Ampliar evidência">','photo',i,'photo-button'))+'<small>'+html(p.caption)+' • '+html(p.at)+'</small></div>').join('');
  s+=r.signers.map(a=>'<div class="box">'+html(a.name)+' • '+html(a.job)+(a.sig?'<img class="sig" src="'+a.sig+'">':' • Pendente')+'</div>').join('');
@@ -160,10 +161,12 @@ async function backPage(){
  if(draft){
   const choice=await glassDialog({title:'Sair do registro?',message:'Você pode salvar o que preencheu como rascunho e continuar depois.',image:'DOC',actions:[['cancel','Continuar editando'],['discard','Descartar alterações','danger-button'],['save','Salvar rascunho','primary']]});
   if(!choice)return;
+  if(choice==='discard'){try{await clearWorking()}catch(e){notice('Não foi possível descartar a cópia.');return}}
   if(choice==='save'){try{await saveRecord(false)}catch(e){await glassDialog({title:'Rascunho não salvo',message:e.message,actions:[['cancel','Voltar à ficha','primary']]});return}}
  }
  page(view==='page'&&tab!=='Conta'?'Início':tab==='Conta'?'Início':tab,filter)
 }
+function nativeBack(){if(dismissGlass||$('#sheet').open||$('#inspection').open||$('#basic').open)return backPage();return run(backPage)}
 async function act(a,v){
  if(a==='hideAlert'){const el=$('#sheet .alert-banner')||$('#banner .alert-banner');el?.remove();return}
  if(a==='evidence'){const el=$('#sources');el.hidden=!el.hidden;return}
@@ -195,36 +198,41 @@ async function act(a,v){
  case 'itemGallery':return pick('gallery',inspectionIndex);
  case 'page':return page(v);
  case 'history':return page('Registros',v);
- case 'logout':if(await ask('Bloquear e sair?','Você poderá entrar novamente com sua senha ou biometria.','Sair','settings'))location.reload();return;
+ case 'searchAll':return page('Registros');
+ case 'logout':if(await ask('Bloquear e sair?','Você poderá entrar novamente com sua senha ou biometria.','Sair','settings'))await nativeLock();return;
  case 'back':return backPage();
  case 'permission':return window.Device?.permission();
  case 'enroll':return window.Device?.bio(uid,b64(key));
  case 'disable':if(!await ask('Desativar biometria?','O próximo acesso exigirá sua senha.','Desativar','settings'))return;window.Device?.disable(uid);return notice('Biometria desativada.');
  case 'folder':return window.Device?.folder(uid);
  case 'stopAuto':if(!await ask('Desativar cópia diária?','Você ainda poderá exportar backups manualmente.','Desativar','DOC'))return;window.Device?.stop(uid);return page('Conta');
- case 'backup':return sendFile('SST-'+Date.now()+'.sst',enc.encode(JSON.stringify(await account(uid))));
+ case 'backup':return sendFile('SST-'+Date.now()+'.sst',enc.encode(JSON.stringify(await secureBackup())));
  case 'logo':case 'gallery':case 'camera':case 'attach':return pick(a);
- case 'new':view='form';return startForm(v);
+ case 'resumeWorking':return resumeWorking();
+ case 'new':if(!await allowNewForm())return;view='form';return startForm(v);
  case 'linked':{
-  const id=current.id;view='form';startForm(v);const el=$('#record').elements.person;el.value=id;el.dispatchEvent(new Event('change'));return
+  const id=current.id;if(!await allowNewForm())return;view='form';startForm(v);const el=$('#record').elements.person;el.value=id;el.dispatchEvent(new Event('change'));return
  }
- case 'edit':view='form';return startForm(current.t,current);
+ case 'edit':if(!await allowNewForm())return;view='form';return startForm(current.t,current);
  case 'detail':return detail(v);
  case 'saveDraft':return saveRecord(false);
  case 'sign':return signature(v);
  case 'cancel':return $('dialog').close();
  case 'rmPhoto':invalidate();draft.photos.splice(+v,1);return drawPhotos();
- case 'rmPerson':invalidate();draft.signers.splice(+v,1);return drawPeople();
+ case 'rmPerson':invalidate();draft.signers.splice(+v,1);drawPeople();return drawTeamChoices();
+ case 'addTeam':return addTeam();
+ case 'addDelivery':invalidate();(draft.delivery??=[]).push({item:'',ca:'',size:'',qty:'1'});return drawDelivery();
+ case 'rmDelivery':invalidate();draft.delivery.splice(+v,1);return drawDelivery();
  case 'addPerson':case 'guest':{
   let p;
   if(a==='guest'){
    const data=await glassDialog({title:'Participante avulso',image:'Equipe',inputs:[{name:'name',label:'Nome',required:true},{name:'job',label:'Função'},{name:'reg',label:'Matrícula'}],actions:[['cancel','Cancelar'],['ok','Adicionar','primary']]});if(!data?.name.trim())return;p={name:data.name.trim(),job:data.job||'—',reg:data.reg||'—'}
   }else{
    let r=get($('#who').value);if(!r)throw Error('Selecione o colaborador.');
-   if(draft.signers.some(s=>s.id===r.id))throw Error('Participante já selecionado.');
+   if(draft.signers.some(s=>s.id===r.id||get(s.id)?.code===r.code))throw Error('Participante já selecionado.');
    p={id:r.id,name:r.f.name,job:r.f.job,reg:r.f.reg}
   }
-  delete draft.signature;draft.signers.push(p);return drawPeople()
+  delete draft.signature;draft.signers.push(p);drawPeople();return drawTeamChoices()
  }
  case 'addItem':invalidate();draft.items.push({text:'',status:'',note:''});return drawItems();
  case 'rmItem':invalidate();draft.items.splice(+v,1);return drawItems();
@@ -245,8 +253,12 @@ async function act(a,v){
   button(art('bell')+'<span>Ativar notificações</span>'+icon('arrow'),'permission','','sheet-link')+'</div>');
  case 'today':return calendar(today().slice(0,7));
  case 'allDue':return allDue();
- case 'scheduleDay':view='form';startForm('AGE');$('#record').elements.due.value=v;return;
+ case 'dueView':return dueCenter(v);
+ case 'completeDue':return completeDue(current);
+ case 'renewDue':return renewDue(current);
+ case 'scheduleDay':if(!await allowNewForm())return;view='form';startForm('AGE');$('#record').elements.due.value=v;return;
  case 'pdf':case 'share':case 'preview':return report([current],a==='pdf'?'save':a);
+ case 'dailyPdf':{const list=latest().filter(r=>r.final&&!r.archived&&!['COL','OBR'].includes(r.t)&&r.f.date===today());if(!list.length)throw Error('Não há registros finalizados para hoje.');return report(list,'preview',{daily:today()})}
  case 'batch':if(!results.length)throw Error('Sem resultados.');return report(results,'save');
  case 'attachment':return sendFile('Anexo-'+Date.now()+'.pdf',bytes(current.photos[+v].data));
  case 'verify':{const file=document.createElement('input');file.type='file';file.accept='application/pdf';file.onchange=()=>run(()=>verify(file.files[0]));file.click();return}

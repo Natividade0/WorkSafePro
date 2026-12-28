@@ -26,6 +26,15 @@ async function account(id,data){
  const q=data?table.put(data,id):table.get(id);
  return new Promise((resolve,reject)=>{tx.oncomplete=()=>resolve(q.result);tx.onabort=()=>reject(Error('Falha ao salvar. Confira o espaço disponível.'))})
 }
+async function removeAccount(id){
+ const tx=(await storage).transaction('accounts','readwrite');tx.objectStore('accounts').delete(id);
+ return new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(Error('Falha ao atualizar cópia local.'))})
+}
+async function storePair(id,pack,workPack){
+ const tx=(await storage).transaction('accounts','readwrite'),table=tx.objectStore('accounts');
+ table.put(pack,id);if(workPack)table.put(workPack,workKey(id));else table.delete(workKey(id));
+ return new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(Error('Não foi possível atualizar a conta e o rascunho.'))})
+}
 let db,key,salt,uid;
 const today=(date=new Date())=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
 function shift(value,n){let date=new Date(value+'T12:00:00');date.setDate(date.getDate()+n);return today(date)}
@@ -40,26 +49,25 @@ const lastBackup=()=>localStorage.getItem('backup'+uid)||'';
 function saved(name){if(name.endsWith('.sst')){localStorage.setItem('backup'+uid,today());if(db)schedule()}notice('Arquivo salvo.')}
 function schedule(){
  if(!window.Device)return;
- const dates=new Set();
- for(const r of pending())for(const n of r.alerts||[0])dates.add(shift(r.f.due,-n));
- if(!localStorage.getItem('first'+uid))localStorage.setItem('first'+uid,today());dates.add(shift(lastBackup()||localStorage.getItem('first'+uid),7));
+ const dates=reminderDates();
+ if(!localStorage.getItem('first'+uid))localStorage.setItem('first'+uid,today());dates.add('after:'+shift(lastBackup()||localStorage.getItem('first'+uid),7));
  Device.dates(uid,[...dates].join(','))
 }
-function automatic(pack){
+async function automatic(pack){
  if(window.Device?.hasFolder(uid)&&lastBackup()!==today()){
-  sendFile('SST-'+Date.now()+'.sst',enc.encode(JSON.stringify(pack)),'auto');saved('auto.sst')
+  sendFile('SST-'+Date.now()+'.sst',enc.encode(JSON.stringify(working?await secureBackup():pack)),'auto');saved('auto.sst')
  }
 }
 async function persist(next=db){
  const pack=await seal(next,key,salt);
  await account(uid,pack);db=next;
- try{automatic(pack);schedule()}catch(e){notice('Dados locais salvos. '+e.message)}
+ try{await automatic(pack);schedule()}catch(e){notice('Dados locais salvos. '+e.message)}
 }
 async function folderReady(id){if(id===uid){localStorage.removeItem('backup'+uid);await persist();page('Conta')}}
 async function enter(id,k,p){
  const data=await unseal(p,k);if(await digest(data.email)!==id)throw Error('Conta inválida.');
- uid=id;key=k;salt=p.salt;db=data;applyPreferences();page('Início');
- try{automatic(p);schedule()}catch(e){notice(e.message)}
+ uid=id;key=k;salt=p.salt;db=data;await loadWorking();applyPreferences();page('Início');
+ try{await automatic(p);schedule()}catch(e){notice(e.message)}
 }
 async function unlocked(value){
  try{const [id,k]=value.split(':');if(!db)await enter(id,bytes(k),await account(id))}catch{notice('Use sua senha para entrar.')}
@@ -76,13 +84,13 @@ async function authenticate(mode,form){
    await unseal(existing,await derive(current,existing.salt))
   }
   if(!await ask('Restaurar backup','Conta: '+d.email+'\nÚltima alteração em '+(d.updated||'—')+'\n'+d.records.length+' registros, incluindo revisões.'+(existing?'\nIsso substituirá os dados locais da conta.':''),'Restaurar','DOC'))return;
-  window.Device?.disable(id);await account(id,p);localStorage.removeItem('backup'+id);return enter(id,k,p)
+  window.Device?.disable(id);const work=d.working;delete d.working;const clean=await seal(d,k,p.salt);await storePair(id,clean,work?await seal(work,k,p.salt):null);localStorage.removeItem('backup'+id);return enter(id,k,clean)
  }
  const id=await digest(email),p=await account(id);
  if(mode==='register'){
   if(p)throw Error('Essa conta já existe neste aparelho.');
   if(!data.get('name').trim()||pass!==data.get('repeat'))throw Error('Confira o nome e a confirmação de senha.');
-  uid=id;salt=b64(random(16));key=await derive(pass,salt);
+  uid=id;salt=b64(random(16));key=await derive(pass,salt);working=null;
   await persist({email,name:data.get('name').trim(),cfg:{brand:'JMV Soluções Industriais',company:'JMV Serviços Industriais Ltda.',cnpj:'15.568.755/0001-64',address:'Av. Vinte e Oito de Agosto, 2100 • Matão, SP',color:'#304e79',prefix:'SST',site:'',registry:''},records:[],templates:{},updated:new Date().toLocaleString('pt-BR')});page('Início')
  }else{
   if(!p)throw Error('Conta não encontrada neste aparelho.');
@@ -94,15 +102,16 @@ async function changePass(form){
  if(pass!==data.get('repeat'))throw Error('Senhas diferentes.');
  await unseal(await account(uid),await derive(data.get('old'),salt));
  const s=b64(random(16)),k=await derive(pass,s),p=await seal(db,k,s);
- await account(uid,p);key=k;salt=s;window.Device?.disable(uid);
+ await workWrites.catch(()=>{});await storePair(uid,p,working?await seal(working,k,s):null);key=k;salt=s;window.Device?.disable(uid);
  localStorage.removeItem('backup'+uid);page('Conta');notice('Senha alterada. Reative a biometria e gere outro backup.')
 }
 async function validateBackup(d){
  const image=v=>!v||/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v);
  if(!d.cfg||!image(d.cfg.logo)||typeof d.email!=='string'||!d.name||!Array.isArray(d.records)||!d.templates)throw Error('Dados de backup inválidos.');
  if(d.catalog){for(const kind of ['equipment','epi'])for(const [name,entry] of Object.entries(d.catalog[kind]||{})){if(!name||name.length>100||['__proto__','constructor','prototype'].includes(name)||!entry||!image(entry.photo))throw Error('Catálogo inválido no backup.')}}
+ if(d.working&&!validWork(d.working))throw Error('Rascunho de recuperação inválido.');
  for(const r of d.records){
-  if(!Object.hasOwn(types,r.t)||!r.f||!r.cfg||!image(r.cfg.logo)||!image(r.signature)||!r.signers.every(s=>image(s.sig))||!r.photos.every(p=>p.pdf||image(p.data))||!await checkHash(r))throw Error('Registro inválido no backup.');
+  if(!Object.hasOwn(types,r.t)||!r.f||!r.cfg||!image(r.cfg.logo)||!image(r.signature)||!r.signers.every(s=>image(s.sig))||!r.photos.every(p=>p.pdf||image(p.data))||(r.delivery&&(!Array.isArray(r.delivery)||!r.delivery.every(isDeliveryLine)))||!await checkHash(r))throw Error('Registro inválido no backup.');
  }
 }
 async function localPassword(){

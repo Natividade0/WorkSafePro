@@ -331,3 +331,20 @@ html[data-blur=off] *,html[data-blur=off] dialog::backdrop{backdrop-filter:none!
 @media(min-width:620px){.catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .row i.catalog-art{background:url(catalog.webp) var(--x) var(--y)/500% 500% no-repeat;padding:0;border-radius:14px}
 html[data-blur=off] .glass-dialog::backdrop{background:#203c6565}
+
+/* Fluxos de trabalho, recuperação e prazos. */
+.work-status{color:#245e9b;font-size:12px;font-weight:650;padding:6px 11px;border-radius:13px;background:#e9f3ffb0;margin:0 0 12px;display:flex;align-items:center;gap:7px}
+.work-status::before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#2999ff;box-shadow:0 0 9px #208bff80}
+.recovery-card{border-color:#b8d9ff;background:var(--pearl);margin-bottom:15px}
+.due-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.due-stat{display:flex;flex-direction:column;gap:1px;text-align:center;min-width:0;padding:10px 5px;background:var(--pearl)}
+.due-stat strong{font-size:28px;line-height:1.1;color:#175eab}
+.due-stat span{font-size:12px}
+.due-stat.late strong{color:#b83248}
+.due-stat.today strong{color:#005fe9}
+.calendar .complete:after{content:"";position:absolute;bottom:2px;background:#18a675;width:6px;height:6px;border-radius:50%}
+.count-label{display:inline;color:#426c9a;font-weight:600;font-size:13px;margin-left:6px}
+.team-select-list{max-height:260px;overflow:auto;margin:10px 0}
+.team-select-list label{display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid #d6e3f4}
+.team-select-list input{flex:none}
+.delivery-line .bar{margin-top:0}

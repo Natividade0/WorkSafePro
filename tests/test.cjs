@@ -5,13 +5,13 @@ global.window=global;global.scrollTo=()=>{}
 global.indexedDB={open(){return {}}}
 global.document={addEventListener(){},querySelector(k){return nodes[k]??={elements:{equipment:{},person:{},item:{}},value:"",addEventListener(){},querySelectorAll:()=>[]}}}
 const nodes={}
-global.localStorage={getItem:()=>''}
+global.localStorage={getItem:()=>'',setItem(){},removeItem(){}}
 global.require=require
 vm.runInThisContext(z.gunzipSync(fs.readFileSync(root+'vendor.js.gz')).toString())
-for (const file of ['vault','forms','reports','interface','inspection','catalog','dialogs','app'])vm.runInThisContext(fs.readFileSync(root+file+'.js','utf8'),{filename:file})
+for (const file of ['vault','forms','reports','interface','inspection','catalog','dialogs','agenda','flow','work','app'])vm.runInThisContext(fs.readFileSync(root+file+'.js','utf8'),{filename:file})
 async function test(){
- const salt=b64(random(16)),k=await derive('teste-local-123',salt)
- const pack=await seal({nome:'Ensaio'},k,salt)
+ const testSalt=b64(random(16)),k=await derive('teste-local-123',testSalt)
+ const pack=await seal({nome:'Ensaio'},k,testSalt)
  assert.equal((await unseal(pack,k)).nome,'Ensaio')
  await assert.rejects(()=>unseal(pack,random(32)))
  assert.equal(shift('2027-01-01',-1),'2026-12-31')
@@ -57,11 +57,35 @@ async function test(){
  assert.equal(active('DDS').length,1)
  startForm('DDS',db.records[0]);fill(db.records[0].f);draft.signers=dds.signers;draft.signature=img
  await saveRecord(true);assert.equal(active('DDS').length,1);assert.equal(active('DDS')[0].rev,2)
- const snapshot=await unseal(await seal(db,k,salt),k)
+ const snapshot=await unseal(await seal(db,k,testSalt),k)
  await validateBackup(snapshot)
  assert.equal(snapshot.records.length,6)
  snapshot.catalog={equipment:{'Máquina especial':{photo:img}},epi:{'EPI extra':{photo:''}}};await validateBackup(snapshot);db=snapshot;assert(catalogList('equipment').includes('Máquina especial'));assert(productArt('equipment','Máquina especial').includes(img));snapshot.catalog.epi['EPI extra'].photo='https://invalid';await assert.rejects(()=>validateBackup(snapshot));snapshot.catalog.epi['EPI extra'].photo=''
  if(process.env.LOGO){const blob=fs.readFileSync(process.env.LOGO);jpeg=async()=>blob;sendFile=(name,v)=>captured.push(v);await report(snapshot.records);assert(captured[0].length>5000)}
  console.log('Fluxos de campo, backup e revisões OK')
+ // Multiple PPE delivery: same CA aggregated, second line validated.
+ startForm('EST');fill({movement:'Entrada',item:'Óculos',ca:'2',qty:'4'});await saveRecord(true)
+ startForm('EPI');fill({person:worker.id,item:'Luva',ca:'1',qty:'1'});
+ draft.delivery=[{item:'Óculos',ca:'2',size:'Único',qty:'2'}];draft.signers=[{name:'Exemplo',id:worker.id,reg:'8',job:'Teste',sig:img}];draft.signature=img;
+ await saveRecord(true);const multi=db.records[0];assert.equal(stock()['luva • 1'].total,1);assert.equal(stock()['óculos • 2'].total,2);
+ assert.throws(()=>validateMovements('EPI',{item:'Óculos',ca:'2',qty:'2'},[{item:'Óculos',ca:'2',qty:'1'}]));
+ if(process.env.LOGO){await report([multi],'save',{daily:today()});assert((await PDFLib.PDFDocument.load(captured.at(-1))).getPageCount()>=2)}
+ // An inspection with deviations generates a linked pending action; revisions don't duplicate an open action.
+ startForm('INS');fill({equipment:'Esmerilhadeira',tag:'EQ1'});draft.items=[{text:'Proteção',status:'Não conforme',note:'Revisar'}];await saveRecord(true);
+ const issue=db.records[0],inspection=db.records[1];assert.equal(issue.t,'NC');assert.equal(issue.f.sourceCode,inspection.code);assert.equal(issue.f.due,'');assert(dueGroups().unscheduled.includes(issue));assert.equal(await derivedIssue(inspection,db.records),null);
+ // Real dates / recurring alerts + fast completion with history.
+ startForm('AGE');fill({title:'ASO',due:shift(today(),-1),state:'Pendente'});await saveRecord(true);
+ const late=db.records[0];assert(dueGroups().late.includes(late));assert(reminderDates().has('after:'+late.f.due));
+ await completeDue(late);assert(!pending().includes(late));assert(dueGroups().done.some(x=>x.code===late.code));
+ assert(!reminderDates().has('after:'+late.f.due));
+ // Checkpoint is sealed independently, recoverable, included in manual backup, removable.
+ const memory=new Map();account=async(id,value)=>value?memory.set(id,value):memory.get(id);removeAccount=async id=>memory.delete(id);
+ uid='test-account';key=k;salt=testSalt;startForm('DDS');fill({title:'Rascunho recuperável',body:'Texto'});draft.photos=[];await flushCheckpoint();
+ const encrypted=memory.get(workKey(uid));assert(encrypted.data&&!JSON.stringify(encrypted).includes('recuperável'));
+ assert.equal((await unseal(encrypted,k)).draft.f.title,'Rascunho recuperável');assert(validWork(working));
+ draft=null;working=null;await loadWorking();assert.equal(working.draft.f.title,'Rascunho recuperável');
+ const saved=await unseal(await secureBackup(),k);assert.equal(saved.working.draft.f.title,'Rascunho recuperável');await validateBackup(saved);
+ await clearWorking();assert(!memory.has(workKey(uid)));assert.equal(working,null);
+ console.log('Prazos, múltiplos EPIs, pendências vinculadas e recuperação criptografada OK')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

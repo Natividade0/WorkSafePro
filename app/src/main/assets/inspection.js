@@ -25,7 +25,7 @@ function paintInspection(direction){
  button(art('camera')+'Adicionar evidência','evidence','','evidence')+'<div id="sources" class="flex" hidden>'+button('Câmera','itemPhoto')+button('Galeria','itemGallery')+'</div><small id="photoState" role="status"></small></div>'+
  '<footer>'+button((n===count?'Revisar ficha':'Próximo item')+' '+icon('forward'),'nextItem','','primary wide')+
  (n>1?button('Item anterior','prevItem','','light'):'')+'</footer></article>';
- $('#reason textarea').oninput=e=>{invalidate();it.note=e.target.value};
+ $('#reason textarea').oninput=e=>{invalidate();it.note=e.target.value;queueCheckpoint()};
  dlg.scrollTop=0;
  showSelection();animateIn($('.question'),direction*20)
 }
@@ -37,7 +37,7 @@ function showSelection(){
 }
 function chooseStatus(index){
  const it=draft.items[inspectionIndex],value=answers[index];
- if(it.status!==value){invalidate();it.status=value}
+ if(it.status!==value){invalidate();it.status=value;queueCheckpoint()}
  showSelection()
 }
 function moveItem(direction){

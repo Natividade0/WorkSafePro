@@ -74,6 +74,16 @@
   catalogPage('epi');fits('catálogo EPI');
   expect(document.querySelectorAll('.catalog-card').length>=24,'EPIs ilustrados');
   page('Conta');fits('configurações');
+  dueCenter('today');fits('central de prazos');
+  expect($('#dueResults').textContent.includes('Hoje'),'central de vencimentos');
+  $('#dueFilter').value='done';$('#dueFilter').dispatchEvent(new Event('change'));expect($('#dueResults').textContent.includes('Concluídos'),'filtro concluídos');
+  page('Início');startForm('EPI');await click('[data-act=addDelivery]');
+  expect(document.querySelectorAll('.delivery-line').length===1,'vários EPIs');fits('entrega múltipla');
+  await click('[data-act=rmDelivery]');expect(!document.querySelector('.delivery-line'),'remover EPI adicional');
+  page('Início');startForm('DDS');expect($('#teamPick'),'seleção múltipla DDS');fits('DDS');
+  working={draft:{t:'DDS',f:{title:'Teste de recuperação'},items:[],signers:[],photos:[],alerts:[]},at:new Date().toISOString()};
+  page('Início');expect($('.recovery-card'),'recuperação visível');await click('[data-act=resumeWorking]');expect($('#record').elements.title.value==='Teste de recuperação','rascunho recuperado');working=null;
+  page('Conta');
   db.prefs={motion:false,blur:false};applyPreferences();
   expect(document.documentElement.dataset.motion==='off'&&document.documentElement.dataset.blur==='off','preferências aplicadas');
   db.prefs={};applyPreferences();

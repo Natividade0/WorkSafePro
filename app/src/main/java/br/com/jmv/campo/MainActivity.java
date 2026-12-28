@@ -9,6 +9,11 @@ import android.provider.*;
 import android.security.keystore.*;
 import android.util.Base64;
 import android.view.WindowManager;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Button;
 import android.webkit.*;
 import org.json.JSONObject;
 import java.io.*;
@@ -28,23 +33,59 @@ public class MainActivity extends Activity {
     private String folderId;
     private CancellationSignal prompt;
     private final Handler timer=new Handler(Looper.getMainLooper());
-    private final Runnable lock=()->{if(preview!=null)preview.dismiss();if(prompt!=null)prompt.cancel();web.loadUrl(ORIGIN+"index.html");};
+    private boolean foreground,locking,destroyed;
     private long last;
+    private final Runnable forceLock=()->finishLock();
+    private final Runnable lock=()->beginLock();
     private void reset(){
         last=SystemClock.elapsedRealtime();
         timer.removeCallbacks(lock);
-        timer.postDelayed(lock,300000);
+        if(foreground&&!locking&&!destroyed)timer.postDelayed(lock,300000);
     }
-    @Override public void onUserInteraction(){super.onUserInteraction();reset();}
+    private void closeTransient(){
+        if(preview!=null){try{preview.dismiss();}catch(RuntimeException ignored){}preview=null;}
+        if(prompt!=null){try{prompt.cancel();}catch(RuntimeException ignored){}prompt=null;}
+    }
+    private void beginLock(){
+        if(destroyed||web==null||locking)return;
+        locking=true;timer.removeCallbacks(lock);closeTransient();
+        web.setVisibility(View.INVISIBLE);
+        timer.postDelayed(forceLock,3000);
+        web.evaluateJavascript("window.nativeLock ? nativeLock() : Device.locked()",null);
+    }
+    private void finishLock(){
+        if(destroyed||web==null)return;
+        timer.removeCallbacks(forceLock);
+        locking=true;closeTransient();
+        web.setVisibility(View.INVISIBLE);
+        web.loadUrl(ORIGIN+"index.html");
+    }
+    @Override public void onUserInteraction(){super.onUserInteraction();if(!locking)reset();}
     @Override protected void onResume(){
-        super.onResume();
-        if(SystemClock.elapsedRealtime()-last>=300000)lock.run();
-        reset();
+        super.onResume();foreground=true;
+        if(SystemClock.elapsedRealtime()-last>=300000&&web!=null)beginLock();
+        else if(!locking)reset();
+    }
+    @Override protected void onPause(){
+        foreground=false;timer.removeCallbacks(lock);
+        if(web!=null&&!destroyed&&!locking)web.evaluateJavascript("window.nativePause && nativePause()",null);
+        super.onPause();
     }
     @Override protected void onDestroy(){
-        timer.removeCallbacks(lock);
-        if(prompt!=null)prompt.cancel();
-        if(preview!=null)preview.dismiss();web.destroy();super.onDestroy();
+        destroyed=true;foreground=false;timer.removeCallbacksAndMessages(null);
+        closeTransient();selection=null;
+        if(web!=null){WebView old=web;web=null;if(old.getParent() instanceof ViewGroup)((ViewGroup)old.getParent()).removeView(old);old.destroy();}
+        super.onDestroy();
+    }
+    private void rendererLost(WebView lost){
+        if(lost.getParent() instanceof ViewGroup)((ViewGroup)lost.getParent()).removeView(lost);
+        if(web==lost){web=null;selection=null;camera=null;locking=false;timer.removeCallbacksAndMessages(null);closeTransient();}
+        lost.destroy();
+        if(destroyed||isFinishing())return;
+        LinearLayout layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);layout.setPadding(32,48,32,32);
+        TextView text=new TextView(this);text.setText("A interface foi interrompida pelo Android. Reabra o SST Campo para recuperar seus registros e a última cópia automática.");text.setTextSize(18);
+        Button retry=new Button(this);retry.setText("Reabrir SST Campo");retry.setOnClickListener(v->{if(web==null&&!destroyed){createWeb();reset();}});
+        layout.addView(text);layout.addView(retry);setContentView(layout);
     }
     private File shared(String name){File d=new File(getCacheDir(),"share");d.mkdirs();return new File(d,name);}
     private Uri uri(File f){return new Uri.Builder().scheme("content").authority(getPackageName()+".files").appendPath(f.getName()).build();}
@@ -56,12 +97,19 @@ public class MainActivity extends Activity {
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE,WindowManager.LayoutParams.FLAG_SECURE);
         File[] temp=shared("x").getParentFile().listFiles();
         if(temp!=null)for(File f:temp)if(f.lastModified()<System.currentTimeMillis()-3600000)f.delete();
+        createWeb();
+    }
+    private void createWeb(){
         web=new WebView(this);setContentView(web);
         WebSettings s=web.getSettings();
         s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setBlockNetworkLoads(true);
         web.addJavascriptInterface(new Bridge(),"Device");
         web.setWebViewClient(new WebViewClient(){
+            @Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail detail){rendererLost(v);return true;}
+            @Override public void onPageFinished(WebView v,String url){
+                if(v==web&&!destroyed&&url.equals(ORIGIN+"index.html")){locking=false;v.setVisibility(View.VISIBLE);reset();}
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
                 String url=r.getUrl().toString();
@@ -92,8 +140,8 @@ public class MainActivity extends Activity {
         });
         reset();web.loadUrl(ORIGIN+"index.html");
     }
-    @Override public void onBackPressed(){web.evaluateJavascript("window.backPage && backPage()",null);}
-    private void js(String name,String value){runOnUiThread(()->web.evaluateJavascript("window."+name+" && "+name+"("+JSONObject.quote(value)+")",null));}
+    @Override public void onBackPressed(){if(web!=null&&!locking&&!destroyed)web.evaluateJavascript("window.nativeBack && nativeBack()",null);else if(web==null)super.onBackPressed();}
+    private void js(String name,String value){runOnUiThread(()->{if(web!=null&&!destroyed&&!locking)web.evaluateJavascript("window."+name+" && "+name+"("+JSONObject.quote(value)+")",null);});}
     private void notice(String value){js("notice",value);}
     private SharedPreferences prefs(){return getSharedPreferences("vault",0);}
     private void copy(File f,Uri to) throws IOException{
@@ -109,7 +157,7 @@ public class MainActivity extends Activity {
             if(camera!=null&&result==RESULT_OK)u=camera;
             selection.onReceiveValue(u==null||!"content".equals(u.getScheme())?null:new Uri[]{u});selection=null;camera=null;
         }else if(code==2&&u!=null){
-            File f=sending;final Uri destination=u;
+            File f=sending;if(f==null)return;final Uri destination=u;
             new Thread(()->{try{copy(f,destination);js("saved",f.getName());}catch(Exception e){notice("Falha ao salvar o arquivo.");}}).start();
         }else if(code==3&&u!=null){
             try{
@@ -154,20 +202,21 @@ public class MainActivity extends Activity {
     }
     public class Bridge {
         private File file;
+        @JavascriptInterface public void locked(){runOnUiThread(()->{if(!destroyed&&web!=null)finishLock();});}
         @JavascriptInterface public void bio(String id,String secret){runOnUiThread(()->biometric(id,secret));}
         @JavascriptInterface public void disable(String id){
             try{KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);ks.deleteEntry("sst"+id);
                 prefs().edit().remove("sst"+id).remove("sst"+id+"iv").apply();}catch(Exception e){notice("Falha ao remover biometria.");}
         }
         @JavascriptInterface public void permission(){
-            if(Build.VERSION.SDK_INT>=33)runOnUiThread(()->requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},9));
+            if(Build.VERSION.SDK_INT>=33)runOnUiThread(()->{if(!destroyed&&foreground&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},9);});
         }
         @JavascriptInterface public void dates(String id,String values){
             getSharedPreferences("dates",0).edit().putStringSet(id,new HashSet<>(Arrays.asList(values.split(",")))).apply();
             Reminder.schedule(MainActivity.this);
         }
         @JavascriptInterface public void folder(String id){
-            folderId=id;runOnUiThread(()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),3));
+            folderId=id;runOnUiThread(()->{try{if(!destroyed)startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),3);}catch(RuntimeException e){notice("Não foi possível abrir a pasta.");}});
         }
         @JavascriptInterface public boolean hasFolder(String id){return prefs().contains("dir"+id);}
         @JavascriptInterface public void stop(String id){prefs().edit().remove("dir"+id).apply();}
@@ -189,7 +238,8 @@ public class MainActivity extends Activity {
             }
             runOnUiThread(()->{
                 try{
-                    if(action.equals("preview")){preview=new Preview(MainActivity.this,f);}else if(action.equals("share")){
+                    if(destroyed||locking)return;
+                    if(action.equals("preview")){if(preview!=null)preview.dismiss();preview=new Preview(MainActivity.this,f);}else if(action.equals("share")){
                         Intent i=new Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM,uri(f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         startActivity(Intent.createChooser(i,"Compartilhar PDF"));
                     }else{

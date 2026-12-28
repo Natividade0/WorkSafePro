@@ -44,3 +44,11 @@ O arquivo de prévia do GitHub Actions mostra dados de teste e quatro telas rend
 - Configurações agrupadas de perfil, obra padrão, animações, desfoque, avisos iniciais, acesso, documentos e backups.
 - Confirmações internas com vidro e desfoque, incluindo sair da ficha com opção de salvar rascunho, descartar ou continuar. Permissões do Android continuam sendo exibidas pelo sistema.
 - Preferências e catálogos são armazenados no backup criptografado da conta; registros antigos não precisam de migração.
+
+## Versão 1.4 • Fluxos e estabilidade
+- Cópia automática criptografada por conta, após pausa curta na digitação, também quando a interface sai de primeiro plano. O botão “Continuar rascunho” recupera a última cópia concluída; o salvamento explícito continua gerando um registro. Backups exportados incluem a recuperação. Uma ficha em edição por vez.
+- Central de prazos: vencidos, hoje, próximos 30 dias, futuros, sem prazo e concluídos. Antecedência padrão configurável; datas são informadas conforme documentos reais. O job do Android envia aviso genérico no máximo uma vez ao dia e pode ser adiado pelo sistema. Concluir e renovar lembretes preserva o histórico.
+- Entrega de vários EPIs com uma assinatura por participante e validação agregada de estoque. Seleção múltipla no DDS; ficha individual organizada.
+- Inspeções com desvios geram uma pendência vinculada em rascunho, sem inventar prazo ou ação corretiva; a central mostra o que ainda precisa ser definido.
+- Índice para PDFs em lote e relatório diário dos registros finalizados, preservando a identidade documental e a integridade do arquivo.
+- SDK 36 de compilação (mantido o target 34 e o AGP existente, conforme teste no Code On The Go). O LogSender injetado pelo IDE não é necessário no app: manifest debug e recurso desativam a inicialização e o serviço, e a configuração pede desligamento quando suportado. A interface Android recupera falhas do renderizador, e os lembretes são tratados defensivamente. O erro específico do aparelho requer confirmação em uso real.

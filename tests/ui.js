@@ -98,7 +98,9 @@
   expect(document.documentElement.dataset.motion==='off'&&document.documentElement.dataset.blur==='off','preferências aplicadas');
   db.prefs={};applyPreferences();
   for(const section of ['Agenda','Equipe','Registros','Conta','Ferramentas']){page(section);fits(section)}
-  for(const t of Object.keys(types)){startForm(t);fits(t)}
+  page('Ferramentas');expect(!document.querySelector('[data-act=new][data-v=PT]'),'PT não aparece nas ferramentas');
+  page('Registros');expect(!Array.from($('#kind').options).some(x=>x.value==='PT'),'PT sem registro antigo não aparece no filtro');
+  for(const t of creatableTypes()){startForm(t);fits(t)}
   document.body.textContent='UI_PASS'
  }catch(e){document.body.textContent='UI_FAIL '+e.stack}
 })()

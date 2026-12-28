@@ -56,13 +56,25 @@ async function loadWorking(){
   working=w
  }catch(e){notice('A cópia automática não pôde ser recuperada. Os registros salvos estão disponíveis.')}
 }
+// Preserve a previously autosaved PT as a read-only draft, without recreating its form.
+async function archiveRetiredWorking(show=false){
+ if(!working||canCreateType(working.draft.t))return;
+ const d=working.draft,existing=get(d.id),now=new Date().toLocaleString('pt-BR');
+ if(existing?.final){await clearWorking();if(show)detail(existing.id);return}
+ const r={...d,final:false,id:d.id||crypto.randomUUID(),cfg:d.cfg||{...db.cfg},issued:d.issued||now,code:d.code||db.cfg.prefix+'-'+d.t+'-'+String(db.records.length+1).padStart(5,'0'),rev:d.prev?(get(d.prev)?.rev||0)+1:d.rev||1};
+ delete r.hash;r.hash=await digest(JSON.stringify(r));
+ await persist({...db,updated:now,records:[r,...db.records.filter(x=>x.id!==r.id)]});
+ await clearWorking();if(show)detail(r.id);
+}
 function resumeWorking(){
  if(!working)return;
+ if(!canCreateType(working.draft.t))return archiveRetiredWorking(true);
  const w=working;
  view='form';startForm(w.draft.t,w.draft,true);lastWorkText=JSON.stringify(w.draft);setWorkStatus('Rascunho recuperado')
 }
 async function allowNewForm(){
  if(!working)return true;
+ if(!canCreateType(working.draft.t)){await archiveRetiredWorking();return true}
  // Move the current recoverable draft into the ordinary history before making a new one.
  resumeWorking();
  await saveRecord(false);
@@ -70,7 +82,7 @@ async function allowNewForm(){
 }
 function recoveryCard(){
  if(!working)return '';
- return button(art('DOC')+'<span><b>Continuar rascunho</b><small>'+html(titleOf(working.draft))+' · '+new Date(working.at).toLocaleString('pt-BR')+'</small></span>'+icon('arrow'),'resumeWorking','','row recovery-card')
+ return button(art('DOC')+'<span><b>'+(canCreateType(working.draft.t)?'Continuar rascunho':'Guardar rascunho antigo')+'</b><small>'+html(titleOf(working.draft))+' · '+new Date(working.at).toLocaleString('pt-BR')+'</small></span>'+icon('arrow'),'resumeWorking','','row recovery-card')
 }
 async function secureBackup(){
  // Inclui a cópia em edição, se houver, sem alterar o banco de registros.

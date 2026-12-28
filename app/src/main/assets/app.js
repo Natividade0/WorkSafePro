@@ -47,7 +47,7 @@ function login(mode='login'){
  (reg||restore?button('Voltar ao login','auth','login','light'):button('Entrar com biometria','bio')+button('Criar conta','auth','register','light')+button('Restaurar backup','auth','restore'))+'</div><p>Uso offline • Dados armazenados neste aparelho</p>'+'</section>',true);
  $('#login').onsubmit=e=>{e.preventDefault();run(()=>authenticate(mode,e.target))}
 }
-function tiles(keys){return '<div class="grid">'+keys.map(k=>button(art(k)+'<b>'+types[k]+'</b><small>'+hints[k]+'</small>','new',k,'tile')).join('')+'</div>'}
+function tiles(keys){return '<div class="grid">'+keys.filter(canCreateType).map(k=>button(art(k)+'<b>'+types[k]+'</b><small>'+hints[k]+'</small>','new',k,'tile')).join('')+'</div>'}
 function row(r){
  let label=titleOf(r),sub=(r.f.person?personName(r.f.person)+' · ':'')+(r.f.due?'Prazo '+fmt(r.f.due):fmt(r.f.date))+(r.f.site?' · '+r.f.site:'');
  return button(recordArt(r)+'<span><b>'+html(label)+'</b><small>'+html(types[r.t]+' · '+sub)+'</small><small class="'+(!r.final?'warn':'')+'">'+html(r.code)+' · R'+r.rev+(r.final?'':' · Rascunho')+'</small></span>'+icon('arrow'),'detail',r.id,'row')
@@ -59,13 +59,13 @@ function page(name,kind=''){
  if(name==='Início'){
   render(s+homeView());alertOnce();return
  }else if(name==='Ferramentas'){
-  s+='<h1>Gestão</h1>'+button(icon('Registros')+'<span>Central de registros<small>Histórico, filtros e PDFs</small></span>'+icon('arrow'),'page','Registros','row')+'<h2>Rotina de campo</h2>'+tiles(['INS','DDS','EPI','AGE','COL','NC'])+'<details><summary>Outras ferramentas</summary>'+tiles(['DIA','OCO','APR','PT','EST','OBR','DOC','REL'])+button('Consultar estoque '+icon('arrow'),'inventory','','row')+'</details>'+button(art('settings')+'<span>Configurações<small>Preferências, segurança e arquivos</small></span>'+icon('arrow'),'page','Conta','row')+button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')
+  s+='<h1>Gestão</h1>'+button(icon('Registros')+'<span>Central de registros<small>Histórico, filtros e PDFs</small></span>'+icon('arrow'),'page','Registros','row')+'<h2>Rotina de campo</h2>'+tiles(['INS','DDS','EPI','AGE','COL','NC'])+'<details><summary>Outras ferramentas</summary>'+tiles(['DIA','OCO','APR','EST','OBR','DOC','REL'])+button('Consultar estoque '+icon('arrow'),'inventory','','row')+'</details>'+button(art('settings')+'<span>Configurações<small>Preferências, segurança e arquivos</small></span>'+icon('arrow'),'page','Conta','row')+button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')
  }else if(name==='Agenda'){
   render(s+agendaView()+dueSummary());calendar(today().slice(0,7));return
  }else if(name==='Equipe'||name==='Registros'){
   let team=name==='Equipe';
   s+=(!team?recoveryCard():'')+'<div class="bar"><h1>'+name+'</h1>'+button(team?'+ Colaborador':'+ Novo',team?'new':'page',team?'COL':'Ferramentas','primary')+'</div><input type="search" id="search" placeholder="Buscar nome, obra, código ou assunto">'+
-  (team?'':'<div class="fields"><select id="kind"><option value="">Todas as categorias</option>'+options(Object.entries(types),kind)+'</select><input type="date" aria-label="Filtrar data" id="date"></div><label><input id="all" type="checkbox">Incluir revisões anteriores</label><div class="flex">'+button('PDF dos resultados','batch')+button('Verificar PDF','verify')+'</div>')+'<div id="results"></div>';
+  (team?'':'<div class="fields"><select id="kind"><option value="">Todas as categorias</option>'+options(recordTypes(),kind)+'</select><input type="date" aria-label="Filtrar data" id="date"></div><label><input id="all" type="checkbox">Incluir revisões anteriores</label><div class="flex">'+button('PDF dos resultados','batch')+button('Verificar PDF','verify')+'</div>')+'<div id="results"></div>';
   render(s);$('main').oninput=()=>{if($('#results'))refresh()};refresh();return
  }else if(name==='Conta'){
   const auto=window.Device?.hasFolder(uid),prefs=db.prefs||{};
@@ -76,7 +76,7 @@ function page(name,kind=''){
   '<details><summary>'+art('DOC')+' Backup e transferência</summary><p>Última cópia neste aparelho • '+fmt(lastBackup())+'</p><p>Use a senha vigente na data da cópia para restaurar pelo login. Guarde o arquivo em local autorizado e protegido.</p><div class="flex">'+button('Exportar backup','backup','','primary')+button(auto?'Desativar cópia diária':'Escolher pasta automática',auto?'stopAuto':'folder')+'</div><small>A cópia diária é feita no primeiro acesso ou salvamento do dia, com a conta desbloqueada.</small></details>'+
   '<h2>Documentos e catálogos</h2><details><summary>'+art('DOC')+' Identidade dos PDFs</summary><form id="identity"><img id="brandImg" class="brand" src="'+(db.cfg.logo||'jmv.webp')+'">'+button('Trocar logo','logo','','light')+fields('brand! company! cnpj! address registry color:color prefix!',db.cfg)+'<button class="primary wide">Salvar identidade</button></form></details>'+
   button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Gerenciar equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')+
-  '<div class="settings-footer"><small>SST Campo • 1.7.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
+  '<div class="settings-footer"><small>SST Campo • 1.7.1</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
   render(s);
   $('#preferences').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target),name=f.get('name').trim();if(!name)throw Error('Informe seu nome.');await persist({...db,name,cfg:{...db.cfg,site:f.get('site').trim()},prefs:{...prefs,motion:f.has('motion'),blur:f.has('blur'),banner:f.has('banner')}});applyPreferences();page('Conta');notice('Preferências salvas.')})};
   $('#reminderPrefs').onsubmit=e=>{e.preventDefault();run(async()=>{const days=new FormData(e.target).getAll('days').map(Number);await persist({...db,prefs:{...db.prefs,alertDays:days}});notice('Antecedência salva para novos registros.')})};
@@ -137,7 +137,8 @@ function inventory(){
 function detail(id){
  const r=get(id);current=r;view='detail';draft=null;
  let next=db.records.find(x=>x.prev===id);
- let s=pageTitle(titleOf(r),types[r.t])+'<small>'+html(r.code)+' • Revisão '+r.rev+' • '+(r.final?'Finalizado':'Rascunho')+'</small><div class="flex">'+button('Visualizar PDF','preview','','primary')+button('Salvar PDF','pdf')+button('Compartilhar','share')+(next?button('Revisão seguinte','detail',next.id):button(r.final?'Criar revisão':'Continuar','edit'))+(r.prev?button('Revisão anterior','detail',r.prev):'')+'</div>';
+ let s=pageTitle(titleOf(r),types[r.t])+'<small>'+html(r.code)+' • Revisão '+r.rev+' • '+(r.final?'Finalizado':'Rascunho')+'</small><div class="flex">'+button('Visualizar PDF','preview','','primary')+button('Salvar PDF','pdf')+button('Compartilhar','share')+(next?button('Revisão seguinte','detail',next.id):canCreateType(r.t)?button(r.final?'Criar revisão':'Continuar','edit'):'')+(r.prev?button('Revisão anterior','detail',r.prev):'')+'</div>';
+ if(!canCreateType(r.t))s+='<p>Registro antigo preservado para consulta e exportação. Não é possível editar ou criar novas permissões de trabalho.</p>';
  if(r.t==='AGE'&&r.final&&!next){s+='<div class="flex">'+(!doneState(r)?button('Concluir lembrete','completeDue','','primary'):'')+button('Renovar prazo','renewDue')+'</div>'}
  if(r.t==='COL'&&r.final){
   const linked=latest().filter(x=>get(x.f.person)?.code===r.code||x.signers.some(a=>get(a.id)?.code===r.code));
@@ -218,11 +219,12 @@ async function act(a,v){
  case 'ddsMore':ddsFilter.limit+=24;return ddsResults();
  case 'ddsMonth':ddsFilter={q:'',group:'campaign',status:'',month:v,limit:24};return ddsHub();
  case 'ddsBlank':if(!await allowNewForm())return;view='form';return startForm('DDS');
- case 'new':if(v==='DDS')return ddsHub(true);if(!await allowNewForm())return;view='form';return startForm(v);
+ case 'new':if(!canCreateType(v))return notice('Este tipo de registro foi removido.');if(v==='DDS')return ddsHub(true);if(!await allowNewForm())return;view='form';return startForm(v);
  case 'linked':{
+  if(!canCreateType(v))return notice('Este tipo de registro foi removido.');
   const id=current.id;if(!await allowNewForm())return;view='form';startForm(v);const el=$('#record').elements.person;el.value=id;el.dispatchEvent(new Event('change'));return
  }
- case 'edit':if(!await allowNewForm())return;view='form';return startForm(current.t,current);
+ case 'edit':{const record=current;if(!record||!canCreateType(record.t))return notice('Registro antigo disponível somente para consulta.');if(!await allowNewForm())return;view='form';return startForm(record.t,record);}
  case 'detail':return detail(v);
  case 'saveDraft':return saveRecord(false);
  case 'discardDraft':if(await ask('Descartar rascunho?','Somente a edição atual será descartada. Registros finalizados não serão apagados.','Descartar','DOC')){await clearWorking();page('Início')}return;

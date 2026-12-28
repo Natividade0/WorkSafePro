@@ -38,7 +38,8 @@ async function test(){
  db.records=[];db.ddsCustom=[];db.prefs={ddsFav:[chosen.id]};assert(ddsFavorite(chosen));await validateBackup(db);
  db.ddsCustom=[{id:'invalid'}];await assert.rejects(()=>validateBackup(db));db.ddsCustom=[];
  for(const tab of ['Início','Ferramentas','Equipe','Registros','Conta','Agenda'])page(tab)
- for(const t in types)startForm(t)
+ for(const t of creatableTypes())startForm(t)
+ assert(!creatableTypes().includes('PT'));assert(!recordTypes().some(([t])=>t==='PT'));assert.throws(()=>startForm('PT'));
  const f={date:'2026-12-23',time:'08:00',owner:'Equipe de teste',site:'Exemplo',title:'Demonstração • registro de presença',body:'Demonstração de formulário para validação. Não utilizar como registro de trabalho.',duration:'10'}
  const r={t:'DDS',f,cfg,code:'SST-DDS-00001',rev:1,issued:'23/12/2026, 08:05:00',items:[],signers:Array.from({length:23},(_,i)=>({name:'Participante de exemplo '+(i+1),job:'Exemplo',reg:'000'+i})),photos:[]}
  r.hash=await digest(JSON.stringify(r))
@@ -117,6 +118,13 @@ async function test(){
  draft=null;working=null;await loadWorking();assert.equal(working.draft.f.title,'Rascunho recuperável');
  const saved=await unseal(await secureBackup(),k);assert.equal(saved.working.draft.f.title,'Rascunho recuperável');await validateBackup(saved);
  await clearWorking();assert(!memory.has(workKey(uid)));assert.equal(working,null);
- console.log('Prazos, múltiplos EPIs, pendências vinculadas e recuperação criptografada OK')
+ // Legacy PT remains readable, exportable and validates in old backups.
+ working={at:new Date().toISOString(),draft:{t:'PT',id:'legacy-pt',f:{title:'PT anterior',date:today(),owner:'Teste'},items:[],signers:[],photos:[],alerts:[]}};
+ assert(validWork(working));await archiveRetiredWorking();
+ const legacy=get('legacy-pt');assert(legacy&&!legacy.final&&await checkHash(legacy));assert(recordTypes().some(([t])=>t==='PT'));
+ await validateBackup(db);assert.throws(()=>startForm('PT',legacy,true));
+ detail(legacy.id);assert(!nodes.main.innerHTML.includes('data-act="edit"'));assert(nodes.main.innerHTML.includes('data-act="preview"'));
+ if(process.env.LOGO){await report([legacy]);assert(captured.at(-1).length>1000)}
+ console.log('Prazos, múltiplos EPIs, pendências vinculadas, recuperação criptografada e PT legado OK')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

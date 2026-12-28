@@ -1,6 +1,10 @@
 const types={
  COL:'Colaborador',OBR:'Obra',AGE:'Treinamento e prazo',DDS:'Registro de DDS',INS:'Checklist',EPI:'Entrega de EPI',EST:'Movimentação de estoque',NC:'Não conformidade',APR:'Análise preliminar de risco',PT:'Permissão de trabalho',OCO:'Ocorrência',DIA:'Diário do TST',DOC:'Documento',REL:'Relatório mensal'
 };
+// PT permanece reconhecido somente para leitura e validação de backups antigos.
+const canCreateType=t=>Object.hasOwn(types,t)&&t!=='PT';
+const creatableTypes=()=>Object.keys(types).filter(canCreateType);
+const recordTypes=()=>Object.entries(types).filter(([t])=>canCreateType(t)||db.records.some(r=>r.t===t));
 const hints={COL:'Ficha e histórico',OBR:'Frentes de serviço',AGE:'ASO, integração e NR',DDS:'Temas, presença e fotos',INS:'Equipamentos e áreas',EPI:'Entrega e assinatura',EST:'Entradas e saídas',NC:'Correções e prazos',APR:'Etapas e riscos',PT:'Condições e autorizações',OCO:'Incidente ou acidente',DIA:'Atividades de campo',DOC:'Anexos e validade',REL:'Indicadores e resumo'};
 const epi='Capacete de segurança|Óculos incolor|Óculos escuro|Protetor facial|Máscara de solda|Protetor auricular de inserção|Protetor auricular tipo concha|Respirador PFF2|Respirador semifacial|Luva de raspa|Luva de vaqueta|Luva anticorte|Luva de soldador|Luva química|Avental de raspa|Mangote de raspa|Perneira|Botina de segurança|Bota impermeável|Vestimenta de proteção térmica|Capuz de proteção|Cinturão paraquedista|Talabarte|Trava-quedas'.split('|');
 const exams='ASO|Integração da empresa|Integração da usina|NR-06|NR-10|NR-11|NR-12|NR-18|NR-20|NR-33|NR-35 • Trabalho em altura|Outro lembrete'.split('|');
@@ -62,6 +66,7 @@ function fields(schema,values){
 }
 let draft=null;
 function startForm(t,old,recover=false){
+ if(!canCreateType(t))throw Error('Este tipo de registro não está mais disponível para edição.');
  let now=new Date();
  draft=old?JSON.parse(JSON.stringify(old)):{t,f:{date:today(),time:now.toTimeString().slice(0,5),owner:db.name,site:db.cfg.site,month:today().slice(0,7),state:'Pendente',movement:'Entrada'},photos:[],signers:[],alerts:defaultAlerts(),items:[]};
  if(old?.final&&!recover){draft.prev=old.id;draft.signers.forEach(s=>delete s.sig);delete draft.signature;draft.f.revision='';delete draft.id}
@@ -153,6 +158,7 @@ function pick(kind,index=null){
 async function saveRecord(final){
  const form=$('#record'),f=Object.fromEntries(new FormData(form));for(const k in f)f[k]=f[k].trim();
  const t=draft.t;
+ if(!canCreateType(t))throw Error('Este tipo de registro não está mais disponível para edição.');
  for(const k of ['sourceCode','completedAt'])if(draft.f[k])f[k]=draft.f[k];
  if(t==='EPI'&&!f.stockMode)f.stockMode=draft.f.stockMode||'direct';
  if(final){
@@ -172,7 +178,7 @@ async function saveRecord(final){
  }
  const now=new Date().toLocaleString('pt-BR');
  let r={...draft,f,final,alerts:Array.from(form.querySelectorAll('[data-day]:checked'),x=>Number(x.dataset.day)),cfg:{...db.cfg},issued:now,id:draft.id||crypto.randomUUID(),code:draft.code||db.cfg.prefix+'-'+t+'-'+String(db.records.length+1).padStart(5,'0'),rev:draft.prev?get(draft.prev).rev+1:1};
- if(t==='REL')r.metrics=Object.keys(types).filter(k=>k!=='REL').map(k=>[types[k],active(k).filter(x=>x.f.date.startsWith(f.month)&&(!f.site||x.f.site===f.site)).length]);
+ if(t==='REL')r.metrics=recordTypes().map(([k])=>k).filter(k=>k!=='REL').map(k=>[types[k],active(k).filter(x=>x.f.date.startsWith(f.month)&&(!f.site||x.f.site===f.site)).length]);
  delete r.hash;r.hash=await digest(JSON.stringify(r));
  const records=[r,...db.records.filter(x=>x.id!==r.id)],issue=await derivedIssue(r,records);if(issue)records.unshift(issue);
  await persist({...db,updated:now,records});

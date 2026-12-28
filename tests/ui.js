@@ -82,7 +82,12 @@
   await click('[data-act=rmDelivery]');expect(!document.querySelector('.delivery-line'),'remover EPI adicional');
   page('Início');
   db.records.push(...[1,2].map(i=>({id:'C'+i,code:'COL-'+i,rev:1,t:'COL',f:{name:'Colaborador '+i,job:'Função',reg:'M'+i,date:today()},final:true,items:[],photos:[],signers:[]})));
-  startForm('DDS');expect($('#teamPick'),'seleção múltipla DDS');$('#teamPick').closest('details').open=true;
+  await act('new','DDS');fits('biblioteca DDS');expect($('#ddsResults').textContent.includes('300 tema(s)'),'300 temas');
+ $('#ddsGroup').value='height';$('#ddsGroup').dispatchEvent(new Event('change'));expect($('#ddsResults').textContent.includes('40 tema(s)'),'altura');
+ $('#ddsSearch').value='ancoragem';$('#ddsSearch').dispatchEvent(new Event('input'));expect(document.querySelectorAll('.dds-card').length>0,'busca DDS');
+ await click('.dds-card');fits('leitura DDS');expect($('.dds-reader').textContent.includes('Medidas de prevenção'),'texto completo');
+ await click('[data-act=ddsUse]');expect(draft.ddsTopic&&$('#record').elements.body.value.includes('ENTENDA O RISCO'),'tema transferido');fits('registro DDS');
+ expect($('#teamPick'),'seleção múltipla DDS');$('#teamPick').closest('details').open=true;
   document.querySelectorAll('#teamPick input').forEach(x=>x.checked=true);
   await click('[data-act=addTeam]');expect(draft.signers.length===2,'dois participantes adicionados');fits('DDS');
   working={draft:{t:'DDS',f:{title:'Teste de recuperação'},items:[],signers:[],photos:[],alerts:[]},at:new Date().toISOString()};

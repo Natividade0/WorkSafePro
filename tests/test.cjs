@@ -8,7 +8,7 @@ const nodes={}
 global.localStorage={getItem:()=>'',setItem(){},removeItem(){}}
 global.require=require
 vm.runInThisContext(z.gunzipSync(fs.readFileSync(root+'vendor.js.gz')).toString())
-for (const file of ['vault','forms','reports','interface','inspection','catalog','dialogs','agenda','flow','work','app'])vm.runInThisContext(fs.readFileSync(root+file+'.js','utf8'),{filename:file})
+for (const file of ['vault','forms','reports','interface','inspection','catalog','dialogs','agenda','flow','work','ddsdata','dds','app'])vm.runInThisContext(fs.readFileSync(root+file+'.js','utf8'),{filename:file})
 async function test(){
  const testSalt=b64(random(16)),k=await derive('teste-local-123',testSalt)
  const pack=await seal({nome:'Ensaio'},k,testSalt)
@@ -17,6 +17,18 @@ async function test(){
  assert.equal(shift('2027-01-01',-1),'2026-12-31')
  const cfg={company:'JMV Serviços Industriais Ltda.',brand:'JMV Soluções Industriais',address:'Matão, SP',color:'#304e79',cnpj:'15.568.755/0001-64',prefix:'SST'}
  db={name:'Teste',email:'teste@example.org',templates:{},records:[],cfg}
+ assert.equal(ddsTopics.length,300);assert.equal(new Set(ddsTopics.map(t=>t.id)).size,300);
+ assert.equal(new Set(ddsTopics.map(t=>normalized(t.title))).size,300);
+ assert.equal(ddsTopics.filter(t=>t.group==='height').length,40);
+ assert.equal(new Set(ddsTopics.filter(t=>t.month).map(t=>t.month)).size,12);
+ assert(ddsTopics.every(t=>t.actions.length===3&&ddsBody(t).split(/\s+/).length>=150));
+ assert(ddsTopics.filter(t=>t.group==='height').every(t=>ddsBody(t).split(/\s+/).length>=260));
+ assert.equal(ddsMatches({q:'',group:'height',month:'',status:'unused'}).length,40);
+ const chosen=ddsTopics.find(t=>t.group==='height');
+ db.records=[{t:'DDS',id:'d',ddsTopic:chosen.id,f:{title:chosen.title},final:false}];
+ assert.equal(ddsUsed(chosen).length,0);db.records[0].final=true;assert.equal(ddsUsed(chosen).length,1);
+ db.records=[];db.ddsCustom=[];db.prefs={ddsFav:[chosen.id]};assert(ddsFavorite(chosen));await validateBackup(db);
+ db.ddsCustom=[{id:'invalid'}];await assert.rejects(()=>validateBackup(db));db.ddsCustom=[];
  for(const tab of ['Início','Ferramentas','Equipe','Registros','Conta','Agenda'])page(tab)
  for(const t in types)startForm(t)
  const f={date:'2026-12-23',time:'08:00',owner:'Equipe de teste',site:'Exemplo',title:'Demonstração • registro de presença',body:'Demonstração de formulário para validação. Não utilizar como registro de trabalho.',duration:'10'}

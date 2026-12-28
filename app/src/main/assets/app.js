@@ -75,7 +75,7 @@ function page(name,kind=''){
   '<details><summary>'+art('DOC')+' Backup e transferência</summary><p>Última cópia neste aparelho • '+fmt(lastBackup())+'</p><p>Use a senha vigente na data da cópia para restaurar pelo login. Guarde o arquivo em local autorizado e protegido.</p><div class="flex">'+button('Exportar backup','backup','','primary')+button(auto?'Desativar cópia diária':'Escolher pasta automática',auto?'stopAuto':'folder')+'</div><small>A cópia diária é feita no primeiro acesso ou salvamento do dia, com a conta desbloqueada.</small></details>'+
   '<h2>Documentos e catálogos</h2><details><summary>'+art('DOC')+' Identidade dos PDFs</summary><form id="identity"><img id="brandImg" class="brand" src="'+(db.cfg.logo||'jmv.webp')+'">'+button('Trocar logo','logo','','light')+fields('brand! company! cnpj! address registry color:color prefix!',db.cfg)+'<button class="primary wide">Salvar identidade</button></form></details>'+
   button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Gerenciar equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')+
-  '<div class="settings-footer"><small>SST Campo • 1.4.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
+  '<div class="settings-footer"><small>SST Campo • 1.5.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
   render(s);
   $('#preferences').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target),name=f.get('name').trim();if(!name)throw Error('Informe seu nome.');await persist({...db,name,cfg:{...db.cfg,site:f.get('site').trim()},prefs:{...prefs,motion:f.has('motion'),blur:f.has('blur'),banner:f.has('banner')}});applyPreferences();page('Conta');notice('Preferências salvas.')})};
   $('#reminderPrefs').onsubmit=e=>{e.preventDefault();run(async()=>{const days=new FormData(e.target).getAll('days').map(Number);await persist({...db,prefs:{...db.prefs,alertDays:days}});notice('Antecedência salva para novos registros.')})};
@@ -158,6 +158,7 @@ async function backPage(){
  if($('#basic').open){const d=$('#basic');d.oncancel?.();d.close();return}
 
  if(!db)return login();
+ if(!draft&&['ddsReader','ddsCustom'].includes(view))return ddsHub();
  if(draft){
   const choice=await glassDialog({title:'Sair do registro?',message:'Você pode salvar o que preencheu como rascunho e continuar depois.',image:'DOC',actions:[['cancel','Continuar editando'],['discard','Descartar alterações','danger-button'],['save','Salvar rascunho','primary']]});
   if(!choice)return;
@@ -209,7 +210,14 @@ async function act(a,v){
  case 'backup':return sendFile('SST-'+Date.now()+'.sst',enc.encode(JSON.stringify(await secureBackup())));
  case 'logo':case 'gallery':case 'camera':case 'attach':return pick(a);
  case 'resumeWorking':return resumeWorking();
- case 'new':if(!await allowNewForm())return;view='form';return startForm(v);
+ case 'ddsTopic':return ddsReader(v);
+ case 'ddsFav':return ddsToggle(v);
+ case 'ddsUse':return ddsUse(v);
+ case 'ddsCustom':return ddsCustomPage();
+ case 'ddsMore':ddsFilter.limit+=24;return ddsResults();
+ case 'ddsMonth':ddsFilter={q:'',group:'campaign',status:'',month:v,limit:24};return ddsHub();
+ case 'ddsBlank':if(!await allowNewForm())return;view='form';return startForm('DDS');
+ case 'new':if(v==='DDS')return ddsHub(true);if(!await allowNewForm())return;view='form';return startForm(v);
  case 'linked':{
   const id=current.id;if(!await allowNewForm())return;view='form';startForm(v);const el=$('#record').elements.person;el.value=id;el.dispatchEvent(new Event('change'));return
  }

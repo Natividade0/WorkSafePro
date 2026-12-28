@@ -82,7 +82,18 @@ async function report(records,action,context={}){
    }
   }
   next();band('01    /    IDENTIFICAÇÃO E REGISTRO');
-  entries(r).filter(([k])=>r.t!=='EPI'||!deliveryFields.map(x=>labels[x]).includes(k)).forEach(([k,v])=>field(k,v));y+=16;
+  entries(r).filter(([k])=>(r.t!=='EPI'||!deliveryFields.map(x=>labels[x]).includes(k))&&(r.t!=='DDS'||k!==labels.body)).forEach(([k,v])=>field(k,v));y+=16;
+  if(r.t==='DDS'&&r.f.body){
+   band('CONTEÚDO    /    DIÁLOGO DE SEGURANÇA');
+   for(const paragraph of r.f.body.split(/\r?\n/)){
+    if(!paragraph.trim()){y+=5;continue}
+    const heading=paragraph.length<90&&paragraph===paragraph.toUpperCase()&&/[A-ZÁ-Ú]/.test(paragraph);
+    const font=heading?bold:plain;
+    if(heading)space(44);
+    for(const text of wrap(paragraph,503,10,font)){space(18);line(text,45,y,10,font,heading?accent:ink);y+=15}
+   }
+   y+=8;
+  }
   if(r.t==='EPI'){
    band('ENTREGA    /    EQUIPAMENTOS DE PROTEÇÃO INDIVIDUAL');
    deliveryLines(r).forEach((l,i)=>field('EPI '+String(i+1).padStart(2,'0'),[l.item,'CA '+l.ca,'Quantidade: '+l.qty,(l.size?'Tamanho / modelo: '+l.size:'')].filter(Boolean).join('\n')))

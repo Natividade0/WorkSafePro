@@ -348,3 +348,15 @@ html[data-blur=off] .glass-dialog::backdrop{background:#203c6565}
 .team-select-list label{display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid #d6e3f4}
 .team-select-list input{flex:none}
 .delivery-line .bar{margin-top:0}
+
+/* DDS — biblioteca ilustrada, no mesmo vidro claro do SST Campo. */
+.dds-art{display:block;flex:none;width:72px;height:72px;border-radius:15px;background:#e9f5fd url(ddsart.webp) var(--x) var(--y)/400% 400% no-repeat;box-shadow:inset 0 0 0 1px #ffffffc0;overflow:hidden}
+.dds-hero{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:18px;border:1px solid #c9dff6;border-radius:24px;background:linear-gradient(145deg,#ffffffdc,#d8eeffb0);box-shadow:0 12px 32px #6fa3ce29,inset 0 1px 1px white;margin-bottom:13px}
+.dds-hero h2{margin:5px 0;font-size:1.45rem}.dds-hero p{margin:5px 0;color:#3c526c}.dds-hero .dds-art{width:100px;height:100px}
+.dds-card{text-align:left;min-height:95px;gap:10px}.dds-card span:not(.dds-art){min-width:0;overflow-wrap:anywhere}.dds-card b{display:block;font-size:1rem;margin:3px 0}.dds-card small{display:block;white-space:normal}
+#ddsResults>small{display:block;margin:12px 0}
+.dds-reader{border-radius:24px;background:linear-gradient(145deg,#fffE,#e9f4ffbd);padding:16px;border:1px solid #ceE1f1;box-shadow:0 12px 36px #7a9fc321;margin-bottom:16px;overflow-wrap:anywhere}
+.dds-cover{display:flex;gap:14px;align-items:center;margin-bottom:12px}.dds-cover .dds-art{width:116px;height:116px}.dds-cover h1{font-size:1.48rem;line-height:1.15;margin:6px 0}.dds-cover>div{min-width:0}.dds-reader>.flex{margin:18px 0}
+.dds-section{padding:16px 0;border-top:1px solid #cbd8e7}.dds-section h2{font-size:1.12rem;margin:0 0 8px;color:#124988}.dds-section p,.dds-section li{font-size:1rem;line-height:1.66;margin:0 0 8px;color:#233750}.dds-section p:last-child{margin-bottom:0}.dds-section ul{padding-left:20px;margin:0}.dds-section li::marker{color:#1676da}
+@media(max-width:370px){.dds-cover .dds-art{width:88px;height:88px}.dds-cover h1{font-size:1.25rem}.dds-card .dds-art{width:60px;height:60px}}
+.dds-card .dds-art{flex:none}.dds-edit{min-height:280px;line-height:1.55}.dds-card b{overflow-wrap:anywhere}.dds-cover h1{overflow-wrap:anywhere}

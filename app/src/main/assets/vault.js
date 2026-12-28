@@ -109,6 +109,8 @@ async function validateBackup(d){
  const image=v=>!v||/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v);
  if(!d.cfg||!image(d.cfg.logo)||typeof d.email!=='string'||!d.name||!Array.isArray(d.records)||!d.templates)throw Error('Dados de backup inválidos.');
  if(d.catalog){for(const kind of ['equipment','epi'])for(const [name,entry] of Object.entries(d.catalog[kind]||{})){if(!name||name.length>100||['__proto__','constructor','prototype'].includes(name)||!entry||!image(entry.photo))throw Error('Catálogo inválido no backup.')}}
+ if(d.ddsCustom&&(!Array.isArray(d.ddsCustom)||!d.ddsCustom.every(validDdsCustom)||new Set(d.ddsCustom.map(t=>t.id)).size!==d.ddsCustom.length))throw Error('Temas pessoais inválidos no backup.');
+ if(d.prefs?.ddsFav&&(!Array.isArray(d.prefs.ddsFav)||!d.prefs.ddsFav.every(x=>typeof x==='string'&&x.length<=80)))throw Error('Favoritos inválidos no backup.');
  if(d.working&&!validWork(d.working))throw Error('Rascunho de recuperação inválido.');
  for(const r of d.records){
   if(!Object.hasOwn(types,r.t)||!r.f||!r.cfg||!image(r.cfg.logo)||!image(r.signature)||!r.signers.every(s=>image(s.sig))||!r.photos.every(p=>p.pdf||image(p.data))||(r.delivery&&(!Array.isArray(r.delivery)||!r.delivery.every(isDeliveryLine)))||!await checkHash(r))throw Error('Registro inválido no backup.');

@@ -1,7 +1,7 @@
 const types={
  COL:'Colaborador',OBR:'Obra',AGE:'Treinamento e prazo',DDS:'Registro de DDS',INS:'Checklist',EPI:'Entrega de EPI',EST:'Movimentação de estoque',NC:'Não conformidade',APR:'Análise preliminar de risco',PT:'Permissão de trabalho',OCO:'Ocorrência',DIA:'Diário do TST',DOC:'Documento',REL:'Relatório mensal'
 };
-const hints={COL:'Ficha e histórico',OBR:'Frentes de serviço',AGE:'ASO, integração e NR',DDS:'Presença e fotos',INS:'Equipamentos e áreas',EPI:'Entrega e assinatura',EST:'Entradas e saídas',NC:'Correções e prazos',APR:'Etapas e riscos',PT:'Condições e autorizações',OCO:'Incidente ou acidente',DIA:'Atividades de campo',DOC:'Anexos e validade',REL:'Indicadores e resumo'};
+const hints={COL:'Ficha e histórico',OBR:'Frentes de serviço',AGE:'ASO, integração e NR',DDS:'Temas, presença e fotos',INS:'Equipamentos e áreas',EPI:'Entrega e assinatura',EST:'Entradas e saídas',NC:'Correções e prazos',APR:'Etapas e riscos',PT:'Condições e autorizações',OCO:'Incidente ou acidente',DIA:'Atividades de campo',DOC:'Anexos e validade',REL:'Indicadores e resumo'};
 const epi='Capacete de segurança|Óculos incolor|Óculos escuro|Protetor facial|Máscara de solda|Protetor auricular de inserção|Protetor auricular tipo concha|Respirador PFF2|Respirador semifacial|Luva de raspa|Luva de vaqueta|Luva anticorte|Luva de soldador|Luva química|Avental de raspa|Mangote de raspa|Perneira|Botina de segurança|Bota impermeável|Vestimenta de proteção térmica|Capuz de proteção|Cinturão paraquedista|Talabarte|Trava-quedas'.split('|');
 const exams='ASO|Integração da empresa|Integração da usina|NR-06|NR-10|NR-11|NR-12|NR-18|NR-20|NR-33|NR-35 • Trabalho em altura|Outro lembrete'.split('|');
 const checks={
@@ -53,7 +53,7 @@ function fields(schema,values){
  return schema.split(' ').filter(Boolean).map(spec=>{
   let req=spec.endsWith('!'),[k,kind='text']=spec.replace('!','').split(':'),v=values[k]??'',attrs='name="'+k+'" '+(req?'required':'');
   if(kind==='people'&&v&&!sets.people.some(a=>a[0]===v))sets.people.push([v,personName(v)]);
-  let input=kind==='area'?'<textarea '+attrs+'>'+html(v)+'</textarea>':
+  let input=kind==='area'?'<textarea '+attrs+(k==='body'&&draft?.t==='DDS'?' class="dds-edit"':'')+'>'+html(v)+'</textarea>':
    ['people','states','moves','events','equipment'].includes(kind)?'<select '+attrs+'><option value="">Selecionar</option>'+options(sets[kind],v)+'</select>':
    '<input '+attrs+' type="'+(sets[kind]?'text':kind)+'" '+(kind==='number'?'min="'+(k==='min'?0:1)+'" step="1"':'')+' value="'+html(v)+'" '+(sets[kind]?'list="list'+k+'"':'')+'>'+(sets[kind]?'<datalist id="list'+k+'">'+options(sets[kind])+'</datalist>':'');
   return '<label>'+(k==='title'&&draft?.t==='DDS'?'Tema do DDS':labels[k])+(req?' *':'')+input+'</label>'

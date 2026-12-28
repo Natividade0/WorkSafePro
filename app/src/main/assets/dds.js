@@ -1,0 +1,95 @@
+'use strict';
+const ddsNR='https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/';
+const ddsHealth='https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z';
+const ddsContext={
+ cal:['NR-01, NR-12 e normas aplicáveis à tarefa','Na caldeiraria, a peça, a ferramenta e o ambiente precisam ser avaliados em conjunto. As providências devem ser definidas antes de iniciar o serviço e revistas quando houver alteração. A proteção coletiva e a organização do posto têm prioridade sobre depender apenas da atenção individual.'],
+ hot:['NR-01, NR-06 e normas aplicáveis ao trabalho a quente','Calor, radiação, fumos, projeções e fontes de ignição podem afetar também quem está próximo. O planejamento deve considerar combustíveis no entorno, ventilação, barreiras e a resposta a emergências. A liberação deve seguir os procedimentos locais.'],
+ height:['NR-35 e anexos aplicáveis; NR-01 e NR-06','Antes de qualquer exposição, confira com os responsáveis se a análise de risco, a supervisão, a autorização, os sistemas de proteção e o plano de emergência contemplam a tarefa real. Priorize eliminar a exposição e a proteção coletiva. A escolha de ancoragem, componentes, distância livre e método de resgate depende de avaliação técnica e das instruções dos fabricantes.'],
+ tools:['NR-01, NR-06, NR-12 e manual do fabricante','A inspeção pré-uso deve considerar tanto o estado da ferramenta quanto a compatibilidade com o material e a tarefa. Não improvise reparos, proteções ou acessórios. Se houver defeito ou dúvida sobre a condição, retire de uso por meio do procedimento da empresa.'],
+ lift:['NR-01, NR-11 e normas aplicáveis','A movimentação começa no planejamento: capacidade, estabilidade, percurso, interferências e pessoas expostas precisam ser avaliados por responsáveis competentes. Ninguém deve permanecer sob carga suspensa. A comunicação entre os envolvidos deve ser clara e interrompida quando houver dúvida.'],
+ ppe:['NR-06 e NR-01','A seleção de EPI deve partir da avaliação dos riscos e considerar compatibilidade, certificação aplicável, orientação de uso e conservação. EPI não substitui proteção coletiva. Defeitos, incompatibilidades e dúvidas precisam ser comunicados antes da exposição.'],
+ usina:['NR-01 e normas aplicáveis à atividade','Em unidade industrial, nossa frente pode interferir na operação e em outras contratadas. Combine responsabilidades e condições de liberação. Não execute serviços fora do combinado nem altere isolamentos por conta própria.'],
+ behavior:['NR-01 e procedimentos da organização','Prevenção não se limita a comportamento individual: a organização precisa disponibilizar os meios, as proteções e a orientação necessários. O relato de riscos e quase acidentes deve servir à melhoria dos controles, com respeito aos trabalhadores.'],
+ confined:['NR-33 e NR-01','O DDS não autoriza entrada. A organização deve garantir identificação, gestão de riscos, equipe autorizada, permissão, controles atmosféricos e resposta a emergências conforme a NR-33 e o plano do local. Nunca entre para socorrer por iniciativa própria.'],
+ electric:['NR-10, NR-12 e NR-01, conforme a atividade','Uma condição segura não pode ser presumida pelo silêncio da máquina ou pela posição de um comando. Intervenções e verificações de energia devem seguir procedimentos e ser realizadas por profissionais autorizados. Trabalhadores não autorizados devem manter distância e comunicar.'],
+ emergency:['NR-01 e plano de emergência da unidade','A primeira prioridade é proteger as pessoas sem criar novas vítimas. Saiba identificar o local, acionar ajuda e respeitar os limites da sua preparação. Procedimentos específicos, resgate e atendimento devem ser conduzidos conforme o plano e por pessoas preparadas.'],
+ health:['Ministério da Saúde; NR-07 quando aplicável','O objetivo é prevenir exposições e facilitar cuidado, não diagnosticar ou expor colegas. A avaliação de saúde é individual e informações clínicas são confidenciais. As medidas de organização e controle do ambiente devem acompanhar as ações de orientação.'],
+ campaign:['Ministério da Saúde e calendário local de campanhas','A campanha é uma oportunidade para conversar sobre prevenção e acesso aos serviços, não uma obrigação de revelar informações pessoais. Recomendações de exames, tratamentos e vacinas dependem de orientação profissional e das diretrizes vigentes.']
+};
+const ddsHeightExtra={
+ 4:'Observe também o caminho de chegada e saída, as bordas e aberturas. O sistema coletivo precisa permanecer íntegro durante a movimentação de materiais. Se for necessário modificá-lo, aguarde a solução planejada e a liberação.',
+ 5:'O cinturão faz parte de um sistema, não funciona como garantia isolada. Confira identificação, inspeção, ajuste conforme fabricante e compatibilidade dos componentes. Não utilize material com sinais de queda, dano ou histórico desconhecido sem avaliação competente.',
+ 6:'A escolha do sistema deve considerar a possibilidade de queda livre, impacto contra estruturas, distância livre e deslocamento lateral. Não use elementos estruturais como ancoragem apenas por parecerem resistentes. A validação cabe a responsáveis competentes.',
+ 7:'O acesso é parte da atividade. Analise base, entorno, fixação, estabilidade e tipo de acesso conforme projeto, procedimento e fabricante. Mantenha mãos e percurso livres conforme o método previsto; não transforme um meio de acesso em posto de trabalho improvisado.',
+ 8:'Considere as pessoas em níveis diferentes. Sinalização sozinha não torna seguro permanecer na trajetória de um objeto em queda. Planeje contenção de ferramentas e segregação efetiva da área inferior.',
+ 9:'A condição segura pode mudar durante o turno. Chuva, vento, descargas atmosféricas, baixa visibilidade ou superfície escorregadia exigem avaliação conforme limites definidos. A retomada depende da confirmação de condições seguras.',
+ 10:'A resposta a uma emergência deve estar planejada antes da exposição, incluindo comunicação, equipe preparada, recursos e acesso à vítima. Não adote uma manobra de resgate improvisada; proteja também quem vai prestar ajuda.',
+ 11:'Uma plataforma elevatória depende de operador autorizado, avaliação do terreno, obstáculos, condições de operação e instruções do fabricante. Não altere proteções, não use recursos improvisados e não ultrapasse os limites previstos.'
+};
+const ddsMonths=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const ddsAll=()=>[...ddsTopics,...(db?.ddsCustom||[])];
+const ddsFind=id=>ddsAll().find(t=>t.id===id);
+const ddsGroup=t=>ddsGroups[t.group]?.label||'Meus temas';
+const ddsUsed=t=>active('DDS').filter(r=>r.ddsTopic?r.ddsTopic===t.id:normalized(r.f.title||'')===normalized(t.title));
+const ddsFavorite=t=>!!db.prefs?.ddsFav?.includes(t.id);
+const ddsMin=t=>t.group==='height'?10:7;
+function ddsParts(t){
+ const c=ddsContext[t.group],extra=t.group==='height'?ddsHeightExtra[t.art]:'';
+ return [
+ ['Entenda o risco',t.explanation],
+ ['Situação para discutir',t.scenario+' O grupo deve identificar quem pode ser exposto, qual barreira falta e como comunicar a condição antes de prosseguir.'],
+ ...(c?[['Na prática',c[1]+(extra?'\n\n'+extra:'')]]:[]),
+ ['Medidas de prevenção',t.actions],
+ ['Converse com a equipe',[t.question,'Quais controles precisam estar disponíveis na nossa frente e a quem devemos comunicar se algo não estiver correto?']],
+ ['Encerramento','Confirme com a equipe os controles aplicáveis à tarefa. Registre dúvidas, encaminhe correções ao responsável e reavalie as condições quando houver mudanças. Este DDS é material de apoio; não substitui treinamento obrigatório, avaliação de riscos, autorização, procedimentos ou orientação de saúde.'],
+ ['Referências para consulta',c?c[0]+'\n'+(['health','campaign'].includes(t.group)?ddsHealth:ddsNR):'Tema pessoal: valide as informações com as fontes e procedimentos aplicáveis.']
+ ];
+}
+function ddsBody(t){return ddsParts(t).map(([h,b])=>h.toUpperCase()+'\n'+(Array.isArray(b)?b.map(v=>'• '+v).join('\n'):b)).join('\n\n')}
+function ddsArt(t){return '<span role="img" aria-label="Ilustração educativa conceitual" class="dds-art" style="--x:'+(t.art%4*100/3)+'%;--y:'+(Math.floor(t.art/4)*100/3)+'%"></span>'}
+let ddsFilter={q:'',group:'',status:'',month:'',limit:24};
+function ddsHub(reset=false){
+ if(reset)ddsFilter={q:'',group:'',status:'',month:'',limit:24};
+ view='dds';draft=null;current=null;
+ render(brandHeader()+pageTitle('DDS','Diálogo diário de segurança')+
+ '<section class="dds-hero"><div><em>Biblioteca offline</em><h2>'+ddsTopics.length+' temas de campo</h2><p>Escolha, estude e registre o diálogo com a equipe.</p></div>'+ddsArt({art:15})+'</section>'+
+ '<div class="flex">'+button('Registro livre','ddsBlank','','primary')+button('Histórico de DDS','history','DDS')+button('+ Meu tema','ddsCustom')+'</div>'+
+ '<h2>Biblioteca de temas</h2><input type="search" id="ddsSearch" aria-label="Buscar tema" placeholder="Buscar altura, solda, saúde…" value="'+html(ddsFilter.q)+'">'+
+ '<div class="fields"><select id="ddsGroup" aria-label="Categoria"><option value="">Todas as categorias</option>'+options([...Object.entries(ddsGroups).map(([k,v])=>[k,v.label]),['custom','Meus temas']],ddsFilter.group)+'</select><select id="ddsStatus" aria-label="Uso do tema"><option value="">Todos os temas</option>'+options([['fav','Favoritos'],['unused','Ainda não utilizados'],['used','Já utilizados']],ddsFilter.status)+'</select></div>'+
+ '<div class="fields"><select id="ddsMonth" aria-label="Mês da campanha"><option value="">Todos os meses</option>'+options(ddsMonths.map((m,i)=>[String(i+1),m]),ddsFilter.month)+'</select>'+button('Campanha deste mês','ddsMonth',String(Number(today().slice(5,7))))+'</div><div id="ddsResults"></div>');
+ const change=()=>{ddsFilter={q:$('#ddsSearch').value,group:$('#ddsGroup').value,status:$('#ddsStatus').value,month:$('#ddsMonth').value,limit:24};ddsResults()};
+ $('main').oninput=change;$('#ddsGroup').onchange=change;$('#ddsStatus').onchange=change;$('#ddsMonth').onchange=change;ddsResults();
+}
+function ddsMatches(f=ddsFilter){
+ const q=normalized(f.q);
+ return ddsAll().filter(t=>(!f.group||t.group===f.group)&&(!f.month||t.month===Number(f.month))&&(!q||normalized([t.title,ddsGroup(t),t.explanation,t.scenario,...t.actions].join(' ')).includes(q))&&(!f.status||(f.status==='fav'?ddsFavorite(t):f.status==='used'?ddsUsed(t).length:!ddsUsed(t).length)));
+}
+function ddsResults(){
+ const a=ddsMatches(),el=$('#ddsResults');
+ el.innerHTML='<small>'+a.length+' tema(s) encontrados</small>'+a.slice(0,ddsFilter.limit).map(t=>{
+  const used=ddsUsed(t);return button(ddsArt(t)+'<span><small>'+html(ddsGroup(t))+'</small><b>'+html(t.title)+'</b><small>'+ddsMin(t)+' min sugeridos · '+(used.length?'Utilizado '+used.length+' vez(es)':'Ainda não utilizado')+(ddsFavorite(t)?' · ★':'')+'</small></span>'+icon('arrow'),'ddsTopic',t.id,'row dds-card')
+ }).join('')+(a.length?'' : empty('Nenhum tema corresponde aos filtros.'))+(a.length>ddsFilter.limit?button('Ver mais temas','ddsMore','','wide'):'');
+}
+function ddsReader(id){
+ const t=ddsFind(id);if(!t)return ddsHub();view='ddsReader';
+ const used=ddsUsed(t);
+ render(pageTitle('Tema de DDS',ddsGroup(t))+'<section class="dds-reader"><div class="dds-cover">'+ddsArt(t)+'<div><em>'+ddsMin(t)+' min sugeridos</em><h1>'+html(t.title)+'</h1><small>'+(used.length?'Último registro: '+html(fmt(used[0].f.date)):'Ainda não utilizado')+'</small></div></div><small>Ilustração conceitual, não representa instrução de montagem ou uso de EPI.</small><div class="flex">'+button(ddsFavorite(t)?'★ Favorito':'☆ Favoritar','ddsFav',t.id)+button('Usar no registro','ddsUse',t.id,'primary')+'</div>'+
+ ddsParts(t).map(([h,b])=>'<section class="dds-section"><h2>'+html(h)+'</h2>'+(Array.isArray(b)?'<ul>'+b.map(v=>'<li>'+html(v)+'</li>').join('')+'</ul>':b.split('\n\n').map(v=>'<p>'+html(v)+'</p>').join(''))+'</section>').join('')+'</section>'+button('Registrar este DDS '+icon('forward'),'ddsUse',t.id,'primary wide'));
+}
+async function ddsUse(id){
+ const t=ddsFind(id);if(!t||!await allowNewForm())return;
+ startForm('DDS');view='form';draft.ddsTopic=t.id;
+ const f=$('#record');f.elements.title.value=t.title;f.elements.duration.value=String(ddsMin(t));f.elements.body.value=ddsBody(t);queueCheckpoint();
+}
+async function ddsToggle(id){
+ if(!ddsFind(id))return;
+ const fav=new Set(db.prefs?.ddsFav||[]);fav.has(id)?fav.delete(id):fav.add(id);
+ await persist({...db,prefs:{...db.prefs,ddsFav:[...fav]}});ddsReader(id)
+}
+function validDdsCustom(t){
+ return t&&typeof t.id==='string'&&/^custom-[\da-f-]{36}$/.test(t.id)&&t.group==='custom'&&t.art===15&&t.month===0&&['title','explanation','scenario','question'].every(k=>typeof t[k]==='string'&&t[k].trim()&&t[k].length<=10000)&&Array.isArray(t.actions)&&t.actions.length>0&&t.actions.length<=12&&t.actions.every(x=>typeof x==='string'&&x.trim()&&x.length<=1000)
+}
+function ddsCustomPage(){
+ view='ddsCustom';render(pageTitle('Novo tema pessoal','Biblioteca de DDS')+'<form id="ddsCustomForm" class="box"><label>Tema<input name="title" required maxlength="180"></label><label>Explicação<textarea name="explanation" required maxlength="10000"></textarea></label><label>Situação para discutir<textarea name="scenario" required maxlength="10000"></textarea></label><label>Medidas de prevenção (uma por linha)<textarea name="actions" required maxlength="10000"></textarea></label><label>Pergunta à equipe<input name="question" required maxlength="1000"></label><button class="primary wide">Salvar tema</button></form>');
+ $('#ddsCustomForm').onsubmit=e=>{e.preventDefault();run(async()=>{const f=Object.fromEntries(new FormData(e.target)),t={id:'custom-'+crypto.randomUUID(),group:'custom',art:15,month:0,title:f.title.trim(),explanation:f.explanation.trim(),scenario:f.scenario.trim(),question:f.question.trim(),actions:f.actions.split('\n').map(x=>x.trim()).filter(Boolean)};if(!validDdsCustom(t))throw Error('Preencha todos os campos e informe até 12 medidas.');await persist({...db,ddsCustom:[...(db.ddsCustom||[]),t]});ddsReader(t.id)})}
+}

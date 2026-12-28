@@ -4,7 +4,7 @@ Versão piloto da branch `sst-pessoal`. Projeto novo para Android 9 ou superior 
 
 ## Compilar
 
-Use a raiz do projeto no Code on the Go, ou JDK 17, SDK 35 e Gradle 8.9 com `gradle :app:assembleDebug :app:lintDebug`. A automação da branch gera o artefato SST-Pessoal-debug. A primeira compilação requer internet. O aplicativo não solicita acesso à internet.
+Use a raiz do projeto no Code on the Go, ou JDK 17, SDK 36 e Gradle 8.9 com `gradle :app:assembleDebug :app:lintDebug`. A automação da branch gera o artefato SST-Pessoal-debug. A primeira compilação requer internet. O aplicativo não solicita acesso à internet.
 
 ## Primeiro uso
 
@@ -52,3 +52,9 @@ O arquivo de prévia do GitHub Actions mostra dados de teste e quatro telas rend
 - Inspeções com desvios geram uma pendência vinculada em rascunho, sem inventar prazo ou ação corretiva; a central mostra o que ainda precisa ser definido.
 - Índice para PDFs em lote e relatório diário dos registros finalizados, preservando a identidade documental e a integridade do arquivo.
 - SDK 36 de compilação (mantido o target 34 e o AGP existente, conforme teste no Code On The Go). O LogSender injetado pelo IDE não é necessário no app: manifest debug e recurso desativam a inicialização e o serviço, e a configuração pede desligamento quando suportado. A interface Android recupera falhas do renderizador, e os lembretes são tratados defensivamente. O erro específico do aparelho requer confirmação em uso real.
+
+## Versão 1.5 • Biblioteca de DDS
+- 300 temas offline em 13 categorias, incluindo 40 de trabalho em altura e 15 campanhas nos 12 meses do ano. Cada tema tem situação de campo, medidas, perguntas de discussão, contexto, encerramento e referências gerais para consulta.
+- 16 desenhos conceituais reutilizados por assunto; não são esquemas técnicos, especificações nem instruções de montagem. Valide materiais e procedimentos com os responsáveis da empresa. O DDS não substitui capacitação obrigatória ou autorização de trabalho.
+- Busca sem acentos, filtros de categoria, mês e utilização, favoritos, temas pessoais e histórico por registros finalizados. Escolher um tema preenche uma ficha editável, com as assinaturas e evidências reais coletadas separadamente. A duração sugerida é apenas uma estimativa e deve ser ajustada ao diálogo efetivo.
+- Favoritos, temas pessoais e vínculo do registro com o tema integram o backup local já existente. O PDF de DDS apresenta o conteúdo em seção própria, com assinaturas e evidências separadas. Não foram alterados registros anteriores.

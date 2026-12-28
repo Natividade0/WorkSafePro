@@ -89,10 +89,26 @@ async function report(records,action,context={}){
     if(!paragraph.trim()){y+=5;continue}
     const heading=paragraph.length<90&&paragraph===paragraph.toUpperCase()&&/[A-ZÁ-Ú]/.test(paragraph);
     const font=heading?bold:plain;
-    if(heading)space(44);
-    for(const text of wrap(paragraph,503,10,font)){space(18);line(text,45,y,10,font,heading?accent:ink);y+=15}
+    if(heading){space(53);y+=4}
+    const size=heading?12:11.5;
+    for(const text of wrap(paragraph,503,size,font)){space(20);line(text,45,y,size,font,heading?accent:ink);y+=17}
    }
    y+=8;
+   // Illustration is included only for an unchanged library theme selected
+   // in edition 2. Older/edited records keep exactly their stored contents.
+   const topic=r.ddsEdition===2&&ddsTopics.find(t=>t.id===r.ddsTopic);
+   if(topic&&r.f.title===topic.title&&r.f.body===ddsBody(topic)&&typeof Image!=='undefined'&&typeof document.createElement==='function'){
+    const refs=ddsFigures(topic);
+    try{
+     const images=await Promise.all(refs.map(async code=>({code,image:await pdf.embedJpg(await ddsImageJpeg(code))})));
+     space(220);band('ILUSTRAÇÕES EDUCATIVAS    /    REFERÊNCIA DO TEMA');
+     images.forEach(({code,image},i)=>{
+      const x=36+i*265;box(x,y,258,147,pale);place(image,x+4,y+4,250,139);
+      fit(ddsRef(code).name,x+5,y+151,249,10,bold,muted)
+     });
+     y+=172;line('Ilustrações conceituais do tema. Não constituem evidência da realização do DDS.',40,y,9,plain,muted);y+=20
+    }catch(e){space(22);line('Ilustrações locais indisponíveis na exportação. Conteúdo e evidências mantidos.',40,y,9,plain,muted);y+=20}
+   }
   }
   if(r.t==='EPI'){
    band('ENTREGA    /    EQUIPAMENTOS DE PROTEÇÃO INDIVIDUAL');

@@ -8,7 +8,7 @@ const nodes={}
 global.localStorage={getItem:()=>'',setItem(){},removeItem(){}}
 global.require=require
 vm.runInThisContext(z.gunzipSync(fs.readFileSync(root+'vendor.js.gz')).toString())
-for (const file of ['vault','forms','reports','interface','inspection','catalog','dialogs','agenda','flow','work','ddsdata','dds','app'])vm.runInThisContext(fs.readFileSync(root+file+'.js','utf8'),{filename:file})
+for (const file of ['vault','forms','reports','interface','inspection','catalog','dialogs','agenda','flow','work','ddsdata','ddsdetail','ddsread','ddsvisual','dds','app'])vm.runInThisContext(fs.readFileSync(root+file+'.js','utf8'),{filename:file})
 async function test(){
  const testSalt=b64(random(16)),k=await derive('teste-local-123',testSalt)
  const pack=await seal({nome:'Ensaio'},k,testSalt)
@@ -21,8 +21,15 @@ async function test(){
  assert.equal(new Set(ddsTopics.map(t=>normalized(t.title))).size,300);
  assert.equal(ddsTopics.filter(t=>t.group==='height').length,40);
  assert.equal(new Set(ddsTopics.filter(t=>t.month).map(t=>t.month)).size,12);
- assert(ddsTopics.every(t=>t.actions.length===3&&ddsBody(t).split(/\s+/).length>=150));
- assert(ddsTopics.filter(t=>t.group==='height').every(t=>ddsBody(t).split(/\s+/).length>=260));
+ assert.equal(Object.keys(ddsDetail).length,300);
+ for(const [g,map] of Object.entries(ddsVisualMap))assert.equal(map.split(' ').length,ddsTopics.filter(t=>t.group===g).length,g);
+ const counts=ddsTopics.map(t=>ddsWordCount(t));
+ assert(counts.every(n=>n>=500&&n<=1000));
+ assert(ddsTopics.filter(t=>t.group==='height').every(t=>ddsWordCount(t)>=700));
+ assert(ddsTopics.every(t=>ddsParts(t).length>=11&&ddsFigures(t).every(c=>{const r=ddsRef(c);return r&&fs.existsSync(root+r.file)})));
+ assert(ddsBody(ddsTopics.find(t=>t.id==='height-01')).includes('EFEITO PÊNDULO'));
+ console.log('DDS: '+counts.length+' artigos, '+Math.min(...counts)+'–'+Math.max(...counts)+' palavras, '+counts.reduce((a,b)=>a+b,0)+' palavras totais.');
+
  assert.equal(ddsMatches({q:'',group:'height',month:'',status:'unused'}).length,40);
  const chosen=ddsTopics.find(t=>t.group==='height');
  db.records=[{t:'DDS',id:'d',ddsTopic:chosen.id,f:{title:chosen.title},final:false}];
@@ -43,7 +50,12 @@ async function test(){
   let data;sendFile=(name,v)=>{data=v}
   await report([r]);assert((await PDFLib.PDFDocument.load(data)).getPageCount()>=3)
   notice=()=>{};await verify(new Blob([data]));fs.writeFileSync('/tmp/demo.pdf',data)
-  data[25]^=1;await assert.rejects(()=>verify(new Blob([data])))
+  data[25]^=1;await assert.rejects(()=>verify(new Blob([data])));
+  const topic=ddsTopics.find(x=>x.id==='height-01'),long={...r,ddsTopic:topic.id,ddsEdition:2,f:{...r.f,title:topic.title,body:ddsBody(topic)}};
+  delete long.hash;long.hash=await digest(JSON.stringify(long));
+  await report([long]);assert((await PDFLib.PDFDocument.load(data)).getPageCount()>=4);
+  await verify(new Blob([data]));fs.writeFileSync('/tmp/dds-long.pdf',data);
+
  }
  console.log('OK')
  const captured=[]

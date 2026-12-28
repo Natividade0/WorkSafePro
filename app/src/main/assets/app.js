@@ -75,7 +75,7 @@ function page(name,kind=''){
   '<details><summary>'+art('DOC')+' Backup e transferência</summary><p>Última cópia neste aparelho • '+fmt(lastBackup())+'</p><p>Use a senha vigente na data da cópia para restaurar pelo login. Guarde o arquivo em local autorizado e protegido.</p><div class="flex">'+button('Exportar backup','backup','','primary')+button(auto?'Desativar cópia diária':'Escolher pasta automática',auto?'stopAuto':'folder')+'</div><small>A cópia diária é feita no primeiro acesso ou salvamento do dia, com a conta desbloqueada.</small></details>'+
   '<h2>Documentos e catálogos</h2><details><summary>'+art('DOC')+' Identidade dos PDFs</summary><form id="identity"><img id="brandImg" class="brand" src="'+(db.cfg.logo||'jmv.webp')+'">'+button('Trocar logo','logo','','light')+fields('brand! company! cnpj! address registry color:color prefix!',db.cfg)+'<button class="primary wide">Salvar identidade</button></form></details>'+
   button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Gerenciar equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')+
-  '<div class="settings-footer"><small>SST Campo • 1.5.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
+  '<div class="settings-footer"><small>SST Campo • 1.6.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
   render(s);
   $('#preferences').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target),name=f.get('name').trim();if(!name)throw Error('Informe seu nome.');await persist({...db,name,cfg:{...db.cfg,site:f.get('site').trim()},prefs:{...prefs,motion:f.has('motion'),blur:f.has('blur'),banner:f.has('banner')}});applyPreferences();page('Conta');notice('Preferências salvas.')})};
   $('#reminderPrefs').onsubmit=e=>{e.preventDefault();run(async()=>{const days=new FormData(e.target).getAll('days').map(Number);await persist({...db,prefs:{...db.prefs,alertDays:days}});notice('Antecedência salva para novos registros.')})};
@@ -142,7 +142,7 @@ function detail(id){
   const linked=latest().filter(x=>get(x.f.person)?.code===r.code||x.signers.some(a=>get(a.id)?.code===r.code));
   s+='<div class="flex">'+button('+ Prazo','linked','AGE')+button('+ Entrega','linked','EPI')+'</div><h2>Prazos do colaborador</h2>'+rows(linked.filter(x=>x.f.due&&!doneState(x)).sort((a,b)=>a.f.due.localeCompare(b.f.due)),'Nenhum prazo pendente.')+'<details><summary>Treinamentos, ASOs e integrações</summary>'+rows(linked.filter(x=>x.t==='AGE'||x.t==='DOC'))+'</details><details><summary>Entregas de EPIs</summary>'+rows(linked.filter(x=>x.t==='EPI'))+'</details><details><summary>Todos os registros relacionados</summary>'+rows(linked)+'</details>'
  }
- s+='<section class="box">'+entries(r).map(([k,v])=>'<small>'+html(k)+'</small><div class="copy">'+html(v)+'</div>').join('')+'</section>';
+ s+='<section class="box">'+entries(r).map(([k,v])=>'<small>'+html(k)+'</small><div class="copy'+(r.t==='DDS'&&k===labels.body?' dds-saved-body':'')+'">'+html(v)+'</div>').join('')+'</section>';
  if(r.t==='EPI'&&r.delivery?.length)s+='<h2>EPIs adicionais</h2>'+r.delivery.map(l=>'<div class="box"><b>'+html(l.item)+'</b><p>CA '+html(l.ca)+' · '+html(l.qty)+' unidade(s) '+html(l.size)+'</p></div>').join('');
  if(r.t==='INS'){const issues=latest().filter(x=>x.t==='NC'&&x.f.sourceCode===r.code);if(issues.length)s+='<h2>Pendências vinculadas</h2>'+rows(issues)}
  s+=r.items.map(a=>'<div class="box">'+html(a.text)+'<p>'+html(a.status)+' • '+html(a.note)+'</p></div>').join('');
@@ -211,6 +211,8 @@ async function act(a,v){
  case 'logo':case 'gallery':case 'camera':case 'attach':return pick(a);
  case 'resumeWorking':return resumeWorking();
  case 'ddsTopic':return ddsReader(v);
+ case 'ddsFont':return ddsFontSize(v);
+ case 'ddsJump':{const section=$('#ddsSection'+Number(v));section?.scrollIntoView({block:'start',behavior:reduced()?'auto':'smooth'});return}
  case 'ddsFav':return ddsToggle(v);
  case 'ddsUse':return ddsUse(v);
  case 'ddsCustom':return ddsCustomPage();

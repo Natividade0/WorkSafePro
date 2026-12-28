@@ -85,8 +85,14 @@
   await act('new','DDS');fits('biblioteca DDS');expect($('#ddsResults').textContent.includes('300 tema(s)'),'300 temas');
  $('#ddsGroup').value='height';$('#ddsGroup').dispatchEvent(new Event('change'));expect($('#ddsResults').textContent.includes('40 tema(s)'),'altura');
  $('#ddsSearch').value='ancoragem';$('#ddsSearch').dispatchEvent(new Event('input'));expect(document.querySelectorAll('.dds-card').length>0,'busca DDS');
- await click('.dds-card');fits('leitura DDS');expect($('.dds-reader').textContent.includes('Medidas de prevenção'),'texto completo');
- await click('[data-act=ddsUse]');expect(draft.ddsTopic&&$('#record').elements.body.value.includes('ENTENDA O RISCO'),'tema transferido');fits('registro DDS');
+ await click('.dds-card');fits('leitura DDS');expect(document.querySelectorAll('#ddsReader .dds-section').length>=11,'seções extensas');
+  expect(document.querySelectorAll('#ddsReader .dds-figure').length>=2,'ilustrações ao longo da leitura');
+  expect(parseFloat(getComputedStyle($('#ddsReader .dds-section p')).fontSize)>=19,'fonte legível');
+  expect($('.dds-reader').textContent.includes('Exemplo prático'),'texto completo');
+  const jpegArt=await ddsImageJpeg('g12');expect(jpegArt.startsWith('data:image/jpeg'),'ilustração offline decodificada');
+  const realPersist=persist;persist=async next=>{db=next};
+  await click('[data-act=ddsFont][data-v="23"]');expect(parseFloat(getComputedStyle($('#ddsReader .dds-section p')).fontSize)===23,'ajuste da fonte');fits('DDS fonte grande');persist=realPersist;
+ await click('[data-act=ddsUse]');expect(draft.ddsTopic&&$('#record').elements.body.value.includes('INTRODUÇÃO')&&$('#record').elements.body.value.split(/\s+/).length>=500,'tema transferido');fits('registro DDS');
  expect($('#teamPick'),'seleção múltipla DDS');$('#teamPick').closest('details').open=true;
   document.querySelectorAll('#teamPick input').forEach(x=>x.checked=true);
   await click('[data-act=addTeam]');expect(draft.signers.length===2,'dois participantes adicionados');fits('DDS');

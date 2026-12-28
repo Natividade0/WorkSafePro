@@ -1,5 +1,5 @@
 'use strict';
-const ddsNR='https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/';
+const ddsNR='https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/seguranca-e-saude-no-trabalho/ctpp-nrs/normas-regulamentadoras-nrs';
 const ddsHealth='https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z';
 const ddsContext={
  cal:['NR-01, NR-12 e normas aplicáveis à tarefa','Na caldeiraria, a peça, a ferramenta e o ambiente precisam ser avaliados em conjunto. As providências devem ser definidas antes de iniciar o serviço e revistas quando houver alteração. A proteção coletiva e a organização do posto têm prioridade sobre depender apenas da atenção individual.'],
@@ -30,10 +30,11 @@ const ddsMonths=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','
 const ddsAll=()=>[...ddsTopics,...(db?.ddsCustom||[])];
 const ddsFind=id=>ddsAll().find(t=>t.id===id);
 const ddsGroup=t=>ddsGroups[t.group]?.label||'Meus temas';
-const ddsUsed=t=>active('DDS').filter(r=>r.ddsTopic?r.ddsTopic===t.id:normalized(r.f.title||'')===normalized(t.title));
+const ddsUsed=t=>active('DDS').filter(r=>r.ddsTopic?r.ddsTopic===t.id:(normalized(r.f.title||'')===normalized(t.title)||(t.id==='height-01'&&normalized(r.f.title||'')==='quando existe trabalho em altura')));
 const ddsFavorite=t=>!!db.prefs?.ddsFav?.includes(t.id);
-const ddsMin=t=>t.group==='height'?10:7;
+const ddsMin=t=>t.group==='height'?12:t.group==='custom'?7:10;
 function ddsParts(t){
+ const full=ddsFullParts(t);if(full)return full;
  const c=ddsContext[t.group],extra=t.group==='height'?ddsHeightExtra[t.art]:'';
  return [
  ['Entenda o risco',t.explanation],
@@ -62,23 +63,41 @@ function ddsHub(reset=false){
 }
 function ddsMatches(f=ddsFilter){
  const q=normalized(f.q);
- return ddsAll().filter(t=>(!f.group||t.group===f.group)&&(!f.month||t.month===Number(f.month))&&(!q||normalized([t.title,ddsGroup(t),t.explanation,t.scenario,...t.actions].join(' ')).includes(q))&&(!f.status||(f.status==='fav'?ddsFavorite(t):f.status==='used'?ddsUsed(t).length:!ddsUsed(t).length)));
+ return ddsAll().filter(t=>(!f.group||t.group===f.group)&&(!f.month||t.month===Number(f.month))&&(!q||normalized([t.title,ddsGroup(t),t.explanation,t.scenario,...t.actions,ddsDetail[t.id]?.why,ddsDetail[t.id]?.signals?.join(' ')].join(' ')).includes(q))&&(!f.status||(f.status==='fav'?ddsFavorite(t):f.status==='used'?ddsUsed(t).length:!ddsUsed(t).length)));
 }
 function ddsResults(){
  const a=ddsMatches(),el=$('#ddsResults');
  el.innerHTML='<small>'+a.length+' tema(s) encontrados</small>'+a.slice(0,ddsFilter.limit).map(t=>{
-  const used=ddsUsed(t);return button(ddsArt(t)+'<span><small>'+html(ddsGroup(t))+'</small><b>'+html(t.title)+'</b><small>'+ddsMin(t)+' min sugeridos · '+(used.length?'Utilizado '+used.length+' vez(es)':'Ainda não utilizado')+(ddsFavorite(t)?' · ★':'')+'</small></span>'+icon('arrow'),'ddsTopic',t.id,'row dds-card')
+  const used=ddsUsed(t);return button(ddsPicture(ddsFigures(t)[0],'dds-card-image')+'<span><small>'+html(ddsGroup(t))+'</small><b>'+html(t.title)+'</b><small>'+ddsMin(t)+' min sugeridos · '+(used.length?'Utilizado '+used.length+' vez(es)':'Ainda não utilizado')+(ddsFavorite(t)?' · ★':'')+'</small></span>'+icon('arrow'),'ddsTopic',t.id,'row dds-card')
  }).join('')+(a.length?'' : empty('Nenhum tema corresponde aos filtros.'))+(a.length>ddsFilter.limit?button('Ver mais temas','ddsMore','','wide'):'');
+}
+function ddsWordCount(t){return ddsBody(t).split(/\s+/).filter(w=>w!=='•').length}
+function ddsTextSection(h,b){
+ const isAvoid=/nunca devemos|atitudes que não/i.test(h);
+ if(Array.isArray(b))return '<ul class="'+(isAvoid?'dds-avoid':'')+'">'+b.map(v=>'<li>'+html(v)+'</li>').join('')+'</ul>';
+ return String(b).split('\n\n').map(v=>'<p>'+html(v)+'</p>').join('');
 }
 function ddsReader(id){
  const t=ddsFind(id);if(!t)return ddsHub();view='ddsReader';
- const used=ddsUsed(t);
- render(pageTitle('Tema de DDS',ddsGroup(t))+'<section class="dds-reader"><div class="dds-cover">'+ddsArt(t)+'<div><em>'+ddsMin(t)+' min sugeridos</em><h1>'+html(t.title)+'</h1><small>'+(used.length?'Último registro: '+html(fmt(used[0].f.date)):'Ainda não utilizado')+'</small></div></div><small>Ilustração conceitual, não representa instrução de montagem ou uso de EPI.</small><div class="flex">'+button(ddsFavorite(t)?'★ Favorito':'☆ Favoritar','ddsFav',t.id)+button('Usar no registro','ddsUse',t.id,'primary')+'</div>'+
- ddsParts(t).map(([h,b])=>'<section class="dds-section"><h2>'+html(h)+'</h2>'+(Array.isArray(b)?'<ul>'+b.map(v=>'<li>'+html(v)+'</li>').join('')+'</ul>':b.split('\n\n').map(v=>'<p>'+html(v)+'</p>').join(''))+'</section>').join('')+'</section>'+button('Registrar este DDS '+icon('forward'),'ddsUse',t.id,'primary wide'));
+ const used=ddsUsed(t),parts=ddsParts(t),size=[19,21,23].includes(db.prefs?.ddsFont)?db.prefs.ddsFont:19;
+ const title=t.title;
+ render(pageTitle('Tema de DDS',ddsGroup(t))+'<article id="ddsReader" class="dds-reader dds-long" style="--dds-font:'+size+'px"><div class="dds-cover-new">'+ddsPicture(ddsFigures(t)[0],'dds-cover-image')+'<div class="dds-cover-info"><em>'+html(ddsGroup(t))+'</em><h1>'+html(title)+'</h1><div class="dds-meta"><span>'+ddsMin(t)+' min sugeridos</span><span>'+ddsWordCount(t)+' palavras</span></div><small>'+(used.length?'Último registro: '+html(fmt(used[0].f.date)):'Ainda não utilizado')+'</small></div></div>'+
+ '<div class="dds-reading-tools" aria-label="Opções de leitura"><div><small>Tamanho da letra</small><div class="dds-font-controls">'+[19,21,23].map((n,i)=>button('A'+(i===1?'+':i===2?'++':''),'ddsFont',String(n),(n===size?'active':'')+' dds-font')).join('')+'</div></div>'+button(ddsFavorite(t)?'★ Favorito':'☆ Favoritar','ddsFav',t.id,'dds-favorite')+'</div>'+
+ button('Registrar este DDS '+icon('forward'),'ddsUse',t.id,'primary wide')+
+ '<details class="dds-outline"><summary>Ir para uma seção</summary><div>'+parts.map(([h],i)=>button(html(h),'ddsJump',String(i),'dds-outline-link')).join('')+'</div></details>'+
+ parts.map(([h,b],i)=>'<section id="ddsSection'+i+'" class="dds-section'+(/exemplo|perguntas|encerramento|conclusão/i.test(h)?' dds-emphasis':'')+'"><h2>'+html(h)+'</h2>'+ddsTextSection(h,b)+ddsInlineVisual(t,h)+'</section>').join('')+
+ '<p class="dds-art-note">Ilustrações conceituais de apoio. Não representam especificação técnica, instrução de montagem, resgate ou uso de equipamentos.</p></article>'+button('Registrar este DDS '+icon('forward'),'ddsUse',t.id,'primary wide'));
+}
+async function ddsFontSize(v){
+ const n=Number(v);if(![19,21,23].includes(n))return;
+ const reader=$('#ddsReader');if(!reader)return;
+ reader.style.setProperty('--dds-font',n+'px');
+ reader.querySelectorAll('.dds-font').forEach(el=>el.classList.toggle('active',Number(el.dataset.v)===n));
+ await persist({...db,prefs:{...db.prefs,ddsFont:n}});
 }
 async function ddsUse(id){
  const t=ddsFind(id);if(!t||!await allowNewForm())return;
- startForm('DDS');view='form';draft.ddsTopic=t.id;
+ startForm('DDS');view='form';draft.ddsTopic=t.id;draft.ddsEdition=2;
  const f=$('#record');f.elements.title.value=t.title;f.elements.duration.value=String(ddsMin(t));f.elements.body.value=ddsBody(t);queueCheckpoint();
 }
 async function ddsToggle(id){

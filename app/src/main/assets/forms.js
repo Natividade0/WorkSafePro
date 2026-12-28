@@ -24,7 +24,7 @@ const checks={
 };
 const labels={date:'Data',time:'Horário',site:'Obra / unidade',sector:'Setor',owner:'Responsável',name:'Nome completo',job:'Função',reg:'Matrícula',start:'Admissão',title:'Assunto',due:'Vencimento ou prazo',dueTime:'Horário do lembrete na agenda',state:'Situação',person:'Colaborador',duration:'Duração (min)',body:'Descrição',notes:'Observações',equipment:'Equipamento ou área',tag:'Patrimônio / identificação',item:'EPI',ca:'Certificado de Aprovação (CA)',qty:'Quantidade',reason:'Motivo',movement:'Movimento',min:'Estoque mínimo',action:'Ação corretiva',cause:'Causas e investigação',risk:'Perigos e riscos',control:'Medidas de prevenção',step:'Etapas de trabalho',permit:'Autorizações e responsáveis',end:'Fim previsto',category:'Tipo',month:'Competência',result:'Resultado',address:'Endereço',company:'Razão social',brand:'Marca',cnpj:'CNPJ',color:'Cor institucional',prefix:'Prefixo documental',registry:'Registro profissional',revision:'Motivo da revisão',completedAt:'Concluído em',sourceCode:'Inspeção vinculada',size:'Tamanho / modelo',trainer:'Instrutor ou entidade',close:'Evidência da correção',location:'Local específico'};
 const schemas={
- COL:'name! job! reg! start:date',OBR:'title! address',AGE:'title:exams! person:people due:date! dueTime:time state:states! trainer',DDS:'title! duration:number! body:area!',INS:'equipment:equipment! tag!',EPI:'person:people! item:epi! ca! size qty:number! reason!',EST:'movement:moves! item:epi! ca! qty:number! min:number',NC:'title! body:area! action:area! due:date! state:states! close:area',APR:'title! step:area! risk:area! control:area!',PT:'title! end:datetime-local! risk:area! control:area! permit:area!',OCO:'category:events! location! body:area! cause:area action:area',DIA:'title! body:area! action:area',DOC:'title! person:people due:date state:states body:area',REL:'month:month! body:area'
+ COL:'name! job reg start:date',OBR:'title! address',AGE:'title:exams! person:people due:date! dueTime:time state:states! trainer',DDS:'title! duration:number! body:area!',INS:'equipment:equipment! tag!',EPI:'person:people! item:epi! ca! qty:number! size reason',EST:'movement:moves! item:epi! ca! qty:number! min:number',NC:'title! body:area! action:area! due:date! state:states! close:area',APR:'title! step:area! risk:area! control:area!',PT:'title! end:datetime-local! risk:area! control:area! permit:area!',OCO:'category:events! location! body:area! cause:area action:area',DIA:'title! body:area! action:area',DOC:'title! person:people due:date state:states body:area',REL:'month:month! body:area'
 };
 const html=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const $=s=>document.querySelector(s);
@@ -33,12 +33,12 @@ const latest=()=>{const replaced=new Set(db.records.filter(r=>r.final&&r.prev).m
 const active=t=>latest().filter(r=>r.t===t&&r.final&&!r.archived);
 const pending=()=>latest().filter(r=>validDate(r.f.due)&&!r.archived&&!['Concluído','Não aplicável'].includes(r.f.state)).sort((a,b)=>a.f.due.localeCompare(b.f.due));
 const get=id=>db.records.find(r=>r.id===id);
-const personName=id=>{let r=get(id);return r?r.f.name+' • '+r.f.reg:id};
+const personName=id=>{let r=get(id);return r?r.f.name+(r.f.reg?' • '+r.f.reg:''):id};
 const fieldValue=(k,v)=>k==='person'?personName(v):v;
 const stockKey=f=>f.item.trim().toLowerCase()+' • '+f.ca.trim();
 function stock(exclude){
  let map={};
- for(let r of latest().slice().reverse())if(r.final&&['EPI','EST'].includes(r.t)&&r.id!==exclude){
+ for(let r of latest().slice().reverse())if(r.final&&['EPI','EST'].includes(r.t)&&r.id!==exclude&&!(r.t==='EPI'&&r.f.stockMode==='direct')){
   for(const l of r.t==='EPI'?deliveryLines(r):[r.f]){
    let k=stockKey(l),o=map[k]??={name:l.item,ca:l.ca,total:0,min:0};
    o.total+=(r.f.movement==='Entrada'?1:-1)*Number(l.qty);
@@ -49,14 +49,15 @@ function stock(exclude){
 }
 function options(list,current){return list.map(x=>{let [v,l]=Array.isArray(x)?x:[x,x];return '<option value="'+html(v)+'" '+(v===current?'selected':'')+'>'+html(l)+'</option>'}).join('')}
 function fields(schema,values){
- const sets={states:['Pendente','Em acompanhamento','Concluído','Não aplicável'],events:['Quase acidente','Incidente','Acidente'],moves:['Entrada','Saída avulsa'],people:active('COL').map(r=>[r.id,personName(r.id)]),equipment:catalogList('equipment'),epi:catalogList('epi'),exams,sites:active('OBR').map(r=>r.f.title)};
+ const sets={stockMode:[['direct','Somente registrar entrega'],['stock','Baixar do estoque']],states:['Pendente','Em acompanhamento','Concluído','Não aplicável'],events:['Quase acidente','Incidente','Acidente'],moves:['Entrada','Saída avulsa'],people:active('COL').map(r=>[r.id,personName(r.id)]),equipment:catalogList('equipment'),epi:catalogList('epi'),exams,sites:active('OBR').map(r=>r.f.title)};
  return schema.split(' ').filter(Boolean).map(spec=>{
   let req=spec.endsWith('!'),[k,kind='text']=spec.replace('!','').split(':'),v=values[k]??'',attrs='name="'+k+'" '+(req?'required':'');
+  if(kind==='epi'&&v&&!sets.epi.includes(v))sets.epi.push(v);
   if(kind==='people'&&v&&!sets.people.some(a=>a[0]===v))sets.people.push([v,personName(v)]);
   let input=kind==='area'?'<textarea '+attrs+(k==='body'&&draft?.t==='DDS'?' class="dds-edit"':'')+'>'+html(v)+'</textarea>':
-   ['people','states','moves','events','equipment'].includes(kind)?'<select '+attrs+'><option value="">Selecionar</option>'+options(sets[kind],v)+'</select>':
+   ['people','states','moves','events','equipment','epi','stockMode'].includes(kind)?'<select '+attrs+'><option value="">Selecionar</option>'+options(sets[kind],v)+'</select>':
    '<input '+attrs+' type="'+(sets[kind]?'text':kind)+'" '+(kind==='number'?'min="'+(k==='min'?0:1)+'" step="1"':'')+' value="'+html(v)+'" '+(sets[kind]?'list="list'+k+'"':'')+'>'+(sets[kind]?'<datalist id="list'+k+'">'+options(sets[kind])+'</datalist>':'');
-  return '<label>'+(k==='title'&&draft?.t==='DDS'?'Tema do DDS':labels[k])+(req?' *':'')+input+'</label>'
+  return '<label>'+(k==='title'&&draft?.t==='DDS'?'Tema do DDS':(k==='stockMode'?'Controle de estoque':labels[k]))+(req?' *':'')+input+'</label>'
  }).join('')
 }
 let draft=null;
@@ -66,14 +67,17 @@ function startForm(t,old,recover=false){
  if(old?.final&&!recover){draft.prev=old.id;draft.signers.forEach(s=>delete s.sig);delete draft.signature;draft.f.revision='';delete draft.id}
  draft.final=false;draft.id ||= crypto.randomUUID();lastWorkText='';
  let f=draft.f;
+ if(t==='EPI'){f.qty ||= '1';f.reason ||= 'Entrega';f.stockMode ||= old?.final||old?.prev?'stock':'direct'}
+ if(t==='DDS')f.duration ||= '10';
+ const mainFields=t==='DDS'?fields('title! duration:number!',f)+'<details id="ddsText" '+(draft.ddsTopic?'':'open')+'><summary>Texto do DDS</summary>'+fields('body:area!',f)+'</details>':fields(schemas[t],f);
  render(pageTitle(types[t],draft.prev?'Nova revisão':'Registro de campo')+'<form id="record"><div class="work-status" id="workStatus" role="status">Salvamento automático ao editar</div>'+
- '<div class="box"><div class="fields">'+fields('date:date! time:time!',f)+'</div>'+fields((t==='OBR'?'':'site:sites sector ')+'owner!'+(draft.prev?' revision!':''),f)+'</div>'+
- (['INS','PT','APR','EPI'].includes(t)?'<p>Modelo inicial. Valide os critérios com a empresa, o procedimento da atividade e o fabricante. O aplicativo não libera o serviço.</p>':'')+
- '<div class="box">'+(['INS','EPI','EST'].includes(t)?'<div id="productPreview"></div>':'')+fields(schemas[t],f)+'<div id="extra"></div>'+fields('notes:area',f)+'</div>'+
- (schemas[t].includes('due:')?'<h2>Avisar antes do prazo</h2><div class="flex">'+[60,30,15,7,1,0].map(n=>'<label><input type="checkbox" data-day="'+n+'" '+(draft.alerts.includes(n)?'checked':'')+'>'+(n?n+' dias':'No dia')+'</label>').join('')+'</div><p>Informe as datas conforme o documento ou procedimento da empresa.</p>':'')+
- '<h2>Evidências e anexos</h2><div class="flex">'+button('Câmera','camera')+button('Galeria','gallery')+button('Anexar PDF','attach')+'</div><div id="photos"></div>'+
+ '<details class="box" '+(draft.prev?'open':'')+'><summary>Data, local e responsável</summary><div class="fields">'+fields('date:date! time:time!',f)+'</div>'+fields((t==='OBR'?'':'site:sites sector ')+'owner!'+(draft.prev?' revision!':''),f)+'</details>'+
+ (['INS','PT','APR'].includes(t)?'<p>Modelo inicial. Valide os critérios com a empresa, o procedimento da atividade e o fabricante. O aplicativo não libera o serviço.</p>':'')+
+ '<div class="box">'+(['INS','EPI','EST'].includes(t)?'<div id="productPreview"></div>':'')+(t==='EPI'?fields('person:people!',f)+button('Cadastrar colaborador','quickWorker','','light')+fields('item:epi! ca! qty:number! size reason',f):mainFields)+'<div id="extra"></div>'+(t==='EPI'?'<details><summary>Controle de estoque (opcional)</summary>'+fields('stockMode:stockMode!',f)+'</details>':'')+'<details><summary>Observações (opcional)</summary>'+fields('notes:area',f)+'</details></div>'+
+ (schemas[t].includes('due:')?'<details><summary>Antecedência dos lembretes</summary><div class="flex">'+[60,30,15,7,1,0].map(n=>'<label><input type="checkbox" data-day="'+n+'" '+(draft.alerts.includes(n)?'checked':'')+'>'+(n?n+' dias':'No dia')+'</label>').join('')+'</div><p>Informe as datas conforme o documento ou procedimento da empresa.</p></details>':'')+
+ '<h2>'+(t==='DDS'?'Foto do DDS':'Evidências (opcional)')+'</h2><div class="flex">'+button('Tirar foto','camera')+button('Galeria','gallery')+button('Anexar PDF','attach')+'</div><div id="photos"></div>'+
  (['DDS','PT','APR'].includes(t)?'<h2>Participantes</h2><p>Confira o conteúdo antes de assinar. Alterar os campos após a assinatura exige nova coleta.</p><div class="flex"><select id="who"><option value="">Selecionar colaborador</option>'+options(active('COL').map(r=>[r.id,personName(r.id)]))+'</select>'+button('Adicionar','addPerson')+button('Avulso','guest')+'</div><details><summary>Adicionar vários colaboradores</summary><div id="teamPick"></div></details>':'')+
- '<div id="people"></div><div id="ownerSig"></div><div class="flex">'+button('Salvar rascunho','saveDraft')+'<button class="primary">Finalizar</button></div></form>',true);
+ '<div id="people"></div><div id="ownerSig"></div><div class="flex">'+button('Salvar rascunho','saveDraft')+'<button class="primary">Finalizar</button></div>'+button('Descartar edição','discardDraft','','light wide')+'</form>',true);
  const form=$('#record');
  if(t==='INS'){
   const select=form.elements.equipment;
@@ -81,8 +85,9 @@ function startForm(t,old,recover=false){
   drawItems()
  }
  if(t==='EPI'){
+  let selectedItem=form.elements.item.value;form.elements.item.onchange=()=>{if(selectedItem!==form.elements.item.value){if(selectedItem){form.elements.ca.value='';form.elements.size.value=''}selectedItem=form.elements.item.value;invalidate();queueCheckpoint()}};
   form.elements.person.onchange=()=>{draft.signers=active('COL').filter(c=>c.id===form.elements.person.value).map(c=>({id:c.id,name:c.f.name,job:c.f.job,reg:c.f.reg}));drawPeople()};
-  if(!old&&form.elements.person.value)form.elements.person.onchange();drawDelivery()
+  if(!draft.signers.length&&form.elements.person.value)form.elements.person.onchange();drawDelivery()
  }
  form.addEventListener('input',e=>{if(!e.target.closest?.('#who,#teamPick'))invalidate();queueCheckpoint()});
  form.addEventListener('change',queueCheckpoint);
@@ -104,7 +109,7 @@ function drawItems(){
 function drawPeople(){
  $('#people').innerHTML=(draft.t==='DDS'?'<p>Declaro que participei do DDS registrado acima.</p>':draft.t==='EPI'?'<p>Confirmo o recebimento dos EPIs e quantidades descritos nesta ficha.</p>':'')+
  (draft.signers.length?'<h2>'+draft.signers.filter(s=>s.sig).length+' de '+draft.signers.length+' assinaturas</h2>':'')+draft.signers.map((s,i)=>'<div class="box"><b>'+html(s.name)+'</b><small>'+html(s.job)+' • '+html(s.reg)+'</small>'+(s.sig?'<img class="sig" src="'+s.sig+'">':'')+'<div class="flex">'+button(s.sig?'Refazer':'Assinar','sign',i)+(draft.t==='EPI'?'':button('Remover','rmPerson',i,'light'))+'</div></div>').join('');
- $('#ownerSig').innerHTML='<h2>Responsável</h2>'+(draft.signature?'<img class="sig" src="'+draft.signature+'">':'')+button(draft.signature?'Refazer assinatura':'Assinar como responsável','sign','owner')
+ $('#ownerSig').innerHTML=(draft.t==='PT'?'<h2>Assinatura do responsável</h2>':'<details '+(draft.signature?'open':'')+'><summary>Assinatura do responsável (opcional)</summary>')+(draft.signature?'<img class="sig" src="'+draft.signature+'">':'')+button(draft.signature?'Refazer assinatura':'Assinar como responsável','sign','owner')+(draft.t==='PT'?'':'</details>')
 }
 function signature(i){
  const dlg=$('#basic'),s=i==='owner'?null:draft.signers[i];
@@ -149,9 +154,10 @@ async function saveRecord(final){
  const form=$('#record'),f=Object.fromEntries(new FormData(form));for(const k in f)f[k]=f[k].trim();
  const t=draft.t;
  for(const k of ['sourceCode','completedAt'])if(draft.f[k])f[k]=draft.f[k];
+ if(t==='EPI'&&!f.stockMode)f.stockMode=draft.f.stockMode||'direct';
  if(final){
   for(const el of form.querySelectorAll('[required]'))if(!el.value.trim())throw Error('Preencha os campos obrigatórios.');
-  if(t==='COL'&&active(t).some(r=>normalized(r.f.reg)===normalized(f.reg)&&r.id!==draft.prev&&r.id!==draft.id))throw Error('Matrícula já cadastrada.');
+  if(t==='COL'&&f.reg&&active(t).some(r=>normalized(r.f.reg)===normalized(f.reg)&&r.id!==draft.prev&&r.id!==draft.id))throw Error('Matrícula já cadastrada.');
   if(f.due&&!validDate(f.due))throw Error('Informe uma data de vencimento válida.');
   if(t==='AGE'&&f.state==='Concluído'&&!f.completedAt)f.completedAt=new Date().toLocaleString('pt-BR');
   if(t==='AGE'&&f.state!=='Concluído')delete f.completedAt;
@@ -159,8 +165,9 @@ async function saveRecord(final){
    if(!draft.items.length||draft.items.some(i=>!i.text.trim()||!i.status))throw Error('Complete os itens da inspeção.');
    f.result=draft.items.some(i=>i.status==='Não conforme')?'Com não conformidades':draft.items.some(i=>i.status==='Conforme')?'Sem desvios registrados':'Sem itens aplicáveis'
   }
-  if(['DDS','EPI','PT'].includes(t)&&(!draft.signers.length||draft.signers.some(s=>!s.sig)||!draft.signature))throw Error('Colete as assinaturas dos participantes e do responsável.');
-  if(t==='DDS'&&!draft.photos.some(p=>!p.pdf)&&!await ask('Finalizar sem foto?','O DDS será registrado sem evidência fotográfica.','Finalizar','DDS'))return;
+  if(['DDS','EPI','PT'].includes(t)&&(!draft.signers.length||draft.signers.some(s=>!s.sig)))throw Error(t==='EPI'?'Colete a assinatura do colaborador.':'Colete as assinaturas dos participantes.');
+  if(t==='EPI'&&(draft.signers.length!==1||draft.signers[0].id!==f.person))throw Error('Selecione o colaborador e recolha sua assinatura.');
+  if(t==='PT'&&!draft.signature)throw Error('Colete a assinatura do responsável.');
   if(['EPI','EST'].includes(t))validateMovements(t,f,draft.delivery||[],draft.prev)
  }
  const now=new Date().toLocaleString('pt-BR');

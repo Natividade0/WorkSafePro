@@ -63,10 +63,10 @@ function resumeWorking(){
 }
 async function allowNewForm(){
  if(!working)return true;
- const choice=await glassDialog({title:'Rascunho em andamento',message:'Existe uma ficha recuperável. Retome a edição para finalizar ou salvar, ou descarte somente as alterações automáticas.',image:'DOC',actions:[['cancel','Cancelar'],['discard','Descartar cópia','danger-button'],['resume','Retomar ficha','primary']]});
- if(choice==='resume'){resumeWorking();return false}
- if(choice==='discard'){await clearWorking();return true}
- return false
+ // Move the current recoverable draft into the ordinary history before making a new one.
+ resumeWorking();
+ await saveRecord(false);
+ return true
 }
 function recoveryCard(){
  if(!working)return '';

@@ -27,8 +27,10 @@ const ddsHeightExtra={
  11:'Uma plataforma elevatória depende de operador autorizado, avaliação do terreno, obstáculos, condições de operação e instruções do fabricante. Não altere proteções, não use recursos improvisados e não ultrapasse os limites previstos.'
 };
 const ddsMonths=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-const ddsAll=()=>[...ddsTopics,...(db?.ddsCustom||[])];
-const ddsFind=id=>ddsAll().find(t=>t.id===id);
+const ddsCoreIds=new Set("cal-04 cal-07 cal-09 cal-10 cal-22 cal-30 hot-01 hot-02 hot-06 hot-11 hot-14 hot-17 hot-19 hot-22 height-01 height-03 height-05 height-06 height-09 height-13 height-16 height-19 height-20 height-23 height-25 height-28 height-30 height-35 height-36 height-38 tools-01 tools-02 tools-04 tools-09 tools-11 tools-26 lift-01 lift-03 lift-04 lift-05 lift-06 lift-08 ppe-01 ppe-02 ppe-04 ppe-06 ppe-09 ppe-11 ppe-12 ppe-18 usina-01 usina-03 usina-04 usina-06 usina-08 usina-15 behavior-01 behavior-02 behavior-04 behavior-05 behavior-11 confined-01 confined-02 confined-03 confined-05 electric-02 electric-04 electric-05 electric-07 emergency-01 emergency-02 emergency-03 emergency-04 emergency-05 health-01 health-02 health-03 health-05 health-07 health-08 health-18 campaign-01 campaign-02 campaign-03 campaign-05 campaign-06 campaign-07 campaign-08 campaign-09 campaign-10 campaign-11 campaign-12 campaign-14".split(" "));
+const ddsCore=ddsTopics.filter(t=>ddsCoreIds.has(t.id));
+const ddsAll=()=>[...ddsCore,...(db?.ddsCustom||[])];
+const ddsFind=id=>[...ddsTopics,...(db?.ddsCustom||[])].find(t=>t.id===id);
 const ddsGroup=t=>ddsGroups[t.group]?.label||'Meus temas';
 const ddsUsed=t=>active('DDS').filter(r=>r.ddsTopic?r.ddsTopic===t.id:(normalized(r.f.title||'')===normalized(t.title)||(t.id==='height-01'&&normalized(r.f.title||'')==='quando existe trabalho em altura')));
 const ddsFavorite=t=>!!db.prefs?.ddsFav?.includes(t.id);
@@ -53,7 +55,7 @@ function ddsHub(reset=false){
  if(reset)ddsFilter={q:'',group:'',status:'',month:'',limit:24};
  view='dds';draft=null;current=null;
  render(brandHeader()+pageTitle('DDS','Diálogo diário de segurança')+
- '<section class="dds-hero"><div><em>Biblioteca offline</em><h2>'+ddsTopics.length+' temas de campo</h2><p>Escolha, estude e registre o diálogo com a equipe.</p></div>'+ddsArt({art:15})+'</section>'+
+ '<section class="dds-hero"><div><em>Biblioteca offline</em><h2>'+ddsCore.length+' temas essenciais</h2><p>Escolha, estude e registre o diálogo com a equipe.</p></div>'+ddsArt({art:15})+'</section>'+
  '<div class="flex">'+button('Registro livre','ddsBlank','','primary')+button('Histórico de DDS','history','DDS')+button('+ Meu tema','ddsCustom')+'</div>'+
  '<h2>Biblioteca de temas</h2><input type="search" id="ddsSearch" aria-label="Buscar tema" placeholder="Buscar altura, solda, saúde…" value="'+html(ddsFilter.q)+'">'+
  '<div class="fields"><select id="ddsGroup" aria-label="Categoria"><option value="">Todas as categorias</option>'+options([...Object.entries(ddsGroups).map(([k,v])=>[k,v.label]),['custom','Meus temas']],ddsFilter.group)+'</select><select id="ddsStatus" aria-label="Uso do tema"><option value="">Todos os temas</option>'+options([['fav','Favoritos'],['unused','Ainda não utilizados'],['used','Já utilizados']],ddsFilter.status)+'</select></div>'+
@@ -98,7 +100,7 @@ async function ddsFontSize(v){
 async function ddsUse(id){
  const t=ddsFind(id);if(!t||!await allowNewForm())return;
  startForm('DDS');view='form';draft.ddsTopic=t.id;draft.ddsEdition=2;
- const f=$('#record');f.elements.title.value=t.title;f.elements.duration.value=String(ddsMin(t));f.elements.body.value=ddsBody(t);queueCheckpoint();
+ const f=$('#record');f.elements.title.value=t.title;f.elements.duration.value=String(ddsMin(t));f.elements.body.value=ddsBody(t);const details=$('#ddsText');if(details)details.open=false;queueCheckpoint();
 }
 async function ddsToggle(id){
  if(!ddsFind(id))return;

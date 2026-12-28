@@ -30,7 +30,8 @@ async function test(){
  assert(ddsBody(ddsTopics.find(t=>t.id==='height-01')).includes('EFEITO PÊNDULO'));
  console.log('DDS: '+counts.length+' artigos, '+Math.min(...counts)+'–'+Math.max(...counts)+' palavras, '+counts.reduce((a,b)=>a+b,0)+' palavras totais.');
 
- assert.equal(ddsMatches({q:'',group:'height',month:'',status:'unused'}).length,40);
+ assert.equal(ddsMatches({q:'',group:'height',month:'',status:'unused'}).length,16);
+ assert.equal(ddsCore.length,93);assert.equal(ddsCoreIds.size,93);assert.equal(new Set(ddsCore.filter(t=>t.month).map(t=>t.month)).size,12);assert(ddsFind('cal-01')&&!ddsAll().some(t=>t.id==='cal-01'));
  const chosen=ddsTopics.find(t=>t.group==='height');
  db.records=[{t:'DDS',id:'d',ddsTopic:chosen.id,f:{title:chosen.title},final:false}];
  assert.equal(ddsUsed(chosen).length,0);db.records[0].final=true;assert.equal(ddsUsed(chosen).length,1);
@@ -69,7 +70,7 @@ async function test(){
  startForm('AGE');fill({title:'NR-35',due:'2027-01-20',person:worker.id,state:'Pendente'});await saveRecord(true)
  assert.equal(pending().length,1)
  startForm('EST');fill({movement:'Entrada',item:'Luva',ca:'1',qty:'4'});await saveRecord(true)
- startForm('EPI');fill({person:worker.id,item:'Luva',ca:'1',qty:'2'})
+ startForm('EPI');fill({person:worker.id,item:'Luva',ca:'1',qty:'2',stockMode:'stock'})
  await assert.rejects(()=>saveRecord(true))
  const img='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aT8AAAAASUVORK5CYII='
  draft.signers=[{name:'Exemplo',id:worker.id,reg:'8',job:'Teste',sig:img}];draft.signature=img
@@ -89,11 +90,17 @@ async function test(){
  console.log('Fluxos de campo, backup e revisões OK')
  // Multiple PPE delivery: same CA aggregated, second line validated.
  startForm('EST');fill({movement:'Entrada',item:'Óculos',ca:'2',qty:'4'});await saveRecord(true)
- startForm('EPI');fill({person:worker.id,item:'Luva',ca:'1',qty:'1'});
+ startForm('EPI');fill({person:worker.id,item:'Luva',ca:'1',qty:'1',stockMode:'stock'});
  draft.delivery=[{item:'Óculos',ca:'2',size:'Único',qty:'2'}];draft.signers=[{name:'Exemplo',id:worker.id,reg:'8',job:'Teste',sig:img}];draft.signature=img;
  await saveRecord(true);const multi=db.records[0];assert.equal(stock()['luva • 1'].total,1);assert.equal(stock()['óculos • 2'].total,2);
  assert.throws(()=>validateMovements('EPI',{item:'Óculos',ca:'2',qty:'2'},[{item:'Óculos',ca:'2',qty:'1'}]));
  if(process.env.LOGO){await report([multi],'save',{daily:today()});assert((await PDFLib.PDFDocument.load(captured.at(-1))).getPageCount()>=2)}
+ // Direct delivery does not require inventory; recipient signature is still mandatory.
+ startForm('EPI');fill({person:worker.id,item:'Capacete de segurança',ca:'123',qty:'1',stockMode:'direct'});
+ draft.delivery=[{item:'Óculos incolor',ca:'456',size:'',qty:'2'}];
+ draft.signers=[{name:'Exemplo',id:worker.id,reg:'8',job:'Teste',sig:img}];
+ await saveRecord(true);assert.equal(db.records[0].f.stockMode,'direct');assert(!stock()['capacete de segurança • 123']);assert(!stock()['óculos incolor • 456']);
+ assert.throws(()=>validateMovements('EPI',{item:'Capacete',ca:'',qty:'1',stockMode:'direct'},[]));
  // An inspection with deviations generates a linked pending action; revisions don't duplicate an open action.
  startForm('INS');fill({equipment:'Esmerilhadeira',tag:'EQ1'});draft.items=[{text:'Proteção',status:'Não conforme',note:'Revisar'}];await saveRecord(true);
  const issue=db.records[0],inspection=db.records[1];assert.equal(issue.t,'NC');assert.equal(issue.f.sourceCode,inspection.code);assert.equal(issue.f.due,'');assert(dueGroups().unscheduled.includes(issue));assert.equal(await derivedIssue(inspection,db.records),null);

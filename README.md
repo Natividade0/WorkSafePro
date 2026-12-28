@@ -9,9 +9,9 @@ Use a raiz do projeto no Code on the Go, ou JDK 17, SDK 36 e Gradle 8.9 com `gra
 ## Primeiro uso
 
 1. Crie uma conta local. Abra Conta, confira a razão social e o endereço com a empresa e configure a obra padrão. A marca enviada e o CNPJ foram pré-preenchidos. Não há vínculo institucional presumido.
-2. Ative a biometria em Conta e permita os avisos em Agenda. Qualquer biometria aceita pelo aparelho pode desbloquear uma conta habilitada. Use somente em dispositivo de confiança. Sessões expiram após cinco minutos sem interação. Salve rascunhos antes de interromper.
+2. Ative a biometria em Conta e permita os avisos em Agenda. Qualquer biometria aceita pelo aparelho pode desbloquear uma conta habilitada. Use somente em dispositivo de confiança. Sessões podem ser restauradas por até 12 horas quando Manter conectado está marcado e o Android tem bloqueio de tela. Sair encerra a sessão; a chave local fica protegida pelo Android Keystore.
 3. Cadastre obras e colaboradores. Em Equipe abra a ficha para lançar um prazo, integração ou treinamento. Use datas verificadas. As notificações são genéricas, agrupadas por dia e dependem das restrições do Android. Confira a agenda manualmente.
-4. Em Ferramentas registre entradas antes de entregar EPI. Saldo por nome e CA. Confira modelo e tamanho manualmente. Para DDS, registre tema, equipe, foto autorizada e assinaturas. Os modelos de inspeção são pontos de partida editáveis, não cobrem toda situação. APR e PT são registros auxiliares e não liberam serviços.
+4. Entregue EPI diretamente, sem cadastro de estoque. Se quiser baixar do estoque, selecione essa opção e registre entradas. Saldo por nome e CA. Confira modelo e tamanho manualmente. Para DDS, registre tema, equipe, foto autorizada e assinaturas. Os modelos de inspeção são pontos de partida editáveis, não cobrem toda situação. APR e PT são registros auxiliares e não liberam serviços.
 5. Registros permite pesquisar, exportar em lote, conferir arquivos e criar revisões. O QR guarda código, revisão e resumo do registro. Compare o texto lido por leitor externo com o registro local. O verificador do PDF compara um resumo interno, sem autenticar o emissor. Assinaturas manuscritas, QR e hash não equivalem a certificado digital. Anexos PDF são guardados em separado e podem ser extraídos na ficha.
 6. Em Conta exporte um .sst para uma pasta protegida, inclusive via provedor de documentos se disponível. Restaure no login com a senha usada na data da cópia. Se a conta existir, a senha local também é exigida e os dados serão substituídos após confirmação. A cópia diária, quando ativada, ocorre no primeiro acesso ou gravação do dia. Faça outra cópia manual antes de trocar de aparelho ou desinstalar. Não há recuperação remota ou sincronização.
 
@@ -42,19 +42,19 @@ O arquivo de prévia do GitHub Actions mostra dados de teste e quatro telas rend
 ## Interface 1.3
 - Catálogos ilustrados de equipamentos e EPIs, busca, seleção dentro das fichas e fotos próprias para itens cadastrados. As ilustrações são referências visuais, não especificações técnicas.
 - Configurações agrupadas de perfil, obra padrão, animações, desfoque, avisos iniciais, acesso, documentos e backups.
-- Confirmações internas com vidro e desfoque, incluindo sair da ficha com opção de salvar rascunho, descartar ou continuar. Permissões do Android continuam sendo exibidas pelo sistema.
+- Confirmações internas com vidro e desfoque, com descarte explícito; voltar mantém o rascunho automático. Permissões do Android continuam sendo exibidas pelo sistema.
 - Preferências e catálogos são armazenados no backup criptografado da conta; registros antigos não precisam de migração.
 
 ## Versão 1.4 • Fluxos e estabilidade
 - Cópia automática criptografada por conta, após pausa curta na digitação, também quando a interface sai de primeiro plano. O botão “Continuar rascunho” recupera a última cópia concluída; o salvamento explícito continua gerando um registro. Backups exportados incluem a recuperação. Uma ficha em edição por vez.
 - Central de prazos: vencidos, hoje, próximos 30 dias, futuros, sem prazo e concluídos. Antecedência padrão configurável; datas são informadas conforme documentos reais. O job do Android envia aviso genérico no máximo uma vez ao dia e pode ser adiado pelo sistema. Concluir e renovar lembretes preserva o histórico.
-- Entrega de vários EPIs com uma assinatura por participante e validação agregada de estoque. Seleção múltipla no DDS; ficha individual organizada.
+- Entrega de vários EPIs com uma assinatura por participante e validação agregada de estoque quando selecionado. Seleção múltipla no DDS; ficha individual organizada.
 - Inspeções com desvios geram uma pendência vinculada em rascunho, sem inventar prazo ou ação corretiva; a central mostra o que ainda precisa ser definido.
 - Índice para PDFs em lote e relatório diário dos registros finalizados, preservando a identidade documental e a integridade do arquivo.
 - SDK 36 de compilação (mantido o target 34 e o AGP existente, conforme teste no Code On The Go). O LogSender injetado pelo IDE não é necessário no app: manifest debug e recurso desativam a inicialização e o serviço, e a configuração pede desligamento quando suportado. A interface Android recupera falhas do renderizador, e os lembretes são tratados defensivamente. O erro específico do aparelho requer confirmação em uso real.
 
 ## Versão 1.5 • Biblioteca de DDS
-- 300 temas offline em 13 categorias, incluindo 40 de trabalho em altura e 15 campanhas nos 12 meses do ano. Cada tema tem situação de campo, medidas, perguntas de discussão, contexto, encerramento e referências gerais para consulta.
+- 93 temas essenciais offline, incluindo 16 de trabalho em altura e 12 campanhas (uma por mês). Os 300 IDs originais seguem acessíveis internamente para histórico. Cada tema tem situação de campo, medidas, perguntas de discussão, contexto, encerramento e referências gerais para consulta.
 - 16 desenhos conceituais reutilizados por assunto; não são esquemas técnicos, especificações nem instruções de montagem. Valide materiais e procedimentos com os responsáveis da empresa. O DDS não substitui capacitação obrigatória ou autorização de trabalho.
 - Busca sem acentos, filtros de categoria, mês e utilização, favoritos, temas pessoais e histórico por registros finalizados. Escolher um tema preenche uma ficha editável, com as assinaturas e evidências reais coletadas separadamente. A duração sugerida é apenas uma estimativa e deve ser ajustada ao diálogo efetivo.
 - Favoritos, temas pessoais e vínculo do registro com o tema integram o backup local já existente. O PDF de DDS apresenta o conteúdo em seção própria, com assinaturas e evidências separadas. Não foram alterados registros anteriores.

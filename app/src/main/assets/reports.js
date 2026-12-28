@@ -145,7 +145,7 @@ async function report(records,action,context={}){
    }
   }
   space(110);y+=10;band('RESPONSÁVEL PELO REGISTRO');
-  if(r.signature)place(await pdf.embedPng(r.signature),37,y,113,48);
+  if(r.signature)place(await pdf.embedPng(r.signature),37,y,113,48);else fit('Sem assinatura',37,y+20,118,8,plain,muted);
   fit(r.f.owner,165,y+7,380,11,bold);fit(cfg.registry||'Registro interno',165,y+25,370,9,plain,muted);
   pages.forEach((p,i)=>{pg=p;line('Página '+(i+1)+' de '+pages.length+'    •    '+(r.final?'Controle documental':'RASCUNHO • NÃO FINALIZADO'),36,807,8,bold,muted)})
  }

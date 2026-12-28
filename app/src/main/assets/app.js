@@ -27,6 +27,7 @@ const empty=s=>'<p class="empty">'+s+'</p>';
 const pageTitle=(title,subtitle='SST Campo')=>'<div class="bar"><div><em>'+html(subtitle)+'</em><h1>'+html(title)+'</h1></div>'+button(icon('back')+' Voltar','back')+'</div>';
 let timer,tab='Início',current,view,filter='',running=false;
 function notice(s){clearTimeout(timer);const el=$('#toast');animateIn(el);$('#toast').textContent=s;timer=setTimeout(()=>$('#toast').textContent='',4800)}
+let sessionRememberBio=false;
 async function run(fn){if(running)return;running=true;try{await fn()}catch(e){console.error(e);await glassDialog({title:'Não foi possível concluir',message:e.message||'Erro no processamento.',actions:[['cancel','Entendi','primary']]})}finally{running=false;if(draft)queueCheckpoint()}}
 function render(body,hide=false){
  $('main').oninput=null;$('main').innerHTML=body;window.scrollTo(0,0);
@@ -42,7 +43,7 @@ function login(mode='login'){
  (restore?'<label>Backup do SST Campo<input required type="file" name="file"></label>':'<label>E-mail<input required type="email" name="email" autocomplete="username"></label>')+
  '<label>Senha'+(restore?' do backup':'')+'<input type="password" name="pass" minlength="10" required placeholder="Mínimo de 10 caracteres"></label>'+
  (reg?'<label>Confirme a senha<input required name="repeat" type="password"></label><p>Guarde sua senha. Não há recuperação por e-mail.</p>':'')+
- '<button class="primary">'+(reg?'Cadastrar':restore?'Conferir backup':'Entrar')+'</button></form>'+
+ (window.Device?.canRemember?.()?'<label class="switch-row">Manter conectado por 12 horas<input type="checkbox" name="remember" checked></label>':'')+'<button class="primary">'+(reg?'Cadastrar':restore?'Conferir backup':'Entrar')+'</button></form>'+
  (reg||restore?button('Voltar ao login','auth','login','light'):button('Entrar com biometria','bio')+button('Criar conta','auth','register','light')+button('Restaurar backup','auth','restore'))+'</div><p>Uso offline • Dados armazenados neste aparelho</p>'+'</section>',true);
  $('#login').onsubmit=e=>{e.preventDefault();run(()=>authenticate(mode,e.target))}
 }
@@ -58,7 +59,7 @@ function page(name,kind=''){
  if(name==='Início'){
   render(s+homeView());alertOnce();return
  }else if(name==='Ferramentas'){
-  s+='<h1>Gestão</h1>'+button(icon('Registros')+'<span>Central de registros<small>Histórico, filtros e PDFs</small></span>'+icon('arrow'),'page','Registros','row')+'<h2>Rotina de campo</h2>'+tiles(['INS','DDS','NC','DIA','OCO','APR','PT'])+'<h2>Pessoas e materiais</h2>'+tiles(['COL','AGE','EPI','EST'])+button('Consultar estoque '+icon('arrow'),'inventory','','row')+'<h2>Gestão documental</h2>'+tiles(['OBR','DOC','REL'])+button(art('settings')+'<span>Configurações<small>Preferências, segurança e arquivos</small></span>'+icon('arrow'),'page','Conta','row')+button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')
+  s+='<h1>Gestão</h1>'+button(icon('Registros')+'<span>Central de registros<small>Histórico, filtros e PDFs</small></span>'+icon('arrow'),'page','Registros','row')+'<h2>Rotina de campo</h2>'+tiles(['INS','DDS','EPI','AGE','COL','NC'])+'<details><summary>Outras ferramentas</summary>'+tiles(['DIA','OCO','APR','PT','EST','OBR','DOC','REL'])+button('Consultar estoque '+icon('arrow'),'inventory','','row')+'</details>'+button(art('settings')+'<span>Configurações<small>Preferências, segurança e arquivos</small></span>'+icon('arrow'),'page','Conta','row')+button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')
  }else if(name==='Agenda'){
   render(s+agendaView()+dueSummary());calendar(today().slice(0,7));return
  }else if(name==='Equipe'||name==='Registros'){
@@ -71,11 +72,11 @@ function page(name,kind=''){
   s+= '<h1>Configurações</h1><section class="settings-profile"><span class="avatar">'+html(db.name.trim()[0].toUpperCase())+'</span><div><b>'+html(db.name)+'</b><small>'+html(db.email)+'</small></div></section>'+
   '<h2>Personalização</h2><details open><summary>'+art('settings')+' Aparência e perfil</summary><form id="preferences"><label>Nome de exibição<input required name="name" value="'+html(db.name)+'"></label><label>Obra / unidade padrão<input name="site" value="'+html(db.cfg.site||'')+'" placeholder="Opcional"></label><label class="switch-row">Animações da interface<input type="checkbox" name="motion" '+(prefs.motion!==false?'checked':'')+'></label><label class="switch-row">Desfoque de vidro<input type="checkbox" name="blur" '+(prefs.blur!==false?'checked':'')+'></label><label class="switch-row">Avisos ao abrir o início<input type="checkbox" name="banner" '+(prefs.banner!==false?'checked':'')+'></label><button class="primary wide">Salvar preferências</button></form></details>'+
   '<h2>Dados e segurança</h2><details><summary>'+art('bell')+' Notificações</summary><p>Os prazos cadastrados geram avisos locais. Autorize as notificações nas configurações do Android. Prazos vencidos continuam em alerta até a conclusão.</p>'+button('Permitir notificações','permission','','wide')+'<form id="reminderPrefs"><p>Antecedência padrão para novos registros</p><div class="flex">'+[60,30,15,7,1,0].map(n=>'<label><input type="checkbox" name="days" value="'+n+'" '+(defaultAlerts().includes(n)?'checked':'')+'>'+(n?n+' dias':'No dia')+'</label>').join('')+'</div><button class="wide primary">Salvar antecedência</button></form></details>'+
-  '<details><summary>'+art('settings')+' Acesso e biometria</summary><p>Bloqueio após 5 minutos de inatividade.</p><div class="flex">'+button('Ativar biometria','enroll')+button('Desativar biometria','disable')+'</div><form id="password"><label>Senha atual<input type="password" name="old" required></label><label>Nova senha<input name="pass" minlength="10" required type="password"></label><label>Confirmar<input type="password" name="repeat" required></label><button class="wide">Atualizar senha</button></form></details>'+
+  '<details><summary>'+art('settings')+' Acesso e biometria</summary><p>Sessão de até 12 horas neste aparelho, quando a opção Manter conectado é selecionada e o Android tem bloqueio de tela. Sair encerra a sessão imediatamente.</p><div class="flex">'+button('Ativar biometria','enroll')+button('Desativar biometria','disable')+'</div><form id="password"><label>Senha atual<input type="password" name="old" required></label><label>Nova senha<input name="pass" minlength="10" required type="password"></label><label>Confirmar<input type="password" name="repeat" required></label><button class="wide">Atualizar senha</button></form></details>'+
   '<details><summary>'+art('DOC')+' Backup e transferência</summary><p>Última cópia neste aparelho • '+fmt(lastBackup())+'</p><p>Use a senha vigente na data da cópia para restaurar pelo login. Guarde o arquivo em local autorizado e protegido.</p><div class="flex">'+button('Exportar backup','backup','','primary')+button(auto?'Desativar cópia diária':'Escolher pasta automática',auto?'stopAuto':'folder')+'</div><small>A cópia diária é feita no primeiro acesso ou salvamento do dia, com a conta desbloqueada.</small></details>'+
   '<h2>Documentos e catálogos</h2><details><summary>'+art('DOC')+' Identidade dos PDFs</summary><form id="identity"><img id="brandImg" class="brand" src="'+(db.cfg.logo||'jmv.webp')+'">'+button('Trocar logo','logo','','light')+fields('brand! company! cnpj! address registry color:color prefix!',db.cfg)+'<button class="primary wide">Salvar identidade</button></form></details>'+
   button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Gerenciar equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')+
-  '<div class="settings-footer"><small>SST Campo • 1.6.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
+  '<div class="settings-footer"><small>SST Campo • 1.7.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
   render(s);
   $('#preferences').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target),name=f.get('name').trim();if(!name)throw Error('Informe seu nome.');await persist({...db,name,cfg:{...db.cfg,site:f.get('site').trim()},prefs:{...prefs,motion:f.has('motion'),blur:f.has('blur'),banner:f.has('banner')}});applyPreferences();page('Conta');notice('Preferências salvas.')})};
   $('#reminderPrefs').onsubmit=e=>{e.preventDefault();run(async()=>{const days=new FormData(e.target).getAll('days').map(Number);await persist({...db,prefs:{...db.prefs,alertDays:days}});notice('Antecedência salva para novos registros.')})};
@@ -160,10 +161,8 @@ async function backPage(){
  if(!db)return login();
  if(!draft&&['ddsReader','ddsCustom'].includes(view))return ddsHub();
  if(draft){
-  const choice=await glassDialog({title:'Sair do registro?',message:'Você pode salvar o que preencheu como rascunho e continuar depois.',image:'DOC',actions:[['cancel','Continuar editando'],['discard','Descartar alterações','danger-button'],['save','Salvar rascunho','primary']]});
-  if(!choice)return;
-  if(choice==='discard'){try{await clearWorking()}catch(e){notice('Não foi possível descartar a cópia.');return}}
-  if(choice==='save'){try{await saveRecord(false)}catch(e){await glassDialog({title:'Rascunho não salvo',message:e.message,actions:[['cancel','Voltar à ficha','primary']]});return}}
+  try{await flushCheckpoint();notice('Rascunho salvo automaticamente.');}
+  catch(e){notice('Não foi possível salvar. Você continua na ficha.');return}
  }
  page(view==='page'&&tab!=='Conta'?'Início':tab==='Conta'?'Início':tab,filter)
 }
@@ -177,7 +176,7 @@ async function act(a,v){
  if(a==='bio'){
   const email=$('#login').elements.email.value.trim().toLowerCase();if(!email)throw Error('Informe o e-mail da conta.');
   if(!window.Device)throw Error('Disponível no aplicativo Android.');
-  return Device.bio(await digest(email),'')
+  sessionRememberBio=!!$('#login').elements.remember?.checked;return Device.bio(await digest(email),'')
  }
  if(!db)return;
  switch(a){
@@ -204,7 +203,7 @@ async function act(a,v){
  case 'back':return backPage();
  case 'permission':return window.Device?.permission();
  case 'enroll':return window.Device?.bio(uid,b64(key));
- case 'disable':if(!await ask('Desativar biometria?','O próximo acesso exigirá sua senha.','Desativar','settings'))return;window.Device?.disable(uid);return notice('Biometria desativada.');
+ case 'disable':if(!await ask('Desativar biometria?','O acesso biométrico será desativado. A sessão atual poderá continuar até sair.','Desativar','settings'))return;window.Device?.disable(uid);return notice('Biometria desativada.');
  case 'folder':return window.Device?.folder(uid);
  case 'stopAuto':if(!await ask('Desativar cópia diária?','Você ainda poderá exportar backups manualmente.','Desativar','DOC'))return;window.Device?.stop(uid);return page('Conta');
  case 'backup':return sendFile('SST-'+Date.now()+'.sst',enc.encode(JSON.stringify(await secureBackup())));
@@ -226,10 +225,12 @@ async function act(a,v){
  case 'edit':if(!await allowNewForm())return;view='form';return startForm(current.t,current);
  case 'detail':return detail(v);
  case 'saveDraft':return saveRecord(false);
+ case 'discardDraft':if(await ask('Descartar rascunho?','Somente a edição atual será descartada. Registros finalizados não serão apagados.','Descartar','DOC')){await clearWorking();page('Início')}return;
  case 'sign':return signature(v);
  case 'cancel':return $('dialog').close();
  case 'rmPhoto':invalidate();draft.photos.splice(+v,1);return drawPhotos();
  case 'rmPerson':invalidate();draft.signers.splice(+v,1);drawPeople();return drawTeamChoices();
+ case 'quickWorker':return quickWorker();
  case 'addTeam':return addTeam();
  case 'addDelivery':invalidate();(draft.delivery??=[]).push({item:'',ca:'',size:'',qty:'1'});return drawDelivery();
  case 'rmDelivery':invalidate();draft.delivery.splice(+v,1);return drawDelivery();
@@ -279,4 +280,4 @@ async function act(a,v){
  }
 }
 document.addEventListener('click',e=>{let b=e.target.closest('[data-act]');if(b)run(()=>act(b.dataset.act,b.dataset.v))});
-login()
+login();restoreAccess().catch(()=>{});

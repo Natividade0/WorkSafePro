@@ -69,9 +69,19 @@ async function enter(id,k,p){
  uid=id;key=k;salt=p.salt;db=data;await loadWorking();applyPreferences();page('Início');
  try{await automatic(p);schedule()}catch(e){notice(e.message)}
 }
-async function unlocked(value){
- try{const [id,k]=value.split(':');if(!db)await enter(id,bytes(k),await account(id))}catch{notice('Use sua senha para entrar.')}
+async function unlocked(value,remember=typeof sessionRememberBio!=='undefined'&&sessionRememberBio){
+ try{const [id,k]=value.split(':');if(!db){await enter(id,bytes(k),await account(id));if(remember)rememberAccess(true)}}catch{window.Device?.forgetSession?.();notice('Use sua senha para entrar.')}
 }
+function rememberAccess(enabled){
+ if(!window.Device?.remember)return;
+ if(!enabled){Device.forgetSession();return;}
+ if(!Device.remember(uid,b64(key)))notice('Sessão salva apenas enquanto o aplicativo estiver aberto. Confira o bloqueio de tela do Android.');
+}
+async function restoreAccess(){
+ const value=window.Device?.restoreSession?.();
+ if(value&&!db)await unlocked(value,false)
+}
+
 async function authenticate(mode,form){
  const data=new FormData(form),pass=data.get('pass'),email=data.get('email')?.trim().toLowerCase();
  if(mode==='restore'){
@@ -84,7 +94,7 @@ async function authenticate(mode,form){
    await unseal(existing,await derive(current,existing.salt))
   }
   if(!await ask('Restaurar backup','Conta: '+d.email+'\nÚltima alteração em '+(d.updated||'—')+'\n'+d.records.length+' registros, incluindo revisões.'+(existing?'\nIsso substituirá os dados locais da conta.':''),'Restaurar','DOC'))return;
-  window.Device?.disable(id);const work=d.working;delete d.working;const clean=await seal(d,k,p.salt);await storePair(id,clean,work?await seal(work,k,p.salt):null);localStorage.removeItem('backup'+id);return enter(id,k,clean)
+  window.Device?.forgetSession?.();window.Device?.disable(id);const work=d.working;delete d.working;const clean=await seal(d,k,p.salt);await storePair(id,clean,work?await seal(work,k,p.salt):null);localStorage.removeItem('backup'+id);await enter(id,k,clean);rememberAccess(data.has('remember'));return
  }
  const id=await digest(email),p=await account(id);
  if(mode==='register'){
@@ -96,13 +106,14 @@ async function authenticate(mode,form){
   if(!p)throw Error('Conta não encontrada neste aparelho.');
   await enter(id,await derive(pass,p.salt),p)
  }
+ rememberAccess(data.has('remember'));
 }
 async function changePass(form){
  const data=new FormData(form),pass=data.get('pass');
  if(pass!==data.get('repeat'))throw Error('Senhas diferentes.');
  await unseal(await account(uid),await derive(data.get('old'),salt));
  const s=b64(random(16)),k=await derive(pass,s),p=await seal(db,k,s);
- await workWrites.catch(()=>{});await storePair(uid,p,working?await seal(working,k,s):null);key=k;salt=s;window.Device?.disable(uid);
+ await workWrites.catch(()=>{});await storePair(uid,p,working?await seal(working,k,s):null);key=k;salt=s;window.Device?.forgetSession?.();window.Device?.disable(uid);
  localStorage.removeItem('backup'+uid);page('Conta');notice('Senha alterada. Reative a biometria e gere outro backup.')
 }
 async function validateBackup(d){

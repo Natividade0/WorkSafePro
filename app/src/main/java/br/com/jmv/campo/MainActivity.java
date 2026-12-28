@@ -1,6 +1,8 @@
 package br.com.jmv.campo;
 
 import android.app.Activity;
+import android.app.KeyguardManager;
+import java.nio.charset.StandardCharsets;
 import android.content.*;
 import android.hardware.biometrics.BiometricPrompt;
 import android.net.Uri;
@@ -24,6 +26,8 @@ import javax.crypto.*;
 import javax.crypto.spec.GCMParameterSpec;
 
 public class MainActivity extends Activity {
+    private static final long IDLE_MS=12*60*60*1000L;
+    private static final String SESSION_ALIAS="sst-local-session-v1";
     private static final String ORIGIN="https://appassets.androidplatform.net/";
     private WebView web;
     private Preview preview;
@@ -40,7 +44,7 @@ public class MainActivity extends Activity {
     private void reset(){
         last=SystemClock.elapsedRealtime();
         timer.removeCallbacks(lock);
-        if(foreground&&!locking&&!destroyed)timer.postDelayed(lock,300000);
+        if(foreground&&!locking&&!destroyed)timer.postDelayed(lock,IDLE_MS);
     }
     private void closeTransient(){
         if(preview!=null){try{preview.dismiss();}catch(RuntimeException ignored){}preview=null;}
@@ -48,7 +52,7 @@ public class MainActivity extends Activity {
     }
     private void beginLock(){
         if(destroyed||web==null||locking)return;
-        locking=true;timer.removeCallbacks(lock);closeTransient();
+        locking=true;timer.removeCallbacks(lock);clearSession();closeTransient();
         web.setVisibility(View.INVISIBLE);
         timer.postDelayed(forceLock,3000);
         web.evaluateJavascript("window.nativeLock ? nativeLock() : Device.locked()",null);
@@ -63,7 +67,7 @@ public class MainActivity extends Activity {
     @Override public void onUserInteraction(){super.onUserInteraction();if(!locking)reset();}
     @Override protected void onResume(){
         super.onResume();foreground=true;
-        if(SystemClock.elapsedRealtime()-last>=300000&&web!=null)beginLock();
+        if(SystemClock.elapsedRealtime()-last>=IDLE_MS&&web!=null)beginLock();
         else if(!locking)reset();
     }
     @Override protected void onPause(){
@@ -200,9 +204,53 @@ public class MainActivity extends Activity {
                 });
         }catch(Exception e){notice("Entre com senha e ative a biometria em Conta.");}
     }
+    // The local database key is encrypted with a non-exportable Android Keystore key;
+    // neither the password nor the raw key is written to preferences.
+    private boolean secureDevice(){
+        KeyguardManager km=(KeyguardManager)getSystemService(KEYGUARD_SERVICE);
+        return km!=null&&km.isDeviceSecure()&&!km.isDeviceLocked();
+    }
+    private synchronized void clearSession(){
+        prefs().edit().remove("sessionBlob").remove("sessionIv").remove("sessionUntil").commit();
+    }
+    private synchronized boolean rememberSession(String id,String secret){
+        if(!secureDevice()||!id.matches("[0-9a-f]{64}")||secret.length()>64)return false;
+        try{
+            if(Base64.decode(secret,Base64.DEFAULT).length!=32)return false;
+            KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);
+            if(!ks.containsAlias(SESSION_ALIAS)){
+                KeyGenerator kg=KeyGenerator.getInstance("AES","AndroidKeyStore");
+                kg.init(new KeyGenParameterSpec.Builder(SESSION_ALIAS,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setUnlockedDeviceRequired(true).build());kg.generateKey();
+            }
+            Cipher c=Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.ENCRYPT_MODE,ks.getKey(SESSION_ALIAS,null));
+            return prefs().edit().putString("sessionBlob",Base64.encodeToString(c.doFinal((id+":"+secret).getBytes(StandardCharsets.UTF_8)),Base64.NO_WRAP))
+                .putString("sessionIv",Base64.encodeToString(c.getIV(),Base64.NO_WRAP))
+                .putLong("sessionUntil",System.currentTimeMillis()+IDLE_MS).commit();
+        }catch(Exception e){clearSession();return false;}
+    }
+    private synchronized String restoreSession(){
+        if(!secureDevice())return "";
+        long remaining=prefs().getLong("sessionUntil",0)-System.currentTimeMillis();
+        if(remaining<=0||remaining>IDLE_MS){clearSession();return "";}
+        try{
+            KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);
+            Cipher c=Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.DECRYPT_MODE,ks.getKey(SESSION_ALIAS,null),new GCMParameterSpec(128,Base64.decode(prefs().getString("sessionIv",""),0)));
+            String value=new String(c.doFinal(Base64.decode(prefs().getString("sessionBlob",""),0)),StandardCharsets.UTF_8);
+            if(!value.matches("[0-9a-f]{64}:[A-Za-z0-9+/=]{44}"))throw new IllegalArgumentException();
+            return value;
+        }catch(Exception e){clearSession();return "";}
+    }
     public class Bridge {
         private File file;
-        @JavascriptInterface public void locked(){runOnUiThread(()->{if(!destroyed&&web!=null)finishLock();});}
+        @JavascriptInterface public boolean canRemember(){return secureDevice();}
+        @JavascriptInterface public boolean remember(String id,String secret){return rememberSession(id,secret);}
+        @JavascriptInterface public String restoreSession(){return MainActivity.this.restoreSession();}
+        @JavascriptInterface public void forgetSession(){clearSession();}
+        @JavascriptInterface public void locked(){clearSession();runOnUiThread(()->{if(!destroyed&&web!=null)finishLock();});}
         @JavascriptInterface public void bio(String id,String secret){runOnUiThread(()->biometric(id,secret));}
         @JavascriptInterface public void disable(String id){
             try{KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);ks.deleteEntry("sst"+id);

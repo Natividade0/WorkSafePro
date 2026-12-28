@@ -118,6 +118,6 @@ function openAlerts(){
 }
 function openRoutine(){
  const {tasks}=routine();
- showSheet('Visão do dia',rows(tasks,'Ainda não há atividades para hoje.')+button('PDF das atividades de hoje','dailyPdf','','wide')+button('Novo registro','create','','primary wide'))
+ showSheet('Visão do dia',rows(tasks,'Ainda não há atividades para hoje.')+button('Salvar PDF do dia','dailyPdf','save','wide')+button('Visualizar PDF','dailyPdf','preview','wide')+button('Novo registro','create','','primary wide'))
 }
 

@@ -6,7 +6,7 @@ function checkHash(r){let {hash,...content}=r;return digest(JSON.stringify(conte
 async function report(records,action,context={}){
  const {PDFDocument,StandardFonts,rgb}=PDFLib;
  const pdf=await PDFDocument.create(),plain=await pdf.embedFont(StandardFonts.Helvetica),bold=await pdf.embedFont(StandardFonts.HelveticaBold);
- pdf.setTitle(records.length===1?types[records[0].t]:'Central de documentos • SST Campo');
+ pdf.setTitle(context.daily?'Relatório diário de atividades • SST Campo':records.length===1?types[records[0].t]:'Central de documentos • SST Campo');
  const ink=rgb(.075,.125,.2),muted=rgb(.28,.34,.42),pale=rgb(.94,.96,.98),white=rgb(1,1,1);
  let pg,y,pageNo=0;
  const clean=s=>String(s).replace(/\t/g,'    ').replace(/[^\x20-\x7e\xa0-\xff•—–“”’…]/gu,'?');

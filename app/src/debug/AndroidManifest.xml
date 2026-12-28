@@ -2,9 +2,9 @@
     <!-- SST Campo usa seus próprios lembretes e não necessita o serviço
          de logs em segundo plano injetado por edições do Code On The Go. -->
     <application>
-        <provider android:name="org.appdevforall.codeonthego.logsender.utils.LogSenderInstaller" tools:node="remove"/>
-        <service android:name="org.appdevforall.codeonthego.logsender.LogSenderService" tools:node="remove"/>
-        <provider android:name="com.itsaky.androidide.logsender.utils.LogSenderInstaller" tools:node="remove"/>
-        <service android:name="com.itsaky.androidide.logsender.LogSenderService" tools:node="remove"/>
+        <provider android:name="org.appdevforall.codeonthego.logsender.utils.LogSenderInstaller" tools:node="remove" tools:ignore="MissingClass"/>
+        <service android:name="org.appdevforall.codeonthego.logsender.LogSenderService" tools:node="remove" tools:ignore="MissingClass"/>
+        <provider android:name="com.itsaky.androidide.logsender.utils.LogSenderInstaller" tools:node="remove" tools:ignore="MissingClass"/>
+        <service android:name="com.itsaky.androidide.logsender.LogSenderService" tools:node="remove" tools:ignore="MissingClass"/>
     </application>
 </manifest>

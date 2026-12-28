@@ -80,7 +80,11 @@
   page('Início');startForm('EPI');await click('[data-act=addDelivery]');
   expect(document.querySelectorAll('.delivery-line').length===1,'vários EPIs');fits('entrega múltipla');
   await click('[data-act=rmDelivery]');expect(!document.querySelector('.delivery-line'),'remover EPI adicional');
-  page('Início');startForm('DDS');expect($('#teamPick'),'seleção múltipla DDS');fits('DDS');
+  page('Início');
+  db.records.push(...[1,2].map(i=>({id:'C'+i,code:'COL-'+i,rev:1,t:'COL',f:{name:'Colaborador '+i,job:'Função',reg:'M'+i,date:today()},final:true,items:[],photos:[],signers:[]})));
+  startForm('DDS');expect($('#teamPick'),'seleção múltipla DDS');$('#teamPick').closest('details').open=true;
+  document.querySelectorAll('#teamPick input').forEach(x=>x.checked=true);
+  await click('[data-act=addTeam]');expect(draft.signers.length===2,'dois participantes adicionados');fits('DDS');
   working={draft:{t:'DDS',f:{title:'Teste de recuperação'},items:[],signers:[],photos:[],alerts:[]},at:new Date().toISOString()};
   page('Início');expect($('.recovery-card'),'recuperação visível');await click('[data-act=resumeWorking]');expect($('#record').elements.title.value==='Teste de recuperação','rascunho recuperado');working=null;
   page('Conta');

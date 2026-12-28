@@ -258,7 +258,7 @@ async function act(a,v){
  case 'renewDue':return renewDue(current);
  case 'scheduleDay':if(!await allowNewForm())return;view='form';startForm('AGE');$('#record').elements.due.value=v;return;
  case 'pdf':case 'share':case 'preview':return report([current],a==='pdf'?'save':a);
- case 'dailyPdf':{const list=latest().filter(r=>r.final&&!r.archived&&!['COL','OBR'].includes(r.t)&&r.f.date===today());if(!list.length)throw Error('Não há registros finalizados para hoje.');return report(list,'preview',{daily:today()})}
+ case 'dailyPdf':{const list=latest().filter(r=>r.final&&!r.archived&&!['COL','OBR'].includes(r.t)&&r.f.date===today());if(!list.length)throw Error('Não há registros finalizados para hoje.');return report(list,v==='save'?'save':'preview',{daily:today()})}
  case 'batch':if(!results.length)throw Error('Sem resultados.');return report(results,'save');
  case 'attachment':return sendFile('Anexo-'+Date.now()+'.pdf',bytes(current.photos[+v].data));
  case 'verify':{const file=document.createElement('input');file.type='file';file.accept='application/pdf';file.onchange=()=>run(()=>verify(file.files[0]));file.click();return}

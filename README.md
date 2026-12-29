@@ -74,3 +74,10 @@ O arquivo de prévia do GitHub Actions mostra dados de teste e quatro telas rend
 - Exportação com nome legível, data, código e revisão, sem o nome do colaborador. Prévia nativa permite salvar e compartilhar o mesmo PDF.
 - Cópia automática criptografada mais rápida (220 ms; imediata em ações importantes); gravação da ficha e limpeza da recuperação em uma única transação. A cópia manual inclui a última edição disponível. Interrupções abruptas ainda podem afetar alterações que não chegaram ao armazenamento.
 - Sem chamadas a serviços de IA, OCR ou voz. Identidade, layout, módulos e registros existentes preservados.
+
+
+### 1.9.0 — guia e dicas de uso
+- Tutorial offline em onze capítulos com exemplos de uso e instruções passo a passo. Aparece no primeiro acesso da conta neste aparelho (inclusive uma vez após a atualização), mantém o capítulo em caso de interrupção e pode ser pulado ou concluído.
+- Em Configurações > Ajuda e dicas de uso, é possível rever qualquer capítulo e desligar as dicas de uso independentemente dos avisos de vencimentos.
+- Sugestões contextuais não modais, somente com a conta aberta em uma tela pertinente. A primeira sugestão pode aparecer após 24 horas do fechamento do tutorial; no mínimo 48 horas entre sugestões, e cada sugestão automática aparece uma única vez por conta neste aparelho. Fecha automaticamente após 14 segundos ou pelo botão de fechar.
+- O guia e as impressões de dicas são guardados localmente por conta; não são notificações push, não usam IA, não enviam dados e não criam novos módulos. Alertas de prazo e campos em edição têm prioridade.

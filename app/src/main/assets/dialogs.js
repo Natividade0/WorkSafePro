@@ -1,6 +1,7 @@
 'use strict';
 let dismissGlass=null;
 function glassDialog({title,message='',image='NC',visual='',inputs=[],actions=[['cancel','Cancelar'],['ok','Confirmar','primary']]}){
+ clearUsageTip();
  return new Promise(resolve=>{
   const d=$('#basic');
   const finish=value=>{dismissGlass=null;d.close();d.innerHTML='';resolve(value)};

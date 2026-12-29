@@ -12,6 +12,34 @@
   expect(!document.querySelector('[data-act=theme]'),'somente tema branco');
   expect(document.documentElement.dataset.theme==='light','tema claro');
   db={name:'Teste',email:'teste@example.org',cfg:{brand:'Organização de teste',site:'Obra',prefix:'SST'},templates:{},records:[]};
+  // First login opens the guide once, with skip, replay, and chapter navigation.
+  uid='ui-guide';localStorage.removeItem(guideKey());guideMemory.delete(guideKey());
+  startSessionHome();expect($('#guide').open,'tutorial no primeiro acesso');
+  expect($('#guideTitle').textContent==='Comece por aqui','primeiro capítulo');
+  for(let i=0;i<guideChapters.length;i++){
+   expect($('#guideTitle').textContent===guideChapters[i].title,'capítulo '+i);
+   fits('tutorial '+i);const box=$('#guide').getBoundingClientRect(),footer=$('.guide-footer').getBoundingClientRect();
+   expect(box.left>=-1&&box.right<=innerWidth+1&&footer.bottom<=box.bottom+1,'tutorial e botões cabem');
+   expect($('.guide-scroll').clientHeight>40,'área de leitura acessível');
+   if(i<guideChapters.length-1)$('#guide [data-guide=next]').click();
+  }
+  $('#guide [data-guide=next]').click();expect(!$('#guide').open&&guideState().intro==='complete','tutorial concluído');
+  startSessionHome();expect(!$('#guide').open,'tutorial não reaparece no login');
+  page('Conta');expect($('#usageTipsEnabled').checked,'dicas ativadas inicialmente');
+  $('[data-act=guide]').click();await Promise.resolve();await Promise.resolve();
+  expect($('#guide').open,'rever tutorial nas configurações');
+  $('#guideJump').value='epi';$('#guideJump').dispatchEvent(new Event('change'));expect($('#guideTitle').textContent==='Registre a entrega de EPI','índice de capítulos');
+  nativeBack();expect(!$('#guide').open&&guideState().intro==='complete','voltar não altera conclusão');
+  uid='ui-guide-skip';startSessionHome();expect($('#guide').open,'conta diferente abre guia');
+  $('#guide [data-guide=next]').click();$('#guide [data-guide=close]').click();expect(guideState().intro==='skipped','pular tutorial');
+  startSessionHome();expect(!$('#guide').open,'pular respeitado');
+  writeGuideState({...guideState(),introAt:Date.now()-3*GUIDE_DAY,lastTipAt:0,seenTips:[]});
+  document.activeElement?.blur();expect(showUsageTip(),'dica após espera inicial');expect(!$('#usageTip').hidden,'dica não modal');
+  fits('dica de uso');expect(guideState().seenTips.length===1,'dica registrada');
+  clearUsageTip();expect(!showUsageTip(),'intervalo impede repetição');
+  db.prefs={tips:false};writeGuideState({...guideState(),lastTipAt:0,seenTips:[]});
+  expect(!showUsageTip(),'preferência desativa dica');db.prefs={};clearUsageTip();
+  uid=undefined;
   page('Início');fits('início vazio');
   expect(routine().pct===0,'percentual sem registros');
   expect(!document.querySelector('header img')&&!document.querySelector('header').textContent.includes('JMV'),'marca própria');

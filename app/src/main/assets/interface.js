@@ -87,6 +87,7 @@ function alertOnce(){
  setTimeout(()=>{$('#banner').innerHTML=''},5500)
 }
 function showSheet(title,body,banner=''){
+ clearUsageTip();
  const dlg=$('#sheet');
  $('#banner').innerHTML='';
  dlg.innerHTML=banner+'<section class="drawer"><div class="handle"></div><div class="bar"><h2 id="sheetTitle">'+title+'</h2>'+button(icon('x')+'<span class="sr">Fechar</span>','dismiss','','close')+'</div>'+body+'</section>';

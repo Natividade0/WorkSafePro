@@ -75,7 +75,7 @@ async function persist(next=db,finishDraft=false){
 async function folderReady(id){if(id===uid){localStorage.removeItem('backup'+uid);await persist();page('Conta')}}
 async function enter(id,k,p){
  const data=await unseal(p,k);if(await digest(data.email)!==id)throw Error('Conta inválida.');
- uid=id;key=k;salt=p.salt;db=data;await loadWorking();applyPreferences();page('Início');
+ uid=id;key=k;salt=p.salt;db=data;await loadWorking();applyPreferences();startSessionHome();
  try{await automatic(p);schedule()}catch(e){notice(e.message)}
 }
 async function unlocked(value,remember=typeof sessionRememberBio!=='undefined'&&sessionRememberBio){
@@ -110,7 +110,7 @@ async function authenticate(mode,form){
   if(p)throw Error('Essa conta já existe neste aparelho.');
   if(!data.get('name').trim()||pass!==data.get('repeat'))throw Error('Confira o nome e a confirmação de senha.');
   uid=id;salt=b64(random(16));key=await derive(pass,salt);working=null;
-  await persist({email,name:data.get('name').trim(),cfg:{brand:'JMV Soluções Industriais',company:'JMV Serviços Industriais Ltda.',cnpj:'15.568.755/0001-64',address:'Av. Vinte e Oito de Agosto, 2100 • Matão, SP',color:'#304e79',prefix:'SST',site:'',registry:''},records:[],templates:{},updated:new Date().toLocaleString('pt-BR')});page('Início')
+  await persist({email,name:data.get('name').trim(),cfg:{brand:'JMV Soluções Industriais',company:'JMV Serviços Industriais Ltda.',cnpj:'15.568.755/0001-64',address:'Av. Vinte e Oito de Agosto, 2100 • Matão, SP',color:'#304e79',prefix:'SST',site:'',registry:''},records:[],templates:{},updated:new Date().toLocaleString('pt-BR')});applyPreferences();startSessionHome()
  }else{
   if(!p)throw Error('Conta não encontrada neste aparelho.');
   await enter(id,await derive(pass,p.salt),p)

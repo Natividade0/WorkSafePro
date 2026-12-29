@@ -61,7 +61,7 @@ function render(body,hide=false){
  $('nav').hidden=hide;
  $('nav').innerHTML=hide?'':menuBar();
  $('#banner').innerHTML='';
- animateIn($('main'))
+ animateIn($('main'));scheduleUsageTip()
 }
 function login(mode='login'){
  const reg=mode==='register',restore=mode==='restore';
@@ -84,7 +84,7 @@ function page(name,kind=''){
  draft=null;current=null;view='page';tab=name;filter=kind;
  let s=brandHeader();
  if(name==='Início'){
-  render(s+homeView());alertOnce();return
+  render(s+homeView());if(!guidePending())alertOnce();return
  }else if(name==='Ferramentas'){
   s+='<h1>Gestão</h1>'+button(icon('Registros')+'<span>Central de registros<small>Histórico, filtros e PDFs</small></span>'+icon('arrow'),'page','Registros','row')+'<h2>Rotina de campo</h2>'+tiles(['INS','DDS','EPI','AGE','COL','NC'])+'<details><summary>Outras ferramentas</summary>'+tiles(['DIA','OCO','APR','EST','OBR','DOC','REL'])+button('Consultar estoque '+icon('arrow'),'inventory','','row')+'</details>'+button(art('settings')+'<span>Configurações<small>Preferências, segurança e arquivos</small></span>'+icon('arrow'),'page','Conta','row')+button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')
  }else if(name==='Agenda'){
@@ -103,10 +103,12 @@ function page(name,kind=''){
   '<details><summary>'+art('DOC')+' Backup e transferência</summary><p>Última cópia neste aparelho • '+fmt(lastBackup())+'</p><p>Use a senha vigente na data da cópia para restaurar pelo login. Guarde o arquivo em local autorizado e protegido.</p><div class="flex">'+button('Exportar backup','backup','','primary')+button(auto?'Desativar cópia diária':'Escolher pasta automática',auto?'stopAuto':'folder')+'</div><small>A cópia diária é feita no primeiro acesso ou salvamento do dia, com a conta desbloqueada.</small></details>'+
   '<h2>Documentos e catálogos</h2><details><summary>'+art('DOC')+' Identidade dos PDFs</summary><form id="identity"><img id="brandImg" class="brand" src="'+(db.cfg.logo||'jmv.webp')+'">'+button('Trocar logo','logo','','light')+fields('brand! company! cnpj! address registry color:color prefix!',db.cfg)+'<button class="primary wide">Salvar identidade</button></form></details>'+
   button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Gerenciar equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')+
-  '<div class="settings-footer"><small>SST Campo • 1.8.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
+  '<h2>Ajuda</h2><details><summary>'+art('DOC')+' Ajuda e dicas de uso</summary>'+button('Rever tutorial completo','guide','','primary wide')+'<label class="switch-row">Mostrar dicas de uso<input id="usageTipsEnabled" type="checkbox" '+(prefs.tips!==false?'checked':'')+'></label><small>Uma dica por vez, com pelo menos 48 horas entre elas. Cada sugestão aparece automaticamente apenas uma vez. Desativar dicas não altera os avisos de vencimentos.</small></details>'+
+  '<div class="settings-footer"><small>SST Campo • 1.9.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
   render(s);
   $('#preferences').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target),name=f.get('name').trim();if(!name)throw Error('Informe seu nome.');await persist({...db,name,cfg:{...db.cfg,site:f.get('site').trim()},prefs:{...prefs,motion:f.has('motion'),blur:f.has('blur'),banner:f.has('banner')}});applyPreferences();page('Conta');notice('Preferências salvas.')})};
   $('#reminderPrefs').onsubmit=e=>{e.preventDefault();run(async()=>{const days=new FormData(e.target).getAll('days').map(Number);await persist({...db,prefs:{...db.prefs,alertDays:days}});notice('Antecedência salva para novos registros.')})};
+  $('#usageTipsEnabled').onchange=e=>{const el=e.target,enabled=el.checked;clearUsageTip();run(async()=>{try{await persist({...db,prefs:{...db.prefs,tips:enabled}});notice(enabled?'Dicas de uso ativadas.':'Dicas desativadas. Seus lembretes continuam ativos.')}catch(err){el.checked=!enabled;throw err}})};
   $('#password').onsubmit=e=>{e.preventDefault();run(()=>changePass(e.target))};
   $('#identity').onsubmit=e=>{e.preventDefault();run(async()=>{const cfg={...db.cfg,...Object.fromEntries(new FormData(e.target))};if(!/^[A-Za-z0-9_-]{1,12}$/.test(cfg.prefix))throw Error('Prefixo deve ter 1 a 12 letras ou números, sem espaços.');if($('#brandImg').src.startsWith('data:'))cfg.logo=$('#brandImg').src;await persist({...db,cfg});page('Conta');notice('Identidade atualizada para novos documentos.')})};return
  }
@@ -181,6 +183,7 @@ function detail(id){
  s+='<details><summary>Conferir registro e QR Code</summary><small>'+html(r.hash)+'</small>'+button('Comparar conteúdo do QR','qr')+'</details>';render(s)
 }
 async function backPage(){
+ if($('#guide')?.open)return closeGuide(false);
  if(dismissGlass){dismissGlass();return}
  if($('#sheet').open)return closeSheet();
  if($('#inspection').open)return exitInspection();
@@ -194,7 +197,7 @@ async function backPage(){
  }
  page(view==='page'&&tab!=='Conta'?'Início':tab==='Conta'?'Início':tab,filter)
 }
-function nativeBack(){if(dismissGlass||$('#sheet').open||$('#inspection').open||$('#basic').open)return backPage();return run(backPage)}
+function nativeBack(){if($('#guide')?.open)return closeGuide(false);if(dismissGlass||$('#sheet').open||$('#inspection').open||$('#basic').open)return backPage();return run(backPage)}
 async function act(a,v){
  if(a==='hideAlert'){const el=$('#sheet .alert-banner')||$('#banner .alert-banner');el?.remove();return}
  if(a==='evidence'){const el=$('#sources');el.hidden=!el.hidden;return}
@@ -209,6 +212,9 @@ async function act(a,v){
  if(!db)return;
  switch(a){
  case 'dismiss':return;
+ case 'guide':return openGuide(false);
+ case 'guideChapter':return openGuide(false,v);
+ case 'hideUsageTip':return clearUsageTip();
  case 'catalog':return catalogPage(v);
  case 'pickProduct':return catalogPage(v,true);
  case 'selectProduct':return selectProduct(v);

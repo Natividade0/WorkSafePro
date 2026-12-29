@@ -8,6 +8,7 @@ function beginInspection(){
   $('#extra details').open=true;notice('Preencha o texto de todos os itens.');return
  }
  inspectionIndex=Math.max(0,draft.items.findIndex(i=>!i.status));
+ clearUsageTip();
  const dlg=$('#inspection');
  dlg.oncancel=e=>{e.preventDefault();exitInspection()};
  paintInspection(1);dlg.showModal()

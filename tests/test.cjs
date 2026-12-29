@@ -8,7 +8,7 @@ const nodes={}
 global.localStorage={getItem:()=>'',setItem(){},removeItem(){}}
 global.require=require
 vm.runInThisContext(z.gunzipSync(fs.readFileSync(root+'vendor.js.gz')).toString())
-for (const file of ['vault','forms','reports','interface','inspection','catalog','dialogs','agenda','flow','work','ddsdata','ddsdetail','ddsread','ddsvisual','dds','app'])vm.runInThisContext(fs.readFileSync(root+file+'.js','utf8'),{filename:file})
+for (const file of ['vault','forms','reports','interface','inspection','catalog','dialogs','agenda','flow','work','ddsdata','ddsdetail','ddsread','ddsvisual','dds','guide','app'])vm.runInThisContext(fs.readFileSync(root+file+'.js','utf8'),{filename:file})
 async function test(){
  const testSalt=b64(random(16)),k=await derive('teste-local-123',testSalt)
  const pack=await seal({nome:'Ensaio'},k,testSalt)
@@ -17,6 +17,18 @@ async function test(){
  assert.equal(shift('2027-01-01',-1),'2026-12-31')
  const cfg={company:'JMV Serviços Industriais Ltda.',brand:'JMV Soluções Industriais',address:'Matão, SP',color:'#304e79',cnpj:'15.568.755/0001-64',prefix:'SST'}
  db={name:'Teste',email:'teste@example.org',templates:{},records:[],cfg}
+ assert.equal(guideChapters.length,11);assert.equal(new Set(guideChapters.map(c=>c.id)).size,11);assert(guideChapters.every(c=>c.steps.length>=4&&c.example));
+ const guideNow=10*GUIDE_DAY,guideDone={intro:'complete',introAt:guideNow,lastTipAt:0,seenTips:[]};
+ assert.equal(selectUsageTip('home',guideDone,guideNow+GUIDE_DAY-1),null);
+ const tip=selectUsageTip('home',guideDone,guideNow+GUIDE_DAY);assert(tip&&tip.id==='home-shortcuts');
+ const seen={...guideDone,lastTipAt:guideNow+GUIDE_DAY,seenTips:[tip.id]};
+ assert.equal(selectUsageTip('team',seen,seen.lastTipAt+GUIDE_GAP-1),null);
+ assert.equal(selectUsageTip('team',seen,seen.lastTipAt+GUIDE_GAP,false),null);
+ assert.equal(selectUsageTip('team',seen,seen.lastTipAt+GUIDE_GAP).id,'team-link');
+ assert.notEqual(selectUsageTip('home',seen,seen.lastTipAt+GUIDE_GAP)?.id,tip.id);
+ assert.equal(selectUsageTip('home',{...seen,seenTips:guideTips.map(t=>t.id)},seen.lastTipAt+GUIDE_GAP),null);
+ assert(guideTips.every(t=>guideChapters.some(c=>c.id===t.chapter)));
+ uid='guide-account-a';writeGuideState({...guideDone,step:2});assert.equal(guideState().intro,'complete');uid='guide-account-b';assert.equal(guideState().intro,'');uid=undefined;
  assert.equal(ddsTopics.length,300);assert.equal(new Set(ddsTopics.map(t=>t.id)).size,300);
  assert.equal(new Set(ddsTopics.map(t=>normalized(t.title))).size,300);
  assert.equal(ddsTopics.filter(t=>t.group==='height').length,40);

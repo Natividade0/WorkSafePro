@@ -10,4 +10,4 @@ if(location.search==='?2')dueCenter('all');
 if(location.search==='?3'){
  startForm('EPI');$('#record').elements.item.value='Óculos incolor';$('#record').elements.ca.value='';$('#record').elements.qty.value='2';draft.delivery=[{item:'Luva de raspa',ca:'',size:'',qty:'1'}];drawDelivery();catalogPreview();setWorkStatus('Rascunho protegido automaticamente');$('#productPreview').scrollIntoView()
 }
-if(location.search==='?4'){page('Conta');$('#reminderPrefs').closest('details').open=true;$('#reminderPrefs').scrollIntoView({block:'center'})}
+if(location.search==='?4'){page('Conta');openGuide(false,'epi')}

@@ -149,6 +149,7 @@ function drawPeople(){
  $('#ownerSig').innerHTML=(draft.t==='PT'?'<h2>Assinatura do responsável</h2>':'<details '+(draft.signature?'open':'')+'><summary>Assinatura do responsável (opcional)</summary>')+(draft.signature?'<img class="sig" src="'+draft.signature+'">':'')+button(draft.signature?'Refazer assinatura':'Assinar como responsável','sign','owner')+(draft.t==='PT'?'':'</details>')
 }
 function signature(i){
+ clearUsageTip();
  const dlg=$('#basic'),s=i==='owner'?null:draft.signers[i];
  dlg.className='signature-dialog';dlg.oncancel=null;dlg.removeAttribute('aria-labelledby');dlg.setAttribute('aria-label','Coleta de assinatura');
  dlg.innerHTML='<h2>'+html(s?s.name:$('#record').elements.owner.value)+'</h2><p>Assine no espaço abaixo</p><canvas width="900" height="390"></canvas><div class="flex">'+button('Cancelar','cancel')+button('Limpar','sign',i)+'<button type="button" id="accept" class="primary">Confirmar</button></div>';

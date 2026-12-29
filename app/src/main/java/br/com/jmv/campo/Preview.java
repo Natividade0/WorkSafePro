@@ -15,7 +15,6 @@ import java.io.IOException;
 final class Preview {
     private int index;
     private boolean exported;
-    private Bitmap currentBitmap;
     private final Dialog dialog;
     void dismiss(){dialog.dismiss();}
     private final PdfRenderer pdf;
@@ -51,7 +50,7 @@ final class Preview {
         close.setOnClickListener(v->dialog.dismiss());
         dialog.setContentView(root);
         dialog.setOnDismissListener(d->{
-            image.setImageDrawable(null);if(currentBitmap!=null){currentBitmap.recycle();currentBitmap=null;}
+            image.setImageDrawable(null);
             pdf.close();
             // The Android document picker/recipient may still be reading the file.
             // Exported temp files are removed by the app's timed cache cleanup.
@@ -64,7 +63,7 @@ final class Preview {
             Bitmap bitmap=Bitmap.createBitmap(1190,1684,Bitmap.Config.ARGB_8888);
             bitmap.eraseColor(Color.WHITE);
             page.render(bitmap,null,null,PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-            image.setImageBitmap(bitmap);if(currentBitmap!=null)currentBitmap.recycle();currentBitmap=bitmap;
+            image.setImageBitmap(bitmap);
         }
         prev.setEnabled(index>0);next.setEnabled(index+1<pdf.getPageCount());
         label.setText((index+1)+" / "+pdf.getPageCount());

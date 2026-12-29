@@ -24,7 +24,8 @@ function equipmentTags(equipment,site){
 }
 function drawFieldSuggestions(){
  const f=$('#record')?.elements;if(!f)return;
- const ca=$('#knownCa'),tags=$('#knownTags');
+ const ca=$('#knownCa'),tags=$('#knownTags'),sectors=$('#knownSectors');
+ if(sectors){const site=f.site?.value;sectors.innerHTML=options(site?[...new Set(latest().filter(r=>r.final&&!r.archived&&r.f.site===site&&r.f.sector).map(r=>r.f.sector))].slice(0,12):[])}
  if(ca&&draft&&['EPI','EST'].includes(draft.t)){
   const values=caSuggestions(f.item?.value);ca.innerHTML=options(values);
   const choices=$('#caChoices');if(choices){choices.hidden=!!f.ca?.value||!values.length;choices.innerHTML=choices.hidden?'':'<small>CA anteriores • confira o CA do EPI atual</small><div class="flex">'+values.slice(0,3).map(v=>button('CA '+html(v),'useCa',v,'light')).join('')+'</div>'}

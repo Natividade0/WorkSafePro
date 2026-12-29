@@ -75,6 +75,13 @@
   page('Início');startForm('EPI');await click('[data-act=addDelivery]');
   expect(document.querySelectorAll('.delivery-line').length===1,'vários EPIs');expect($('#record').elements.stockMode.value==='direct'&&$('#record').elements.qty.value==='1','entrega direta');expect($('.delivery-line select').options.length>=24,'seletor de EPI adicional');fits('entrega múltipla');
   await click('[data-act=rmDelivery]');expect(!document.querySelector('.delivery-line'),'remover EPI adicional');
+  expect($('#toast [data-act=undoRemoval]'),'desfazer remoção disponível');await click('#toast [data-act=undoRemoval]');expect(document.querySelector('.delivery-line'),'desfazer recupera EPI');
+  await click('[data-act=rmDelivery]');
+  $('#record').requestSubmit();await Promise.resolve();await Promise.resolve();
+  expect(!$('#formIssue').hidden&&!$('#basic').open,'validação inline sem pop-up');expect($('#record').elements.person.getAttribute('aria-invalid')==='true','campo indicado');
+  page('Início');startForm('AGE');expect($('#reminderFields').hidden,'lembretes condicionais');
+  $('#record').elements.due.value=today();$('#record').elements.due.dispatchEvent(new Event('input',{bubbles:true}));expect(!$('#reminderFields').hidden,'antecedência aparece com prazo');
+  startForm('NC');expect($('#correctionEvidence').hidden,'evidência da correção condicional');$('#record').elements.state.value='Concluído';$('#record').elements.state.dispatchEvent(new Event('change',{bubbles:true}));expect(!$('#correctionEvidence').hidden,'evidência após conclusão');
   page('Início');
   db.records.push(...[1,2].map(i=>({id:'C'+i,code:'COL-'+i,rev:1,t:'COL',f:{name:'Colaborador '+i,job:'Função',reg:'M'+i,date:today()},final:true,items:[],photos:[],signers:[]})));
   await act('new','DDS');fits('biblioteca DDS');expect($('#ddsResults').textContent.includes('93 tema(s)'),'93 temas');

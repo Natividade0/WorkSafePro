@@ -55,13 +55,13 @@ function options(list,current){return list.map(x=>{let [v,l]=Array.isArray(x)?x:
 function fields(schema,values){
  const sets={stockMode:[['direct','Somente registrar entrega'],['stock','Baixar do estoque']],states:['Pendente','Em acompanhamento','Concluído','Não aplicável'],events:['Quase acidente','Incidente','Acidente'],moves:['Entrada','Saída avulsa'],people:active('COL').map(r=>[r.id,personName(r.id)]),equipment:catalogList('equipment'),epi:catalogList('epi'),exams,sites:active('OBR').map(r=>r.f.title)};
  return schema.split(' ').filter(Boolean).map(spec=>{
-  let req=spec.endsWith('!'),[k,kind='text']=spec.replace('!','').split(':'),v=values[k]??'',attrs='name="'+k+'" '+(req?'required':'');
+  let req=spec.endsWith('!'),[k,kind='text']=spec.replace('!','').split(':'),v=values[k]??'',attrs='name="'+k+'" '+(req?'required':'')+(k==='ca'?' list="knownCa"':k==='tag'?' list="knownTags"':'');
   if(kind==='epi'&&v&&!sets.epi.includes(v))sets.epi.push(v);
   if(kind==='people'&&v&&!sets.people.some(a=>a[0]===v))sets.people.push([v,personName(v)]);
   let input=kind==='area'?'<textarea '+attrs+(k==='body'&&draft?.t==='DDS'?' class="dds-edit"':'')+'>'+html(v)+'</textarea>':
    ['people','states','moves','events','equipment','epi','stockMode'].includes(kind)?'<select '+attrs+'><option value="">Selecionar</option>'+options(sets[kind],v)+'</select>':
    '<input '+attrs+' type="'+(sets[kind]?'text':kind)+'" '+(kind==='number'?'min="'+(k==='min'?0:1)+'" step="1"':'')+' value="'+html(v)+'" '+(sets[kind]?'list="list'+k+'"':'')+'>'+(sets[kind]?'<datalist id="list'+k+'">'+options(sets[kind])+'</datalist>':'');
-  return '<label>'+(k==='title'&&draft?.t==='DDS'?'Tema do DDS':(k==='stockMode'?'Controle de estoque':labels[k]))+(req?' *':'')+input+'</label>'
+  return '<label data-field="'+k+'">'+(k==='title'&&draft?.t==='DDS'?'Tema do DDS':(k==='stockMode'?'Controle de estoque':labels[k]))+(req?' *':'')+input+'</label>'
  }).join('')
 }
 let draft=null;
@@ -74,31 +74,64 @@ function startForm(t,old,recover=false){
  let f=draft.f;
  if(t==='EPI'){f.qty ||= '1';f.reason ||= 'Entrega';f.stockMode ||= old?.final||old?.prev?'stock':'direct'}
  if(t==='DDS')f.duration ||= '10';
- const mainFields=t==='DDS'?fields('title! duration:number!',f)+'<details id="ddsText" '+(draft.ddsTopic?'':'open')+'><summary>Texto do DDS</summary>'+fields('body:area!',f)+'</details>':fields(schemas[t],f);
- render(pageTitle(types[t],draft.prev?'Nova revisão':'Registro de campo')+'<form id="record"><div class="work-status" id="workStatus" role="status">Salvamento automático ao editar</div>'+
+ if(!old&&f.site){const prior=latest().find(r=>r.final&&!r.archived&&r.f.site===f.site&&r.f.sector);if(prior)f.sector=prior.f.sector}
+ const mainFields=t==='NC'?fields('title! body:area! action:area! due:date! state:states!',f)+'<div id="correctionEvidence">'+fields('close:area',f)+'</div>':t==='DDS'?fields('title! duration:number!',f)+'<details id="ddsText" '+(draft.ddsTopic?'':'open')+'><summary>Texto do DDS</summary>'+fields('body:area!',f)+'</details>':fields(schemas[t],f);
+ render(pageTitle(types[t],draft.prev?'Nova revisão':'Registro de campo')+'<form id="record" novalidate><div class="work-status" id="workStatus" role="status">Salvamento automático ao editar</div><div id="formIssue" class="form-issue" role="alert" hidden></div>'+
  '<details class="box" '+(draft.prev?'open':'')+'><summary>Data, local e responsável</summary><div class="fields">'+fields('date:date! time:time!',f)+'</div>'+fields((t==='OBR'?'':'site:sites sector ')+'owner!'+(draft.prev?' revision!':''),f)+'</details>'+
  (['INS','PT','APR'].includes(t)?'<p>Modelo inicial. Valide os critérios com a empresa, o procedimento da atividade e o fabricante. O aplicativo não libera o serviço.</p>':'')+
- '<div class="box">'+(['INS','EPI','EST'].includes(t)?'<div id="productPreview"></div>':'')+(t==='EPI'?fields('person:people!',f)+button('Cadastrar colaborador','quickWorker','','light')+fields('item:epi! ca! qty:number! size reason',f):mainFields)+'<div id="extra"></div>'+(t==='EPI'?'<details><summary>Controle de estoque (opcional)</summary>'+fields('stockMode:stockMode!',f)+'</details>':'')+'<details><summary>Observações (opcional)</summary>'+fields('notes:area',f)+'</details></div>'+
- (schemas[t].includes('due:')?'<details><summary>Antecedência dos lembretes</summary><div class="flex">'+[60,30,15,7,1,0].map(n=>'<label><input type="checkbox" data-day="'+n+'" '+(draft.alerts.includes(n)?'checked':'')+'>'+(n?n+' dias':'No dia')+'</label>').join('')+'</div><p>Informe as datas conforme o documento ou procedimento da empresa.</p></details>':'')+
+ '<div class="box">'+(['INS','EPI','EST'].includes(t)?'<div id="productPreview"></div>':'')+(t==='EPI'?fields('person:people!',f)+button('Cadastrar colaborador','quickWorker','','light')+fields('item:epi! ca! qty:number!',f)+'<details><summary>Modelo, tamanho e motivo</summary>'+fields('size reason',f)+'</details>':mainFields)+'<div id="extra"></div>'+(t==='INS'?'<datalist id="knownTags"></datalist><div id="tagChoices" class="field-suggestions" hidden></div>':['EPI','EST'].includes(t)?'<datalist id="knownCa"></datalist><div id="caChoices" class="field-suggestions" hidden></div>':'')+(t==='EPI'?'<details><summary>Controle de estoque (opcional)</summary>'+fields('stockMode:stockMode!',f)+'</details>':'')+'<details><summary>Observações (opcional)</summary>'+fields('notes:area',f)+'</details></div>'+
+ (schemas[t].includes('due:')?'<details id="reminderFields"><summary>Antecedência dos lembretes</summary><div class="flex">'+[60,30,15,7,1,0].map(n=>'<label><input type="checkbox" data-day="'+n+'" '+(draft.alerts.includes(n)?'checked':'')+'>'+(n?n+' dias':'No dia')+'</label>').join('')+'</div><p>Informe as datas conforme o documento ou procedimento da empresa.</p></details>':'')+
  '<h2>'+(t==='DDS'?'Foto do DDS':'Evidências (opcional)')+'</h2><div class="flex">'+button('Tirar foto','camera')+button('Galeria','gallery')+button('Anexar PDF','attach')+'</div><div id="photos"></div>'+
  (['DDS','PT','APR'].includes(t)?'<h2>Participantes</h2><p>Confira o conteúdo antes de assinar. Alterar os campos após a assinatura exige nova coleta.</p><div class="flex"><select id="who"><option value="">Selecionar colaborador</option>'+options(active('COL').map(r=>[r.id,personName(r.id)]))+'</select>'+button('Adicionar','addPerson')+button('Avulso','guest')+'</div><details><summary>Adicionar vários colaboradores</summary><div id="teamPick"></div></details>':'')+
  '<div id="people"></div><div id="ownerSig"></div><div class="flex">'+button('Salvar rascunho','saveDraft')+'<button class="primary">Finalizar</button></div>'+button('Descartar edição','discardDraft','','light wide')+'</form>',true);
  const form=$('#record');
  if(t==='INS'){
   const select=form.elements.equipment;
-  select.onchange=()=>{const name=select.value;draft.items=(db.templates[name]??checks[name]??'').split('|').filter(Boolean).map(text=>({text,status:'',note:''}));drawItems();catalogPreview()};
+  select.onchange=()=>{const name=select.value;draft.items=(db.templates[name]??checks[name]??'').split('|').filter(Boolean).map(text=>({text,status:'',note:''}));drawItems();catalogPreview();drawFieldSuggestions()};
   drawItems()
  }
+ if(['EPI','EST'].includes(t)){
+  let selectedItem=form.elements.item.value;form.elements.item.onchange=()=>{if(selectedItem!==form.elements.item.value){if(selectedItem){form.elements.ca.value='';if(form.elements.size)form.elements.size.value=''}selectedItem=form.elements.item.value;invalidate();drawFieldSuggestions();queueCheckpoint()}};
+ }
  if(t==='EPI'){
-  let selectedItem=form.elements.item.value;form.elements.item.onchange=()=>{if(selectedItem!==form.elements.item.value){if(selectedItem){form.elements.ca.value='';form.elements.size.value=''}selectedItem=form.elements.item.value;invalidate();queueCheckpoint()}};
   form.elements.person.onchange=()=>{draft.signers=active('COL').filter(c=>c.id===form.elements.person.value).map(c=>({id:c.id,name:c.f.name,job:c.f.job,reg:c.f.reg}));drawPeople()};
   if(!draft.signers.length&&form.elements.person.value)form.elements.person.onchange();drawDelivery()
  }
- form.addEventListener('input',e=>{if(!e.target.closest?.('#who,#teamPick'))invalidate();queueCheckpoint()});
- form.addEventListener('change',queueCheckpoint);
+ form.addEventListener('input',e=>{if(!e.target.closest?.('#who,#teamPick'))invalidate();clearFormIssue(e.target);syncConditionalFields();if(['ca','tag'].includes(e.target.name))drawFieldSuggestions();queueCheckpoint()});
+ form.addEventListener('change',()=>{syncConditionalFields();drawFieldSuggestions();queueCheckpoint()});
  if(['INS','EPI','EST'].includes(t)){catalogPreview();const el=form.elements[t==='INS'?'equipment':'item'];el.addEventListener?.('input',catalogPreview);el.addEventListener?.('change',catalogPreview)}
- drawPhotos();drawPeople();if(['DDS','PT','APR'].includes(t))drawTeamChoices();
+ drawPhotos();drawPeople();if(['DDS','PT','APR'].includes(t))drawTeamChoices();syncConditionalFields();drawFieldSuggestions();
  form.onsubmit=e=>{e.preventDefault();run(()=>saveRecord(true))}
+}
+class FormIssue extends Error{
+ constructor(message,field){super(message);this.field=field}
+}
+function issue(message,field){throw new FormIssue(message,field)}
+function clearFormIssue(el){
+ const box=$('#formIssue');if(box){box.hidden=true;box.textContent=''}
+ el?.removeAttribute?.('aria-invalid')
+}
+function revealFormIssue(error){
+ const el=typeof error.field==='string'?$('#record')?.elements?.[error.field]:error.field;
+ const box=$('#formIssue');
+ if(!box)return notice(error.message);
+ box.textContent=error.message;box.hidden=false;
+ if(el){
+  let section=el.closest?.('details');
+  while(section){section.open=true;section=section.parentElement?.closest('details')}
+  el.setAttribute?.('aria-invalid','true');el.focus?.({preventScroll:true});el.scrollIntoView?.({block:'center',behavior:'auto'});
+ }else box.scrollIntoView?.({block:'center',behavior:'auto'})
+}
+function formValidation(form,f,t){
+ for(const el of form.querySelectorAll('input,select,textarea')){
+  if(el.disabled||!el.required&&!el.value)continue;
+  const label=el.name?labels[el.name]||el.name:labels[el.dataset?.key]||'Campo do formulário';
+  if(el.required&&!String(el.value||'').trim())issue('Preencha: '+label+'.',el);
+  if(el.validity&&!el.validity.valid)issue('Confira: '+label+'. Informe um valor válido.',el);
+ }
+ for(const k of ['date','due','start'])if(f[k]&&!validDate(f[k]))issue('Informe uma data válida em '+labels[k]+'.',k);
+ if(t==='DDS'&&!validQty(f.duration))issue('Informe a duração do DDS em minutos inteiros.','duration');
+ if(t==='COL'&&f.reg&&active(t).some(r=>normalized(r.f.reg)===normalized(f.reg)&&r.id!==draft.prev&&r.id!==draft.id))issue('Matrícula já cadastrada. Confira o cadastro existente.','reg');
 }
 function invalidate(){
  if(draft.signature||draft.signers.some(s=>s.sig)){
@@ -127,32 +160,43 @@ function signature(i){
  c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);lastPoint=xy(e);ctx.beginPath();ctx.moveTo(...lastPoint)};
  c.onpointermove=e=>{if(!lastPoint)return;let p=xy(e);length+=Math.hypot(p[0]-lastPoint[0],p[1]-lastPoint[1]);lastPoint=p;ctx.lineTo(...p);ctx.stroke()};
  c.onpointerup=c.onpointercancel=()=>lastPoint=null;
- $('#accept').onclick=()=>{if(length<32)return;const data=c.toDataURL();if(s)s.sig=data;else draft.signature=data;dlg.close();drawPeople();queueCheckpoint()}
+ $('#accept').onclick=()=>{if(length<32){notice('Assine no espaço indicado antes de confirmar.');return}const data=c.toDataURL();if(s)s.sig=data;else draft.signature=data;dlg.close();drawPeople();queueCheckpoint(true)}
 }
 function drawPhotos(){
- $('#photos').innerHTML=draft.photos.map((p,i)=>'<div class="box">'+(p.pdf?html(p.name):button('<img class="pic" src="'+p.data+'" alt="Ampliar evidência">','photo',i,'photo-button'))+'<input data-caption="'+i+'" value="'+html(p.caption)+'" placeholder="Legenda, local ou identificação">'+button('Remover','rmPhoto',i,'light')+'</div>').join('');
+ $('#photos').innerHTML=draft.photos.map((p,i)=>'<div class="box">'+(p.pdf?html(p.name):button('<img class="pic" loading="lazy" decoding="async" src="'+p.data+'" alt="Ampliar evidência">','photo',i,'photo-button'))+'<small>'+html(p.name||'Evidência')+' · '+Math.max(1,Math.round(p.data.length*.75/1024))+' KB</small>'+'<input data-caption="'+i+'" value="'+html(p.caption)+'" placeholder="Legenda, local ou identificação">'+button('Remover','rmPhoto',i,'light')+'</div>').join('');
  $('#photos').oninput=e=>draft.photos[e.target.dataset.caption].caption=e.target.value
 }
 function imageOf(src){return new Promise((ok,fail)=>{let im=new Image;im.onload=()=>ok(im);im.onerror=()=>fail(Error('Imagem inválida.'));im.src=src})}
-async function jpeg(src){
- let im=await imageOf(src),scale=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');
- c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);let ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)
+async function jpeg(src,max=1600,quality=.85){
+ let im=await imageOf(src),scale=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');
+ c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);let ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',quality)
 }
 function pick(kind,index=null){
- let el=document.createElement('input');el.type='file';el.accept=kind==='attach'?'application/pdf':'image/*';if(kind==='camera')el.setAttribute('capture','environment');
+ const editing=draft?.id,caption=index===null?'':'Item '+(index+1)+' • '+draft.items[index].text;
+ const el=document.createElement('input');el.type='file';el.accept=kind==='attach'?'application/pdf':'image/*';
+ if(kind==='camera')el.setAttribute('capture','environment');if(kind==='gallery')el.multiple=true;
  el.onchange=()=>run(async()=>{
-  let f=el.files[0];if(!f)return;
-  if(f.size>15000000)throw Error('Limite de 15 MB por anexo.');
-  let url=URL.createObjectURL(f);
-  try{
-   if(kind==='logo'){$('#brandImg').src=await jpeg(url);return}
-   let pdf=kind==='attach';if(pdf&&await f.slice(0,5).text()!=='%PDF-')throw Error('Selecione um PDF.');
-   let data=pdf?b64(await f.arrayBuffer()):await jpeg(url);
-   invalidate();
-   const caption=index===null?'':'Item '+(index+1)+' • '+draft.items[index].text;
-   draft.photos.push({pdf,name:f.name,data,caption,at:new Date().toLocaleString('pt-BR')});drawPhotos();queueCheckpoint();
-   if(index!==null&&$('#inspection').open)$('#photoState').textContent='Foto adicionada ao item '+(index+1)
-  }finally{URL.revokeObjectURL(url)}
+  const files=[...el.files];if(!files.length)return;
+  if(kind!=='logo'&&(!draft||draft.id!==editing))return notice('A ficha mudou. Selecione as evidências novamente.');
+  if(files.length>10)throw Error('Selecione até 10 fotos de cada vez.');
+  let added=0,skipped=0;
+  for(const f of files){
+   if(f.size>15000000){skipped++;continue}
+   const url=URL.createObjectURL(f);let data;
+   const pdf=kind==='attach';
+   try{
+    if(kind==='logo'){$('#brandImg').src=await jpeg(url);return}
+    if(pdf&&await f.slice(0,5).text()!=='%PDF-'){skipped++;continue}
+    data=pdf?b64(await f.arrayBuffer()):await jpeg(url,2048,.90);
+   }catch(e){if(kind==='logo')throw e;skipped++;continue}
+   finally{URL.revokeObjectURL(url)}
+   if(draft.photos.some(p=>p.data===data&&p.caption===caption)){skipped++;continue}
+   invalidate();draft.photos.push({pdf,name:f.name,data,caption,at:new Date().toLocaleString('pt-BR')});added++;
+   // Persist each successfully processed evidence before beginning the next.
+   drawPhotos();await flushCheckpoint();
+  }
+  if(index!==null&&$('#inspection').open&&inspectionIndex===index)$('#photoState').textContent=added?added+' evidência(s) adicionada(s) ao item '+(index+1):'Nenhuma nova evidência';
+  if(added||skipped)notice(added+' evidência(s) adicionada(s)'+(skipped?' • '+skipped+' ignorada(s): repetida, inválida ou acima de 15 MB.':''));
  });el.click()
 }
 async function saveRecord(final){
@@ -162,9 +206,7 @@ async function saveRecord(final){
  for(const k of ['sourceCode','completedAt'])if(draft.f[k])f[k]=draft.f[k];
  if(t==='EPI'&&!f.stockMode)f.stockMode=draft.f.stockMode||'direct';
  if(final){
-  for(const el of form.querySelectorAll('[required]'))if(!el.value.trim())throw Error('Preencha os campos obrigatórios.');
-  if(t==='COL'&&f.reg&&active(t).some(r=>normalized(r.f.reg)===normalized(f.reg)&&r.id!==draft.prev&&r.id!==draft.id))throw Error('Matrícula já cadastrada.');
-  if(f.due&&!validDate(f.due))throw Error('Informe uma data de vencimento válida.');
+  formValidation(form,f,t);
   if(t==='AGE'&&f.state==='Concluído'&&!f.completedAt)f.completedAt=new Date().toLocaleString('pt-BR');
   if(t==='AGE'&&f.state!=='Concluído')delete f.completedAt;
   if(t==='INS'){
@@ -174,13 +216,21 @@ async function saveRecord(final){
   if(['DDS','EPI','PT'].includes(t)&&(!draft.signers.length||draft.signers.some(s=>!s.sig)))throw Error(t==='EPI'?'Colete a assinatura do colaborador.':'Colete as assinaturas dos participantes.');
   if(t==='EPI'&&(draft.signers.length!==1||draft.signers[0].id!==f.person))throw Error('Selecione o colaborador e recolha sua assinatura.');
   if(t==='PT'&&!draft.signature)throw Error('Colete a assinatura do responsável.');
-  if(['EPI','EST'].includes(t))validateMovements(t,f,draft.delivery||[],draft.prev)
+  if(['EPI','EST'].includes(t))validateMovements(t,f,draft.delivery||[],draft.prev);
+  const warning=duplicateWarning(t,f,draft.prev,draft.id,draft.delivery||[]);
+  if(warning&&!await ask('Conferir informações',warning,'Continuar','DOC'))return
  }
+ form.inert=true;
+ let r,linkedIssue;
+ try{
+ // A final tap captures the latest edit even if the regular debounce has not fired.
+ await flushCheckpoint().catch(()=>{});
  const now=new Date().toLocaleString('pt-BR');
- let r={...draft,f,final,alerts:Array.from(form.querySelectorAll('[data-day]:checked'),x=>Number(x.dataset.day)),cfg:{...db.cfg},issued:now,id:draft.id||crypto.randomUUID(),code:draft.code||db.cfg.prefix+'-'+t+'-'+String(db.records.length+1).padStart(5,'0'),rev:draft.prev?get(draft.prev).rev+1:1};
+ r={...draft,f,final,alerts:Array.from(form.querySelectorAll('[data-day]:checked'),x=>Number(x.dataset.day)),cfg:{...db.cfg},issued:now,id:draft.id||crypto.randomUUID(),code:draft.code||db.cfg.prefix+'-'+t+'-'+String(db.records.length+1).padStart(5,'0'),rev:draft.prev?get(draft.prev).rev+1:1};
  if(t==='REL')r.metrics=recordTypes().map(([k])=>k).filter(k=>k!=='REL').map(k=>[types[k],active(k).filter(x=>x.f.date.startsWith(f.month)&&(!f.site||x.f.site===f.site)).length]);
  delete r.hash;r.hash=await digest(JSON.stringify(r));
- const records=[r,...db.records.filter(x=>x.id!==r.id)],issue=await derivedIssue(r,records);if(issue)records.unshift(issue);
- await persist({...db,updated:now,records});
- await clearWorking().catch(()=>notice('Registro salvo. Não foi possível limpar a cópia automática.'));draft=null;detail(r.id);notice(issue?'Inspeção finalizada. Pendência criada na Central de prazos.':final?'Registro finalizado.':'Rascunho salvo.');if(r.f.due&&final&&!localStorage.getItem('askedNotifications'+uid)){localStorage.setItem('askedNotifications'+uid,'1');window.Device?.permission()}
+ const records=[r,...db.records.filter(x=>x.id!==r.id)];linkedIssue=await derivedIssue(r,records);if(linkedIssue)records.unshift(linkedIssue);
+ await persist({...db,updated:now,records},true)
+ }finally{form.inert=false}
+ draft=null;detail(r.id);notice(linkedIssue?'Inspeção finalizada. Pendência criada na Central de prazos.':final?'Registro finalizado.':'Rascunho salvo.');if(r.f.due&&final&&!localStorage.getItem('askedNotifications'+uid)){localStorage.setItem('askedNotifications'+uid,'1');window.Device?.permission()}
 }

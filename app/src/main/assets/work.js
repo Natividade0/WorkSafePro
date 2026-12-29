@@ -1,7 +1,7 @@
 'use strict';
 // Um registro em edição por conta. A cópia de recuperação é criptografada
 // separadamente, sem transformar um formulário incompleto em registro oficial.
-let working=null,workTimer,workWrites=Promise.resolve(),lastWorkText='',workGeneration=0;
+let working=null,workTimer,workWrites=Promise.resolve(),lastWorkText='',workGeneration=0,committingDraft=false;
 const workKey=id=>id+':working';
 const canCheckpoint=()=>!!(db&&uid&&key&&salt);
 function snapshotForm(){
@@ -12,14 +12,14 @@ function snapshotForm(){
 function setWorkStatus(text){
  const el=$('#workStatus');if(el)el.textContent=text
 }
-function queueCheckpoint(){
- if(!canCheckpoint()||!draft||!$('#record'))return;
+function queueCheckpoint(immediate=false){
+ if(committingDraft||!canCheckpoint()||!draft||!$('#record'))return;
  setWorkStatus('Salvando automaticamente…');
- clearTimeout(workTimer);workTimer=setTimeout(()=>flushCheckpoint().catch(()=>{}),450)
+ clearTimeout(workTimer);if(immediate){flushCheckpoint().catch(()=>{});return}workTimer=setTimeout(()=>flushCheckpoint().catch(()=>{}),220)
 }
 async function flushCheckpoint(){
  clearTimeout(workTimer);
- if(!canCheckpoint()||!draft||!$('#record'))return workWrites;
+ if(committingDraft||!canCheckpoint()||!draft||!$('#record'))return workWrites;
  const data=snapshotForm(),serialized=JSON.stringify(data);
  if(serialized===lastWorkText){await workWrites;setWorkStatus('Rascunho protegido automaticamente');return}
  const id=uid,k=key,s=salt,generation=workGeneration;
@@ -63,8 +63,8 @@ async function archiveRetiredWorking(show=false){
  if(existing?.final){await clearWorking();if(show)detail(existing.id);return}
  const r={...d,final:false,id:d.id||crypto.randomUUID(),cfg:d.cfg||{...db.cfg},issued:d.issued||now,code:d.code||db.cfg.prefix+'-'+d.t+'-'+String(db.records.length+1).padStart(5,'0'),rev:d.prev?(get(d.prev)?.rev||0)+1:d.rev||1};
  delete r.hash;r.hash=await digest(JSON.stringify(r));
- await persist({...db,updated:now,records:[r,...db.records.filter(x=>x.id!==r.id)]});
- await clearWorking();if(show)detail(r.id);
+ await persist({...db,updated:now,records:[r,...db.records.filter(x=>x.id!==r.id)]},true);
+ if(show)detail(r.id);
 }
 function resumeWorking(){
  if(!working)return;
@@ -73,10 +73,11 @@ function resumeWorking(){
  view='form';startForm(w.draft.t,w.draft,true);lastWorkText=JSON.stringify(w.draft);setWorkStatus('Rascunho recuperado')
 }
 async function allowNewForm(){
+ if(draft&&$('#record'))await flushCheckpoint();
  if(!working)return true;
  if(!canCreateType(working.draft.t)){await archiveRetiredWorking();return true}
  // Move the current recoverable draft into the ordinary history before making a new one.
- resumeWorking();
+ await resumeWorking();
  await saveRecord(false);
  return true
 }
@@ -86,7 +87,7 @@ function recoveryCard(){
 }
 async function secureBackup(){
  // Inclui a cópia em edição, se houver, sem alterar o banco de registros.
- await workWrites.catch(()=>{});
+ if(draft&&$('#record')&&!committingDraft)await flushCheckpoint();else await workWrites.catch(()=>{});
  return seal(working?{...db,working}:db,key,salt)
 }
 function nativePause(){flushCheckpoint().catch(()=>{})}

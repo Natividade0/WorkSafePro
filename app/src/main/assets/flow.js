@@ -3,13 +3,67 @@ const deliveryFields=['item','ca','size','qty'];
 const isDeliveryLine=x=>!!x&&deliveryFields.every(k=>typeof x[k]==='string');
 const deliveryLines=r=>[r.f,...(r.delivery||[])];
 const validQty=n=>Number.isSafeInteger(Number(n))&&Number(n)>0;
+// Suggestions come only from previously finalized records on this account.
+// Never assume that a previous CA/model applies to a new delivery.
+function caSuggestions(item){
+ if(!item)return [];
+ const seen=new Set(),out=[];
+ for(const r of latest()){
+  if(!r.final||r.archived||!['EPI','EST'].includes(r.t))continue;
+  for(const l of r.t==='EPI'?deliveryLines(r):[r.f]){
+   const ca=String(l.ca||'').trim();
+   if(normalized(l.item)!==normalized(item)||!ca||seen.has(ca))continue;
+   seen.add(ca);out.push(ca);if(out.length===8)return out;
+  }
+ }
+ return out
+}
+function equipmentTags(equipment,site){
+ if(!equipment)return [];
+ return [...new Set(active('INS').filter(r=>normalized(r.f.equipment)===normalized(equipment)&&normalized(r.f.site)===normalized(site)).map(r=>String(r.f.tag||'').trim()).filter(Boolean))].slice(0,12)
+}
+function drawFieldSuggestions(){
+ const f=$('#record')?.elements;if(!f)return;
+ const ca=$('#knownCa'),tags=$('#knownTags');
+ if(ca&&draft&&['EPI','EST'].includes(draft.t)){
+  const values=caSuggestions(f.item?.value);ca.innerHTML=options(values);
+  const choices=$('#caChoices');if(choices){choices.hidden=!!f.ca?.value||!values.length;choices.innerHTML=choices.hidden?'':'<small>CA anteriores • confira o CA do EPI atual</small><div class="flex">'+values.slice(0,3).map(v=>button('CA '+html(v),'useCa',v,'light')).join('')+'</div>'}
+ }
+ if(tags&&draft?.t==='INS'){
+  const values=equipmentTags(f.equipment?.value,f.site?.value);tags.innerHTML=options(values);
+  const choices=$('#tagChoices');if(choices){choices.hidden=!!f.tag?.value||!values.length;choices.innerHTML=choices.hidden?'':'<small>Identificações já utilizadas neste local</small><div class="flex">'+values.slice(0,3).map(v=>button(html(v),'useTag',v,'light')).join('')+'</div>'}
+ }
+}
+function syncConditionalFields(){
+ const f=$('#record')?.elements;if(!f||!draft)return;
+ const el=$('#reminderFields');if(el)el.hidden=!f.due?.value;
+ const close=$('#correctionEvidence');if(close)close.hidden=f.state?.value!=='Concluído'&&!f.close?.value;
+}
+function samePerson(id,other){
+ return !!id&&!!other&&(id===other||!!get(id)?.code&&get(id).code===get(other)?.code);
+}
+function duplicateWarning(t,f,previous,id,extra=[]){
+ const list=active(t).filter(r=>r.id!==previous&&r.id!==id);
+ if(t==='COL'&&!f.reg&&list.some(r=>normalized(r.f.name)===normalized(f.name)))return 'Já existe um colaborador com esse nome. Se for outra pessoa, você pode continuar; informe a matrícula se disponível.';
+ if(t==='AGE'&&f.person&&list.some(r=>!doneState(r)&&samePerson(r.f.person,f.person)&&normalized(r.f.title)===normalized(f.title)&&r.f.due===f.due))return 'Já existe um lembrete pendente para esse colaborador, assunto e vencimento. Deseja manter os dois?';
+ if(t==='EPI'){
+  const seen=new Set();
+  for(const l of [f,...extra]){
+   const k=normalized(l.item)+'|'+normalized(l.ca)+'|'+normalized(l.size);
+   if(seen.has(k))return 'O mesmo EPI, CA e tamanho aparece mais de uma vez. Confira as quantidades antes de continuar.';
+   seen.add(k)
+  }
+ }
+ return ''
+}
+
 function requiredDelivery(line){return !!line.item?.trim()&&!!line.ca?.trim()&&validQty(line.qty)}
 function drawDelivery(){
  const el=$('#extra');if(!el||draft.t!=='EPI')return;
  el.innerHTML='<div class="bar"><b>EPIs adicionais</b>'+button(icon('plus')+' Adicionar','addDelivery','','light')+'</div>'+
  (draft.delivery||[]).map((line,i)=>'<div class="box delivery-line"><div class="bar"><b>Item '+(i+2)+'</b>'+button('Remover','rmDelivery',i,'light')+'</div>'+
- deliveryFields.map(k=>k==='item'?'<label>EPI<select required data-delivery="'+i+'" data-key="item"><option value="">Selecionar EPI</option>'+options([...new Set([...catalogList('epi'),...(line.item?[line.item]:[])])],line.item)+'</select></label>':'<label>'+labels[k]+'<input data-delivery="'+i+'" data-key="'+k+'" value="'+html(line[k])+'" '+(k==='qty'?'type="number" min="1" step="1"':'type="text"')+(k==='size'?'':' required')+'></label>').join('')+'</div>').join('');
- el.oninput=e=>{const d=e.target.dataset;if(d.delivery!=null){const line=draft.delivery[+d.delivery];if(d.key==='item'&&line.item&&line.item!==e.target.value){line.ca='';line.size='';line.item=e.target.value;drawDelivery()}else line[d.key]=e.target.value;queueCheckpoint()}}
+ deliveryFields.map(k=>k==='item'?'<label>EPI<select required data-delivery="'+i+'" data-key="item"><option value="">Selecionar EPI</option>'+options([...new Set([...catalogList('epi'),...(line.item?[line.item]:[])])],line.item)+'</select></label>':'<label>'+labels[k]+'<input data-delivery="'+i+'" data-key="'+k+'" value="'+html(line[k])+'" '+(k==='qty'?'type="number" min="1" step="1"':k==='ca'?'type="text" list="caExtra'+i+'"':'type="text"')+(k==='size'?'':' required')+'>'+(k==='ca'?'<datalist id="caExtra'+i+'">'+options(caSuggestions(line.item))+'</datalist>':'')+'</label>').join('')+'</div>').join('');
+ el.oninput=e=>{const d=e.target.dataset;if(d.delivery!=null){const line=draft.delivery[+d.delivery];if(d.key==='item'&&line.item!==e.target.value){if(line.item){line.ca='';line.size=''}line.item=e.target.value;drawDelivery()}else line[d.key]=e.target.value;queueCheckpoint()}}
 }
 function addTeam(){
  const chosen=[...document.querySelectorAll('#teamPick input:checked')].map(el=>get(el.value)).filter(r=>r&&!draft.signers.some(s=>s.id===r.id||get(s.id)?.code===r.code));
@@ -43,6 +97,7 @@ async function quickWorker(){
  if(!f?.name.trim())return;
  const name=f.name.trim(),job=(f.job||'').trim(),reg=(f.reg||'').trim();
  if(reg&&active('COL').some(r=>normalized(r.f.reg)===normalized(reg)))throw Error('Matrícula já cadastrada. Selecione o colaborador na lista.');
+ const warning=duplicateWarning('COL',{name,reg},null,null);if(warning&&!await ask('Conferir cadastro',warning,'Cadastrar mesmo assim','Equipe'))return;
  const now=new Date(),r={t:'COL',id:crypto.randomUUID(),f:{name,job,reg,date:today(),time:now.toTimeString().slice(0,5),owner:db.name,site:db.cfg.site||''},code:db.cfg.prefix+'-COL-'+String(db.records.length+1).padStart(5,'0'),rev:1,final:true,issued:now.toLocaleString('pt-BR'),cfg:{...db.cfg},photos:[],signers:[],items:[],alerts:[]};
  r.hash=await digest(JSON.stringify(r));await persist({...db,records:[r,...db.records]});
  const select=$('#record').elements.person;select.add(new Option(personName(r.id),r.id));select.value=r.id;select.dispatchEvent(new Event('change',{bubbles:true}));queueCheckpoint();notice('Colaborador cadastrado e selecionado.');

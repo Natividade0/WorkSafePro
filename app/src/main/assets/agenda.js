@@ -58,5 +58,5 @@ async function renewDue(r){
  const form=$('#record'),source=r.f;
  for(const k of ['title','person','site','sector','trainer'])if(form.elements[k]){const value=k==='person'&&source.person?active('COL').find(x=>x.code===get(source.person)?.code)?.id||source.person:source[k]||'';if(k==='person'&&value&&![...form.elements[k].options].some(o=>o.value===value))form.elements[k].add(new Option(personName(value),value));form.elements[k].value=value}
  // Data de validade deve ser informada a partir do documento real.
- form.elements.due.value='';form.elements.due.focus();queueCheckpoint()
+ form.elements.due.value='';syncConditionalFields();form.elements.due.focus();queueCheckpoint()
 }

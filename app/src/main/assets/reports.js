@@ -3,12 +3,22 @@ function titleOf(r){
 }
 function entries(r){return Object.entries(r.f).filter(([k,v])=>v&&labels[k]).map(([k,v])=>[k==='title'&&r.t==='DDS'?'Tema do DDS':labels[k],['due','date','start'].includes(k)?fmt(v):fieldValue(k,v)])}
 function checkHash(r){let {hash,...content}=r;return digest(JSON.stringify(content)).then(x=>x===hash)}
+function pdfSegment(value,length=52){
+ return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,length)
+}
+function reportFileName(records,context={},stamp=Date.now()){
+ const r=records[0];
+ // Avoid collaborator names in filenames: readable type, date, identifier and revision.
+ const base=context.daily?'SST-Diario-'+pdfSegment(context.daily):records.length===1?
+  [pdfSegment(types[r.t]),pdfSegment(r.f.date),pdfSegment(r.code,36),'R'+r.rev].filter(Boolean).join('-'):'SST-Documentos-'+today()+'-'+records.length;
+ return base+'-'+stamp+'.pdf'
+}
 async function report(records,action,context={}){
  const {PDFDocument,StandardFonts,rgb}=PDFLib;
  const pdf=await PDFDocument.create(),plain=await pdf.embedFont(StandardFonts.Helvetica),bold=await pdf.embedFont(StandardFonts.HelveticaBold);
  pdf.setTitle(context.daily?'Relatório diário de atividades • SST Campo':records.length===1?types[records[0].t]:'Central de documentos • SST Campo');
  const ink=rgb(.075,.125,.2),muted=rgb(.28,.34,.42),pale=rgb(.94,.96,.98),white=rgb(1,1,1);
- let pg,y,pageNo=0;
+ let pg,y,pageNo=0;const logos=new Map();
  const clean=s=>String(s).replace(/\t/g,'    ').replace(/[^\x20-\x7e\xa0-\xff•—–“”’…]/gu,'?');
  function box(x,top,w,h,color){pg.drawRectangle({x,y:842-top-h,width:w,height:h,color})}
  function line(s,x,top,size=10,font=plain,color=ink){pg.drawText(clean(s),{x,y:842-top-size,size,font,color})}
@@ -50,7 +60,8 @@ async function report(records,action,context={}){
  }
  for(const r of records){
   if(!await checkHash(r))throw Error('O registro não passou na verificação de integridade.');
-  const cfg=r.cfg,accent=rgb(...cfg.color.slice(1).match(/../g).map(n=>parseInt(n,16)/255)),logo=await pdf.embedJpg(await jpeg(cfg.logo||'jmv.webp'));
+  const cfg=r.cfg,accent=rgb(...cfg.color.slice(1).match(/../g).map(n=>parseInt(n,16)/255)),logoKey=cfg.logo||'jmv.webp';
+  if(!logos.has(logoKey))logos.set(logoKey,await pdf.embedJpg(await jpeg(logoKey)));const logo=logos.get(logoKey);
   const qr=new QRCode(6,1);qr.addData(r.code+' / '+r.rev+' / '+r.hash);qr.make();
   const pages=[];
   function place(img,x,y,w,h){
@@ -151,8 +162,7 @@ async function report(records,action,context={}){
  }
  let raw=await pdf.save(),hash=await digest(raw),trailer=enc.encode('\n%SST:'+hash+'\n'),output=new Uint8Array(raw.length+trailer.length);
  output.set(raw);output.set(trailer,raw.length);
- let name=context.daily?'SST-Diario-'+context.daily:records.length===1?records[0].code+'-R'+records[0].rev:'SST-Lote';
- sendFile(name+'-'+Date.now()+'.pdf',output,action)
+ sendFile(reportFileName(records,context),output,action)
 }
 async function verify(file){
  const raw=new Uint8Array(await file.arrayBuffer()),last=dec.decode(raw.slice(-71));

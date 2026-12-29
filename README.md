@@ -64,3 +64,13 @@ O arquivo de prévia do GitHub Actions mostra dados de teste e quatro telas rend
 - 75 novas ilustrações conceituais em três atlas, além das imagens de catálogo existentes, com seleção por assunto, fluxograma de discussão individual e desenhos de efeito pendular/distância livre quando pertinentes. Imagens não são fotografias reais do serviço nem instruções de dimensionamento.
 - Leitor com tamanho inicial de 19 px, ajustável a 21 ou 23 px; índice de seções, texto armazenado integralmente na ficha e PDF em corpo maior. Ilustrações do tema são separadas da evidência fotográfica e somente exportadas com registro de nova edição sem alteração do texto/título. Rascunhos, registros, favoritos e temas pessoais anteriores não são reescritos.
 - A fonte editorial está em scripts/dds-editorial.tsv; para regenerar a extensão estática, execute `node scripts/compile-dds.cjs`. O teste verifica quantidade, palavras por artigo, imagens e cobertura de todos os IDs. Valide tecnicamente a aplicabilidade das medidas à atividade com a organização.
+
+
+### 1.8.0 — melhoria da rotina pessoal, sem IA
+- Sugestões de CA e identificação de equipamento baseadas em registros finalizados locais; não preenchem automaticamente CA de um EPI novo nem respostas de inspeção. Setor sugerido somente quando há unidade padrão correspondente.
+- Campos de antecedência, correção, detalhes do EPI e mensagens de validação contextualizados. Avisos de possíveis duplicidades permitem confirmar homônimos ou registros legítimos.
+- Desfazer a última remoção de uma evidência, participante, EPI adicional ou item de checklist por nove segundos, enquanto a ficha estiver aberta. Assinaturas invalidadas exigem nova coleta.
+- Importação de até dez imagens por vez pela galeria (sujeita ao seletor Android), até 15 MB por arquivo; fotos preservam a proporção com limite de 2048 px e JPEG 90%. Anexos PDF não são recomprimidos.
+- Exportação com nome legível, data, código e revisão, sem o nome do colaborador. Prévia nativa permite salvar e compartilhar o mesmo PDF.
+- Cópia automática criptografada mais rápida (220 ms; imediata em ações importantes); gravação da ficha e limpeza da recuperação em uma única transação. A cópia manual inclui a última edição disponível. Interrupções abruptas ainda podem afetar alterações que não chegaram ao armazenamento.
+- Sem chamadas a serviços de IA, OCR ou voz. Identidade, layout, módulos e registros existentes preservados.

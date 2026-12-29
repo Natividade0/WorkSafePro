@@ -37,14 +37,14 @@ function showSelection(){
 }
 function chooseStatus(index){
  const it=draft.items[inspectionIndex],value=answers[index];
- if(it.status!==value){invalidate();it.status=value;queueCheckpoint()}
+ if(it.status!==value){invalidate();it.status=value;queueCheckpoint(true)}
  showSelection()
 }
 function moveItem(direction){
  const next=inspectionIndex+direction;
  if(next>=draft.items.length)return exitInspection();
  if(next<0)return;
- inspectionIndex=next;paintInspection(direction)
+ inspectionIndex=next;paintInspection(direction);queueCheckpoint(true)
 }
 function exitInspection(){
  const dlg=$('#inspection');dlg.close();dlg.innerHTML='';

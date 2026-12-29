@@ -58,10 +58,19 @@ async function automatic(pack){
   sendFile('SST-'+Date.now()+'.sst',enc.encode(JSON.stringify(working?await secureBackup():pack)),'auto');saved('auto.sst')
  }
 }
-async function persist(next=db){
- const pack=await seal(next,key,salt);
- await account(uid,pack);db=next;
- try{await automatic(pack);schedule()}catch(e){notice('Dados locais salvos. '+e.message)}
+async function persist(next=db,finishDraft=false){
+ // Atomically store the record and clear its recovery copy. If the transaction
+ // fails, the previous database and encrypted recovery copy stay untouched.
+ if(finishDraft){committingDraft=true;clearTimeout(workTimer);await workWrites.catch(()=>{});}
+ let pack;
+ try{
+  pack=await seal(next,key,salt);
+  if(finishDraft)await storePair(uid,pack,null);else await account(uid,pack);
+  db=next;
+  if(finishDraft){working=null;lastWorkText='';workGeneration++}
+  try{await automatic(pack);schedule()}catch(e){notice('Dados locais salvos. '+e.message)}
+ }catch(e){if(finishDraft)lastWorkText='';throw e}
+ finally{if(finishDraft)committingDraft=false}
 }
 async function folderReady(id){if(id===uid){localStorage.removeItem('backup'+uid);await persist();page('Conta')}}
 async function enter(id,k,p){

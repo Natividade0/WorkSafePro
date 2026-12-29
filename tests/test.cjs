@@ -63,7 +63,7 @@ async function test(){
  const captured=[]
  global.FormData=class extends Map{constructor(form){super(Object.entries(form.fields))}}
  ask=async()=>true
- persist=async next=>{db=next}
+ const originalPersist=persist;persist=async (next,finishDraft)=>{db=next;if(finishDraft)await clearWorking()}
  db.records=[]
  function fill(fields){nodes['#record'].fields={date:'2026-12-23',owner:'Teste',time:'09:00',...fields}}
  startForm('COL');fill({reg:'8',name:'Exemplo',job:'Teste'});await saveRecord(true)
@@ -101,10 +101,14 @@ async function test(){
  draft.delivery=[{item:'Óculos incolor',ca:'456',size:'',qty:'2'}];
  draft.signers=[{name:'Exemplo',id:worker.id,reg:'8',job:'Teste',sig:img}];
  await saveRecord(true);assert.equal(db.records[0].f.stockMode,'direct');assert(!stock()['capacete de segurança • 123']);assert(!stock()['óculos incolor • 456']);
+ assert.deepEqual(caSuggestions('Capacete de segurança'),['123']);assert(caSuggestions('Óculos incolor').includes('456'));
+ assert(duplicateWarning('EPI',{item:'Óculos',ca:'2',size:'M'},null,null,[{item:'Óculos',ca:'2',size:'M'}]));
+ assert.equal(duplicateWarning('EPI',{item:'Óculos',ca:'2',size:'M'},null,null,[{item:'Óculos',ca:'2',size:'G'}]),'');
  assert.throws(()=>validateMovements('EPI',{item:'Capacete',ca:'',qty:'1',stockMode:'direct'},[]));
  // An inspection with deviations generates a linked pending action; revisions don't duplicate an open action.
  startForm('INS');fill({equipment:'Esmerilhadeira',tag:'EQ1'});draft.items=[{text:'Proteção',status:'Não conforme',note:'Revisar'}];await saveRecord(true);
- const issue=db.records[0],inspection=db.records[1];assert.equal(issue.t,'NC');assert.equal(issue.f.sourceCode,inspection.code);assert.equal(issue.f.due,'');assert(dueGroups().unscheduled.includes(issue));assert.equal(await derivedIssue(inspection,db.records),null);
+ const issue=db.records[0],inspection=db.records[1];assert.equal(issue.t,'NC');assert.equal(issue.f.sourceCode,inspection.code);assert.equal(issue.f.due,'');assert(dueGroups().unscheduled.includes(issue));assert.equal(await derivedIssue(inspection,db.records),null);assert(equipmentTags('Esmerilhadeira','').includes('EQ1'));
+ assert(/^[a-zA-Z0-9_-]+\.pdf$/.test(reportFileName([inspection],{},123)));
  // Real dates / recurring alerts + fast completion with history.
  startForm('AGE');fill({title:'ASO',due:shift(today(),-1),state:'Pendente'});await saveRecord(true);
  const late=db.records[0];assert(dueGroups().late.includes(late));assert(reminderDates().has('after:'+late.f.due));
@@ -122,9 +126,17 @@ async function test(){
  working={at:new Date().toISOString(),draft:{t:'PT',id:'legacy-pt',f:{title:'PT anterior',date:today(),owner:'Teste'},items:[],signers:[],photos:[],alerts:[]}};
  assert(validWork(working));await archiveRetiredWorking();
  const legacy=get('legacy-pt');assert(legacy&&!legacy.final&&await checkHash(legacy));assert(recordTypes().some(([t])=>t==='PT'));
- await validateBackup(db);assert.throws(()=>startForm('PT',legacy,true));
+ await validateBackup(db);assert.throws(()=>startForm('PT',legacy,true));assert.equal(working,null);
  detail(legacy.id);assert(!nodes.main.innerHTML.includes('data-act="edit"'));assert(nodes.main.innerHTML.includes('data-act="preview"'));
  if(process.env.LOGO){await report([legacy]);assert(captured.at(-1).length>1000)}
- console.log('Prazos, múltiplos EPIs, pendências vinculadas, recuperação criptografada e PT legado OK')
+ // Save and clear the autosave within one transaction. Simulate transaction failure.
+ persist=originalPersist;
+ let fail=false;storePair=async(id,p,w)=>{if(fail)throw Error('disco indisponível');memory.set(id,p);if(w)memory.set(workKey(id),w);else memory.delete(workKey(id))};
+ startForm('DDS');fill({title:'Antes',body:'Texto',duration:'10'});await flushCheckpoint();
+ fill({title:'Última edição',body:'Texto',duration:'10'});const last=await unseal(await secureBackup(),k);assert.equal(last.working.draft.f.title,'Última edição');
+ const prior=memory.get(workKey(uid)),oldCount=db.records.length;
+ fail=true;await assert.rejects(()=>saveRecord(false),/disco indisponível/);assert(draft&&working);assert.equal(memory.get(workKey(uid)),prior);assert.equal(db.records.length,oldCount);
+ fail=false;await saveRecord(false);assert.equal(working,null);assert(!memory.has(workKey(uid)));assert.equal((await unseal(memory.get(uid),k)).records[0].f.title,'Última edição');
+ console.log('Prazos, múltiplos EPIs, sugestões locais, recuperação atômica e PT legado OK')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

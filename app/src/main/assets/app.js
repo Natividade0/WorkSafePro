@@ -26,10 +26,37 @@ function button(label,a,v='',cls=''){return '<button type="button" class="'+cls+
 const empty=s=>'<p class="empty">'+s+'</p>';
 const pageTitle=(title,subtitle='SST Campo')=>'<div class="bar"><div><em>'+html(subtitle)+'</em><h1>'+html(title)+'</h1></div>'+button(icon('back')+' Voltar','back')+'</div>';
 let timer,tab='Início',current,view,filter='',running=false;
-function notice(s){clearTimeout(timer);const el=$('#toast');animateIn(el);$('#toast').textContent=s;timer=setTimeout(()=>$('#toast').textContent='',4800)}
+let lastRemoval=null;
+function notice(s){lastRemoval=null;clearTimeout(timer);const el=$('#toast');el.classList?.remove('undo-toast');animateIn(el);el.textContent=s;timer=setTimeout(()=>el.textContent='',4800)}
+function showUndo(text,kind,index,value){
+ clearTimeout(timer);
+ lastRemoval={record:draft.id,kind,index,value};
+ const el=$('#toast');el.classList.add('undo-toast');
+ el.innerHTML='<span>'+html(text)+'</span>'+button('Desfazer','undoRemoval','','light');
+ animateIn(el);timer=setTimeout(()=>{lastRemoval=null;el.textContent='';el.classList.remove('undo-toast')},9000)
+}
+function drawChanged(kind){
+ if(kind==='photos')drawPhotos();
+ if(kind==='signers'){drawPeople();drawTeamChoices()}
+ if(kind==='delivery')drawDelivery();
+ if(kind==='items')drawItems()
+}
+function removeDraftEntry(kind,index){
+ if(!draft||!Array.isArray(draft[kind])||!draft[kind][index])return;
+ invalidate();const value=draft[kind].splice(index,1)[0];
+ if(kind==='signers')delete value.sig;
+ drawChanged(kind);showUndo({photos:'Evidência removida',signers:'Participante removido',delivery:'EPI removido',items:'Item removido'}[kind],kind,index,value);queueCheckpoint(true)
+}
+function undoRemoval(){
+ const entry=lastRemoval;if(!entry||!draft||entry.record!==draft.id)return;
+ lastRemoval=null;invalidate();
+ draft[entry.kind].splice(Math.min(entry.index,draft[entry.kind].length),0,entry.value);
+ drawChanged(entry.kind);notice('Remoção desfeita.');queueCheckpoint(true)
+}
 let sessionRememberBio=false;
-async function run(fn){if(running)return;running=true;try{await fn()}catch(e){console.error(e);await glassDialog({title:'Não foi possível concluir',message:e.message||'Erro no processamento.',actions:[['cancel','Entendi','primary']]})}finally{running=false;if(draft)queueCheckpoint()}}
+async function run(fn){if(running)return;running=true;try{await fn()}catch(e){if(e instanceof FormIssue){revealFormIssue(e);return}console.error(e);await glassDialog({title:'Não foi possível concluir',message:e.message||'Erro no processamento.',actions:[['cancel','Entendi','primary']]})}finally{running=false;if(draft)queueCheckpoint()}}
 function render(body,hide=false){
+ if(lastRemoval){lastRemoval=null;$('#toast').textContent='';$('#toast').classList?.remove('undo-toast')}
  $('main').oninput=null;$('main').innerHTML=body;window.scrollTo(0,0);
  $('nav').hidden=hide;
  $('nav').innerHTML=hide?'':menuBar();
@@ -76,7 +103,7 @@ function page(name,kind=''){
   '<details><summary>'+art('DOC')+' Backup e transferência</summary><p>Última cópia neste aparelho • '+fmt(lastBackup())+'</p><p>Use a senha vigente na data da cópia para restaurar pelo login. Guarde o arquivo em local autorizado e protegido.</p><div class="flex">'+button('Exportar backup','backup','','primary')+button(auto?'Desativar cópia diária':'Escolher pasta automática',auto?'stopAuto':'folder')+'</div><small>A cópia diária é feita no primeiro acesso ou salvamento do dia, com a conta desbloqueada.</small></details>'+
   '<h2>Documentos e catálogos</h2><details><summary>'+art('DOC')+' Identidade dos PDFs</summary><form id="identity"><img id="brandImg" class="brand" src="'+(db.cfg.logo||'jmv.webp')+'">'+button('Trocar logo','logo','','light')+fields('brand! company! cnpj! address registry color:color prefix!',db.cfg)+'<button class="primary wide">Salvar identidade</button></form></details>'+
   button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Gerenciar equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')+
-  '<div class="settings-footer"><small>SST Campo • 1.7.1</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
+  '<div class="settings-footer"><small>SST Campo • 1.8.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
   render(s);
   $('#preferences').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target),name=f.get('name').trim();if(!name)throw Error('Informe seu nome.');await persist({...db,name,cfg:{...db.cfg,site:f.get('site').trim()},prefs:{...prefs,motion:f.has('motion'),blur:f.has('blur'),banner:f.has('banner')}});applyPreferences();page('Conta');notice('Preferências salvas.')})};
   $('#reminderPrefs').onsubmit=e=>{e.preventDefault();run(async()=>{const days=new FormData(e.target).getAll('days').map(Number);await persist({...db,prefs:{...db.prefs,alertDays:days}});notice('Antecedência salva para novos registros.')})};
@@ -230,12 +257,17 @@ async function act(a,v){
  case 'discardDraft':if(await ask('Descartar rascunho?','Somente a edição atual será descartada. Registros finalizados não serão apagados.','Descartar','DOC')){await clearWorking();page('Início')}return;
  case 'sign':return signature(v);
  case 'cancel':return $('dialog').close();
- case 'rmPhoto':invalidate();draft.photos.splice(+v,1);return drawPhotos();
- case 'rmPerson':invalidate();draft.signers.splice(+v,1);drawPeople();return drawTeamChoices();
+ case 'undoRemoval':return undoRemoval();
+ case 'rmPhoto':return removeDraftEntry('photos',+v);
+ case 'rmPerson':return removeDraftEntry('signers',+v);
+ case 'useCa':case 'useTag':{
+  const el=$('#record')?.elements[a==='useCa'?'ca':'tag'];if(!el)return;
+  el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));return
+ }
  case 'quickWorker':return quickWorker();
  case 'addTeam':return addTeam();
  case 'addDelivery':invalidate();(draft.delivery??=[]).push({item:'',ca:'',size:'',qty:'1'});return drawDelivery();
- case 'rmDelivery':invalidate();draft.delivery.splice(+v,1);return drawDelivery();
+ case 'rmDelivery':return removeDraftEntry('delivery',+v);
  case 'addPerson':case 'guest':{
   let p;
   if(a==='guest'){
@@ -248,7 +280,7 @@ async function act(a,v){
   delete draft.signature;draft.signers.push(p);drawPeople();return drawTeamChoices()
  }
  case 'addItem':invalidate();draft.items.push({text:'',status:'',note:''});return drawItems();
- case 'rmItem':invalidate();draft.items.splice(+v,1);return drawItems();
+ case 'rmItem':return removeDraftEntry('items',+v);
  case 'template':{
   const data=await glassDialog({title:'Salvar modelo de checklist',image:'INS',inputs:[{name:'name',label:'Nome do modelo',value:$('#record').elements.equipment.value,required:true}],actions:[['cancel','Cancelar'],['ok','Salvar','primary']]});let name=data?.name.trim();
   if(!name)return;
@@ -269,7 +301,7 @@ async function act(a,v){
  case 'dueView':return dueCenter(v);
  case 'completeDue':return completeDue(current);
  case 'renewDue':return renewDue(current);
- case 'scheduleDay':if(!await allowNewForm())return;view='form';startForm('AGE');$('#record').elements.due.value=v;return;
+ case 'scheduleDay':if(!await allowNewForm())return;view='form';startForm('AGE');$('#record').elements.due.value=v;syncConditionalFields();return;
  case 'pdf':case 'share':case 'preview':return report([current],a==='pdf'?'save':a);
  case 'dailyPdf':{const list=latest().filter(r=>r.final&&!r.archived&&!['COL','OBR'].includes(r.t)&&r.f.date===today());if(!list.length)throw Error('Não há registros finalizados para hoje.');return report(list,v==='save'?'save':'preview',{daily:today()})}
  case 'batch':if(!results.length)throw Error('Sem resultados.');return report(results,'save');

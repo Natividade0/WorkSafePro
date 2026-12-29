@@ -137,7 +137,11 @@ public class MainActivity extends Activity {
                     camera=uri(shared(UUID.randomUUID()+".jpg"));
                     i=new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT,camera)
                         .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                }else if(Arrays.asList(params.getAcceptTypes()).contains("image/*"))i.setType("image/*");
+                }else {
+                    if(Arrays.asList(params.getAcceptTypes()).contains("image/*"))i.setType("image/*");
+                    else if(Arrays.asList(params.getAcceptTypes()).contains("application/pdf"))i.setType("application/pdf");
+                    if(params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE)i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+                }
                 try{startActivityForResult(i,1);}catch(Exception e){selection=null;cb.onReceiveValue(null);notice("Use a galeria para importar a foto.");}
                 return true;
             }
@@ -158,10 +162,20 @@ public class MainActivity extends Activity {
         super.onActivityResult(code,result,data);
         Uri u=result==RESULT_OK&&data!=null?data.getData():null;
         if(code==1&&selection!=null){
-            if(camera!=null&&result==RESULT_OK)u=camera;
-            selection.onReceiveValue(u==null||!"content".equals(u.getScheme())?null:new Uri[]{u});selection=null;camera=null;
-        }else if(code==2&&u!=null){
-            File f=sending;if(f==null)return;final Uri destination=u;
+            ArrayList<Uri> picked=new ArrayList<>();
+            if(result==RESULT_OK){
+                if(camera!=null)u=camera;
+                if(u!=null&&"content".equals(u.getScheme()))picked.add(u);
+                ClipData clips=camera==null&&data!=null?data.getClipData():null;
+                if(clips!=null)for(int idx=0;idx<Math.min(clips.getItemCount(),11);idx++){
+                    Uri item=clips.getItemAt(idx).getUri();
+                    if(item!=null&&"content".equals(item.getScheme())&&!picked.contains(item))picked.add(item);
+                }
+            }
+            ValueCallback<Uri[]> cb=selection;selection=null;camera=null;
+            cb.onReceiveValue(picked.isEmpty()?null:picked.toArray(new Uri[0]));
+        }else if(code==2){
+            File f=sending;sending=null;if(f==null||u==null)return;final Uri destination=u;
             new Thread(()->{try{copy(f,destination);js("saved",f.getName());}catch(Exception e){notice("Falha ao salvar o arquivo.");}}).start();
         }else if(code==3&&u!=null){
             try{
@@ -244,6 +258,23 @@ public class MainActivity extends Activity {
             return value;
         }catch(Exception e){clearSession();return "";}
     }
+    private void saveFile(File f){
+        if(destroyed||locking||f==null||!f.isFile())return;
+        try{
+            sending=f;
+            startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(f.getName().endsWith(".pdf")?"application/pdf":"application/octet-stream").putExtra(Intent.EXTRA_TITLE,f.getName()),2);
+        }catch(RuntimeException e){sending=null;notice("Não foi possível abrir o seletor de arquivos.");}
+    }
+    private void sharePdf(File f){
+        if(destroyed||locking||f==null||!f.isFile())return;
+        try{
+            Uri target=uri(f);
+            Intent i=new Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM,target)
+                .setClipData(ClipData.newRawUri(f.getName(),target)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(i,"Compartilhar PDF"));
+        }catch(RuntimeException e){notice("Não foi possível compartilhar o PDF.");}
+    }
     public class Bridge {
         private File file;
         @JavascriptInterface public boolean canRemember(){return secureDevice();}
@@ -287,14 +318,11 @@ public class MainActivity extends Activity {
             runOnUiThread(()->{
                 try{
                     if(destroyed||locking)return;
-                    if(action.equals("preview")){if(preview!=null)preview.dismiss();preview=new Preview(MainActivity.this,f);}else if(action.equals("share")){
-                        Intent i=new Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM,uri(f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        startActivity(Intent.createChooser(i,"Compartilhar PDF"));
-                    }else{
-                        sending=f;
-                        startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                            .setType(f.getName().endsWith(".pdf")?"application/pdf":"application/octet-stream").putExtra(Intent.EXTRA_TITLE,f.getName()),2);
-                    }
+                    if(action.equals("preview")){
+                        if(preview!=null)preview.dismiss();
+                        preview=new Preview(MainActivity.this,f,()->saveFile(f),()->sharePdf(f));
+                    }else if(action.equals("share"))sharePdf(f);
+                    else saveFile(f);
                 }catch(Exception e){notice("Não foi possível abrir o seletor de arquivos.");}
             });
             return true;

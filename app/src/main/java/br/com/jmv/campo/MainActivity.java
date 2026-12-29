@@ -270,8 +270,9 @@ public class MainActivity extends Activity {
         if(destroyed||locking||f==null||!f.isFile())return;
         try{
             Uri target=uri(f);
-            Intent i=new Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM,target)
-                .setClipData(ClipData.newRawUri(f.getName(),target)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent i=new Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM,target);
+            i.setClipData(ClipData.newRawUri(f.getName(),target));
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(Intent.createChooser(i,"Compartilhar PDF"));
         }catch(RuntimeException e){notice("Não foi possível compartilhar o PDF.");}
     }

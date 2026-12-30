@@ -138,8 +138,17 @@ public class MainActivity extends Activity {
                     i=new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT,camera)
                         .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 }else {
-                    if(Arrays.asList(params.getAcceptTypes()).contains("image/*"))i.setType("image/*");
-                    else if(Arrays.asList(params.getAcceptTypes()).contains("application/pdf"))i.setType("application/pdf");
+                    // Keep mixed selections (photo/PDF proof, PDF/ZIP verification)
+                    // available instead of dropping all but the first accepted MIME.
+                    LinkedHashSet<String> accepted=new LinkedHashSet<>();
+                    for(String spec:params.getAcceptTypes())if(spec!=null)for(String raw:spec.split(",")){
+                        String type=raw.trim();
+                        if(".zip".equalsIgnoreCase(type))type="application/zip";
+                        if(".pdf".equalsIgnoreCase(type))type="application/pdf";
+                        if(type.matches("[a-zA-Z0-9*.+_-]+/[a-zA-Z0-9*.+_-]+")&&!type.equals("*/*"))accepted.add(type);
+                    }
+                    if(accepted.size()==1)i.setType(accepted.iterator().next());
+                    else if(accepted.size()>1)i.setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,accepted.toArray(new String[0]));
                     if(params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE)i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
                 }
                 try{startActivityForResult(i,1);}catch(Exception e){selection=null;cb.onReceiveValue(null);notice("Use a galeria para importar a foto.");}
@@ -175,8 +184,10 @@ public class MainActivity extends Activity {
             ValueCallback<Uri[]> cb=selection;selection=null;camera=null;
             cb.onReceiveValue(picked.isEmpty()?null:picked.toArray(new Uri[0]));
         }else if(code==2){
-            File f=sending;sending=null;if(f==null||u==null)return;final Uri destination=u;
-            new Thread(()->{try{copy(f,destination);js("saved",f.getName());}catch(Exception e){notice("Falha ao salvar o arquivo.");}}).start();
+            File f=sending;sending=null;if(f==null)return;
+            boolean temporaryZip=f.getName().endsWith(".zip");
+            if(u==null){if(temporaryZip)f.delete();return;}final Uri destination=u;
+            new Thread(()->{try{copy(f,destination);js("saved",f.getName());}catch(Exception e){notice("Falha ao salvar o arquivo.");}finally{if(temporaryZip)f.delete();}}).start();
         }else if(code==3&&u!=null){
             try{
                 getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);

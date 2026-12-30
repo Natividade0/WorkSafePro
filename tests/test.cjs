@@ -213,5 +213,19 @@ async function test(){
  fail=true;await assert.rejects(()=>saveRecord(false),/disco indisponível/);assert(draft&&working);assert.equal(memory.get(workKey(uid)),prior);assert.equal(db.records.length,oldCount);
  fail=false;await saveRecord(false);assert.equal(working,null);assert(!memory.has(workKey(uid)));assert.equal((await unseal(memory.get(uid),k)).records[0].f.title,'Última edição');
  console.log('Prazos, múltiplos EPIs, sugestões locais, recuperação atômica e PT legado OK')
+ // Drive the actual restore action through authenticate and enter, using the isolated memory store.
+ const backup=await secureBackup(),beforeRestore=await unseal(backup,k),file=new File([JSON.stringify(backup)],'teste.sst');
+ applyPreferences=()=>{};startSessionHome=()=>{};ask=async()=>true;
+ const form={fields:{file,pass:'senha-incorreta'}};
+ await assert.rejects(()=>authenticate('restore',form));
+ form.fields.pass='teste-local-123';
+ await authenticate('restore',form);
+ assert.equal(uid,await digest(beforeRestore.email));
+ assert.deepEqual(db.records,beforeRestore.records);
+ assert.equal(ncStage(get(resolved.id)),'Resolvido');assert.equal(linkedActs(get(resolved.id)).length,2);
+ assert.deepEqual(get(follow.id).photos,[proof,photo]);
+ assert(await checkHash(get(firstAct.id)));
+ console.log('Ação real de restauração: senha incorreta rejeitada; histórico, anexos e evidências recuperados no armazenamento isolado.');
+ 
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

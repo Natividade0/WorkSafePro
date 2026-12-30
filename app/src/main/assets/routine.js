@@ -47,7 +47,7 @@ function recordSearch(r){
 }
 function ncRow(r){
  const state=ncStage(r),due=r.f.due;
- return button(recordArt(r)+'<span><b>'+html(titleOf(r))+'</b><small>'+html(state+(r.f.assignee?' · '+r.f.assignee:'')+(validDate(due)?' · '+fmt(due):' · Sem prazo'))+'</small></span><span class="badge '+(state!=='Resolvido'&&validDate(due)&&due<today()?'urgent':'soon')+'">'+(state==='Resolvido'?'✓':validDate(due)&&due<today()?'Vencido':state==='Aguardando verificação'?'Verificar':'Abrir')+'</span>'+icon('arrow'),'detail',r.id,'row nc-row')
+ return button(recordArt(r)+'<span><b>'+html(titleOf(r))+'</b><small>'+html(statusLabel(r)+(r.f.assignee?' · '+r.f.assignee:'')+(validDate(due)?' · '+fmt(due):' · Sem prazo'))+'</small></span><span class="badge '+(state!=='Resolvido'&&validDate(due)&&due<today()?'urgent':'soon')+'">'+(state==='Resolvido'?'✓':validDate(due)&&due<today()?'Vencido':state==='Aguardando verificação'?'Verificar':'Abrir')+'</span>'+icon('arrow'),'detail',r.id,'row nc-row')
 }
 function ncCenter(stage='all'){
  view='ncCenter';draft=null;current=null;

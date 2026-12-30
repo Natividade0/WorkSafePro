@@ -3,7 +3,7 @@ function titleOf(r){
 }
 function entries(r){
  const list=Object.entries(r.f).filter(([k,v])=>v&&labels[k]&&!(r.t==='NC'&&k==='state')).map(([k,v])=>[k==='title'&&r.t==='DDS'?'Tema do DDS':k==='date'?'Data do fato':k==='time'?'Horário do fato':labels[k],['due','date','start','stageDate'].includes(k)?fmt(v):fieldValue(k,v)]);
- if(r.t==='NC')list.push(['Situação do desvio',ncStage(r)]);
+ if(r.t==='NC')list.push(['Situação do desvio',statusLabel(r)]);
  list.push(['Lançamento / revisão (relógio local)',recordedLabel(r)]);
  return list
 }

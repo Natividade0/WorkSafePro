@@ -26,14 +26,15 @@ function factOrder(r){
  return date+'T'+time+'|'+(r.recordedAt||'')+'|'+String(r.rev).padStart(6,'0')
 }
 function factLabel(r){
- return fmt(r.f.stageDate||r.f.date)+(r.f.stageTime||r.f.time?' às '+(r.f.stageTime||r.f.time):'')
+ return (r.t==='NC'&&r.rev>1&&!r.f.stageDate?'Fato original: ':'')+fmt(r.f.stageDate||r.f.date)+(r.f.stageTime||r.f.time?' às '+(r.f.stageTime||r.f.time):'')
 }
 function recordedLabel(r){
+ if(r.issued)return r.issued;
  if(r.recordedAt&&Number.isFinite(Date.parse(r.recordedAt)))return new Date(r.recordedAt).toLocaleString('pt-BR');
- return r.issued||'Não informado na versão antiga'
+ return 'Não informado na versão antiga'
 }
 function statusLabel(r){
- return r.t==='NC'?ncStage(r):r.t==='DIA'&&r.f.commState?r.f.commState:r.f.state|| (r.final?'Finalizado':'Rascunho')
+ return r.t==='NC'?(['Concluído','Não aplicável'].includes(r.f.state)?r.f.state+' (legado)':ncStage(r)):r.t==='DIA'&&r.f.commState?r.f.commState:r.f.state|| (r.final?'Finalizado':'Rascunho')
 }
 function diaryRows(records){
  return records.length?records.map(r=>button('<span class="act-dot"></span><span><small>'+html(factLabel(r))+'</small><b>'+html(titleOf(r))+'</b><small>'+html(statusLabel(r)+(r.f.linkedCode?' · '+r.f.linkedCode:'')+(r.photos?.length?' · '+r.photos.length+' evidência(s)':''))+'</small><small>Registro: '+html(recordedLabel(r))+' · R'+r.rev+'</small></span>'+icon('arrow'),'detail',r.id,'row act-row')).join(''):empty('Nenhum registro neste histórico.')

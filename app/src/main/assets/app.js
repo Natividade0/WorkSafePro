@@ -92,7 +92,7 @@ function page(name,kind=''){
  }else if(name==='Equipe'||name==='Registros'){
   let team=name==='Equipe';
   s+=(!team?recoveryCard():'')+'<div class="bar"><h1>'+name+'</h1>'+button(team?'+ Colaborador':'+ Novo',team?'new':'page',team?'COL':'Ferramentas','primary')+'</div><input type="search" id="search" placeholder="Buscar nome, obra, código ou assunto">'+
-  (team?'':'<div class="fields"><select id="kind"><option value="">Todas as categorias</option>'+options(recordTypes(),kind)+'</select><input type="date" aria-label="Filtrar data" id="date"></div><label><input id="all" type="checkbox">Incluir revisões anteriores</label><div class="flex">'+button('PDF dos resultados','batch')+button('Verificar PDF','verify')+'</div>')+'<div id="results"></div>';
+  (team?'':'<div class="fields"><select id="kind"><option value="">Todas as categorias</option>'+options(recordTypes(),kind)+'</select><input type="date" aria-label="Filtrar data" id="date"></div><label><input id="all" type="checkbox">Incluir revisões anteriores</label><div class="flex">'+button('PDF dos resultados','batch')+button('Verificar PDF / ZIP','verify')+'</div>')+'<div id="results"></div>';
   render(s);$('main').oninput=()=>{if($('#results'))refresh()};refresh();return
  }else if(name==='Conta'){
   const auto=window.Device?.hasFolder(uid),prefs=db.prefs||{};
@@ -337,7 +337,7 @@ async function act(a,v){
  case 'dailyPdf':{const list=latest().filter(r=>r.final&&!r.archived&&!['COL','OBR'].includes(r.t)&&r.f.date===today());if(!list.length)throw Error('Não há registros finalizados para hoje.');return report(list,v==='save'?'save':'preview',{daily:today()})}
  case 'batch':if(!results.length)throw Error('Sem resultados.');return report(results,'save');
  case 'attachment':return sendFile('Anexo-'+Date.now()+'.pdf',bytes(current.photos[+v].data));
- case 'verify':{const file=document.createElement('input');file.type='file';file.accept='application/pdf';file.onchange=()=>run(()=>verify(file.files[0]));file.click();return}
+ case 'verify':{const file=document.createElement('input');file.type='file';file.accept='application/pdf,application/zip,.zip';file.onchange=()=>run(async()=>{const f=file.files[0];if(!f)return;const signature=new Uint8Array(await f.slice(0,4).arrayBuffer());return signature[0]===80&&signature[1]===75?verifyEvidenceZip(f):verify(f)});file.click();return}
  case 'qr':{
   const input=await glassDialog({title:'Conferir QR Code',image:'DOC',inputs:[{name:'value',label:'Texto lido pelo leitor',required:true}],actions:[['cancel','Cancelar'],['ok','Conferir','primary']]});const value=input?.value;
   if(value)return notice(value.trim()===current.code+' / '+current.rev+' / '+current.hash&&await checkHash(current)?'Confere com o registro local.':'Código divergente.')

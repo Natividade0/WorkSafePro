@@ -45,7 +45,7 @@ async function buildEvidencePackage(root){
  let budget=0;
  for(const r of records){
   if(!await checkHash(r))throw Error('Registro '+r.code+' não passou na verificação de integridade.');
-  const item={id:r.id,code:r.code,rev:r.rev,previous:r.prev||null,type:r.t,factDate:r.f.date,factTime:r.f.time||'',stageDate:r.f.stageDate||'',stageTime:r.f.stageTime||'',launched:r.recordedAt||r.issued||null,final:r.final,status:statusLabel(r),recordHash:r.hash,owner:r.f.owner||'',registry:r.cfg.registry||'',evidence:[]};
+  const item={id:r.id,code:r.code,rev:r.rev,previous:r.prev||null,type:r.t,factDate:r.f.date,factTime:r.f.time||'',stageDate:r.f.stageDate||'',stageTime:r.f.stageTime||'',launched:r.recordedAt||r.issued||null,launchedLocal:r.issued||null,final:r.final,status:statusLabel(r),recordHash:r.hash,owner:r.f.owner||'',registry:r.cfg.registry||'',evidence:[]};
   for(const [i,p] of r.photos.entries()){
    if(!validEvidence(p))throw Error('Evidência inválida em '+r.code+'.');
    const e=evidenceBytes(p),sha=await digest(e.data),key=sha;
@@ -68,4 +68,37 @@ async function evidencePackage(id){
  const r=get(id);if(!r)return;
  if(!await ask('Exportar pacote completo?','Inclui relatório, revisões e evidências vinculadas. O ZIP não é criptografado; escolha um local protegido. O backup da conta continua criptografado.','Gerar ZIP','DOC'))return;
  const {zip}=await buildEvidencePackage(r);sendFile('SST-Evidencias-'+pdfSegment(r.code)+'-'+Date.now()+'.zip',zip)
+}
+
+// Verify only this app's own uncompressed ZIP format; never extract paths or
+// execute contents. The result proves consistency, not a trusted timestamp.
+async function verifyEvidenceZip(file){
+ const raw=new Uint8Array(await file.arrayBuffer());
+ if(raw.length<22||raw.length>180*1024*1024)throw Error('Pacote inválido ou muito grande.');
+ const v=new DataView(raw.buffer),found=new Map();let at=0;
+ while(at+30<=raw.length&&v.getUint32(at,true)===0x04034b50){
+  const method=v.getUint16(at+8,true),flags=v.getUint16(at+6,true),crc=v.getUint32(at+14,true),size=v.getUint32(at+18,true),plain=v.getUint32(at+22,true),n=v.getUint16(at+26,true),x=v.getUint16(at+28,true),start=at+30+n+x,end=start+size;
+  if(method!==0||flags!==0x800||size!==plain||!n||end>raw.length||found.size>=65535)throw Error('Estrutura de ZIP incompatível.');
+  const name=dec.decode(raw.subarray(at+30,at+30+n)),data=raw.subarray(start,end);
+  if(!/^(relatorio-e-historico\.pdf|LEIA-ME\.txt|manifesto\.json|manifesto\.sha256\.txt|evidencias\/[a-zA-Z0-9_.-]+)$/.test(name)||found.has(name)||crc32(data)!==crc)throw Error('Arquivo alterado ou inválido no ZIP.');
+  found.set(name,{data,at,crc});at=end
+ }
+ // Cross-check central directory, order-independent, and final directory locator.
+ const centralStart=at,centralNames=new Set();
+ while(at+46<=raw.length&&v.getUint32(at,true)===0x02014b50){
+  const n=v.getUint16(at+28,true),x=v.getUint16(at+30,true),comment=v.getUint16(at+32,true),end=at+46+n+x+comment;
+  if(!n||end>raw.length)throw Error('Diretório do ZIP inválido.');
+  const name=dec.decode(raw.subarray(at+46,at+46+n)),local=found.get(name);
+  if(!local||centralNames.has(name)||v.getUint16(at+10,true)!==0||v.getUint16(at+8,true)!==0x800||v.getUint32(at+16,true)!==local.crc||v.getUint32(at+20,true)!==local.data.length||v.getUint32(at+24,true)!==local.data.length||v.getUint32(at+42,true)!==local.at)throw Error('Diretório do ZIP divergente.');
+  centralNames.add(name);at=end
+ }
+ if(at+22!==raw.length||v.getUint32(at,true)!==0x06054b50||v.getUint16(at+8,true)!==found.size||v.getUint16(at+10,true)!==found.size||centralNames.size!==found.size||v.getUint32(at+12,true)!==at-centralStart||v.getUint32(at+16,true)!==centralStart)throw Error('Diretório incompleto ou alterado.');
+ const json=found.get('manifesto.json')?.data,hash=found.get('manifesto.sha256.txt')?.data;
+ if(!json||!hash||dec.decode(hash)!==await digest(json)+'  manifesto.json\n')throw Error('Manifesto alterado ou ausente.');
+ const manifest=JSON.parse(dec.decode(json));
+ if(manifest.format!=='SST Campo Evidências 1'||!Array.isArray(manifest.files)||manifest.files.length!==found.size-2)throw Error('Manifesto incompatível.');
+ const checked=new Set();
+ for(const item of manifest.files){const data=found.get(item.path)?.data;if(!data||checked.has(item.path)||item.path.startsWith('manifesto.')||data.length!==item.bytes||await digest(data)!==item.sha256)throw Error('Conteúdo não confere com o manifesto.');checked.add(item.path)}
+ if(!checked.has('relatorio-e-historico.pdf')||!checked.has('LEIA-ME.txt'))throw Error('Relatório ou instruções ausentes.');
+ notice('Arquivos conferem com o manifesto local. Não certifica autoria, data, envio ou veracidade.');return manifest
 }

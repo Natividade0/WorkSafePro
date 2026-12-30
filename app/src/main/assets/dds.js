@@ -85,7 +85,7 @@ function ddsReader(id){
  const title=t.title;
  render(pageTitle('Tema de DDS',ddsGroup(t))+'<article id="ddsReader" class="dds-reader dds-long" style="--dds-font:'+size+'px"><div class="dds-cover-new">'+ddsPicture(ddsFigures(t)[0],'dds-cover-image')+'<div class="dds-cover-info"><em>'+html(ddsGroup(t))+'</em><h1>'+html(title)+'</h1><div class="dds-meta"><span>'+ddsMin(t)+' min sugeridos</span><span>'+ddsWordCount(t)+' palavras</span></div><small>'+(used.length?'Último registro: '+html(fmt(used[0].f.date)):'Ainda não utilizado')+'</small></div></div>'+
  '<div class="dds-reading-tools" aria-label="Opções de leitura"><div><small>Tamanho da letra</small><div class="dds-font-controls">'+[19,21,23].map((n,i)=>button('A'+(i===1?'+':i===2?'++':''),'ddsFont',String(n),(n===size?'active':'')+' dds-font')).join('')+'</div></div>'+button(ddsFavorite(t)?'★ Favorito':'☆ Favoritar','ddsFav',t.id,'dds-favorite')+'</div>'+
- button('Registrar este DDS '+icon('forward'),'ddsUse',t.id,'primary wide')+
+ '<div class="dds-reader-actions">'+button('Apresentar em tela cheia','ddsPresent',t.id,'primary wide')+button('Registrar este DDS '+icon('forward'),'ddsUse',t.id,'wide')+'</div>'+
  '<details class="dds-outline"><summary>Ir para uma seção</summary><div>'+parts.map(([h],i)=>button(html(h),'ddsJump',String(i),'dds-outline-link')).join('')+'</div></details>'+
  parts.map(([h,b],i)=>'<section id="ddsSection'+i+'" class="dds-section'+(/exemplo|perguntas|encerramento|conclusão/i.test(h)?' dds-emphasis':'')+'"><h2>'+html(h)+'</h2>'+ddsTextSection(h,b)+ddsInlineVisual(t,h)+'</section>').join('')+
  '<p class="dds-art-note">Ilustrações conceituais de apoio. Não representam especificação técnica, instrução de montagem, resgate ou uso de equipamentos.</p></article>'+button('Registrar este DDS '+icon('forward'),'ddsUse',t.id,'primary wide'));
@@ -114,3 +114,12 @@ function ddsCustomPage(){
  view='ddsCustom';render(pageTitle('Novo tema pessoal','Biblioteca de DDS')+'<form id="ddsCustomForm" class="box"><label>Tema<input name="title" required maxlength="180"></label><label>Explicação<textarea name="explanation" required maxlength="10000"></textarea></label><label>Situação para discutir<textarea name="scenario" required maxlength="10000"></textarea></label><label>Medidas de prevenção (uma por linha)<textarea name="actions" required maxlength="10000"></textarea></label><label>Pergunta à equipe<input name="question" required maxlength="1000"></label><button class="primary wide">Salvar tema</button></form>');
  $('#ddsCustomForm').onsubmit=e=>{e.preventDefault();run(async()=>{const f=Object.fromEntries(new FormData(e.target)),t={id:'custom-'+crypto.randomUUID(),group:'custom',art:15,month:0,title:f.title.trim(),explanation:f.explanation.trim(),scenario:f.scenario.trim(),question:f.question.trim(),actions:f.actions.split('\n').map(x=>x.trim()).filter(Boolean)};if(!validDdsCustom(t))throw Error('Preencha todos os campos e informe até 12 medidas.');await persist({...db,ddsCustom:[...(db.ddsCustom||[]),t]});ddsReader(t.id)})}
 }
+
+function openPresentation(id){
+ const t=ddsFind(id),d=$('#ddsPresentation');if(!t||d.open)return;
+ clearUsageTip();
+ const size=[19,21,23].includes(db.prefs?.ddsFont)?db.prefs.ddsFont:19;
+ d.innerHTML='<div class="presentation-bar">'+button(icon('back')+' Sair','ddsClosePresentation','','light')+'<b>DDS</b>'+button('Registrar','ddsPresentUse',id,'primary')+'</div><article class="dds-long presentation-content" style="--dds-font:'+Math.max(21,size)+'px"><h1>'+html(t.title)+'</h1>'+ddsParts(t).map(([h,b])=>'<section class="dds-section"><h2>'+html(h)+'</h2>'+ddsTextSection(h,b)+ddsInlineVisual(t,h)+'</section>').join('')+'<p class="dds-art-note">Ilustrações conceituais de apoio. Não substituem treinamento nem procedimentos.</p></article>';
+ d.oncancel=e=>{e.preventDefault();closePresentation()};d.showModal();d.scrollTop=0
+}
+function closePresentation(){const d=$('#ddsPresentation');if(!d?.open)return;d.close();d.innerHTML=''}

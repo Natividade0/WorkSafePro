@@ -16,20 +16,20 @@ const guideChapters=[
  {id:'epi',art:'EPI',title:'Registre a entrega de EPI',intro:'A ficha de entrega funciona sem precisar controlar o estoque.',steps:[
   'Toque em + e escolha Entrega de EPI. Selecione o colaborador e o equipamento na lista ou no catálogo ilustrado.',
   'Informe o CA que corresponde ao equipamento entregue e a quantidade. Os CAs registrados anteriormente são apenas sugestões para conferência.',
-  'Use Adicionar para incluir mais EPIs na mesma ficha. Abra Modelo, tamanho e motivo quando precisar completar esses dados.',
-  'Confira a ficha e colete a assinatura do colaborador no espaço de assinatura. Toque em Finalizar para gerar o registro.',
+  'Use Adicionar EPI para incluir mais itens na lista compacta. Abra Tamanho / modelo somente se necessário; o motivo fica nos campos opcionais.',
+  'Confira os itens, colha a assinatura e finalize. Na ficha finalizada, Repetir itens para outro colaborador copia somente os dados dos EPIs, exigindo uma nova assinatura.',
   'O controle de estoque é opcional: selecione Baixar do estoque somente se desejar registrar e controlar as movimentações.'
  ],example:'Entrega de óculos, luvas e protetor auditivo: inclua os três itens, confira os dados de cada um e colha a assinatura após a conferência.'},
  {id:'inspection',art:'INS',title:'Faça uma inspeção',intro:'Utilize os modelos de checklist para documentar as condições encontradas, sem copiar respostas anteriores.',steps:[
   'No botão +, selecione Inspeção e escolha o equipamento ou área no catálogo. Informe sua identificação.',
   'Os itens do modelo serão carregados. Se necessário, abra Editar itens e modelo para adequar o checklist à atividade e às orientações aplicáveis.',
-  'Toque em Iniciar inspeção. Responda um item por vez: Conforme, Não conforme ou Não se aplica.',
-  'Quando encontrar um desvio, descreva a situação real, registre a evidência se possível e avance. A escolha da resposta continua sendo sua.',
+  'Toque em Iniciar inspeção. Responda Conforme, Não conforme ou Não se aplica. Se desejar, ative Avançar ao marcar Conforme.',
+  'Quando encontrar um desvio, descreva a situação e a ação corretiva se definida. Registre evidências quando possível; o avanço continua manual.',
   'Revise a ficha antes de finalizar. Se houver não conformidade, o SST Campo cria uma pendência vinculada para acompanhamento.'
  ],example:'Selecione Máquina de solda, identifique o equipamento e avalie cada item do modelo. A inspeção não é autorização para executar o serviço.'},
  {id:'dds',art:'DDS',title:'Prepare e registre o DDS',intro:'Use a biblioteca de temas completos e ilustrados como apoio à conversa com a equipe.',steps:[
   'Abra DDS. Use a busca e os filtros para encontrar um assunto pertinente à atividade, como esmerilhadeira, soldagem ou trabalho em altura.',
-  'Abra o tema para ler todo o conteúdo. Ajuste o tamanho da letra se necessário e discuta os exemplos e perguntas com a equipe.',
+  'Abra o tema, ajuste a fonte e toque em Apresentar em tela cheia para ler sem menus. Discuta os exemplos e perguntas com a equipe.',
   'Toque em Registrar DDS para abrir a ficha já preenchida com o tema. Ajuste data, local, duração e texto conforme o que realmente foi realizado.',
   'Adicione os colaboradores individualmente ou use Adicionar vários colaboradores. Registre a foto da reunião e colete as assinaturas dos presentes.',
   'Finalize o registro. O PDF reúne o texto, evidências e lista de presença coletada. No histórico, você pode reabrir e compartilhar a ficha.'

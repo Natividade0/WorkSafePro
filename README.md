@@ -81,3 +81,10 @@ O arquivo de prévia do GitHub Actions mostra dados de teste e quatro telas rend
 - Em Configurações > Ajuda e dicas de uso, é possível rever qualquer capítulo e desligar as dicas de uso independentemente dos avisos de vencimentos.
 - Sugestões contextuais não modais, somente com a conta aberta em uma tela pertinente. A primeira sugestão pode aparecer após 24 horas do fechamento do tutorial; no mínimo 48 horas entre sugestões, e cada sugestão automática aparece uma única vez por conta neste aparelho. Fecha automaticamente após 14 segundos ou pelo botão de fechar.
 - O guia e as impressões de dicas são guardados localmente por conta; não são notificações push, não usam IA, não enviam dados e não criam novos módulos. Alertas de prazo e campos em edição têm prioridade.
+
+### 2.0.0 — rotina de campo mais rápida
+- Entrega compacta de vários EPIs, com CA e quantidade lado a lado; opções secundárias recolhidas. Repetição de itens cria uma entrega independente e exige nova assinatura.
+- Início com inspeções em rascunho, registros recentes e acesso direto ao histórico.
+- Inspeção com avanço opcional ao marcar Conforme, observação e ação corretiva separadas; desvios continuam requerendo avanço manual.
+- DDS em tela cheia, com ilustrações de temas originais distribuídas por seção no PDF.
+- Barra de salvamento e finalização acessível durante a edição, maior contraste; sem IA nem serviços externos.

@@ -61,9 +61,10 @@ function duplicateWarning(t,f,previous,id,extra=[]){
 function requiredDelivery(line){return !!line.item?.trim()&&!!line.ca?.trim()&&validQty(line.qty)}
 function drawDelivery(){
  const el=$('#extra');if(!el||draft.t!=='EPI')return;
- el.innerHTML='<div class="bar"><b>EPIs adicionais</b>'+button(icon('plus')+' Adicionar','addDelivery','','light')+'</div>'+
- (draft.delivery||[]).map((line,i)=>'<div class="box delivery-line"><div class="bar"><b>Item '+(i+2)+'</b>'+button('Remover','rmDelivery',i,'light')+'</div>'+
- deliveryFields.map(k=>k==='item'?'<label>EPI<select required data-delivery="'+i+'" data-key="item"><option value="">Selecionar EPI</option>'+options([...new Set([...catalogList('epi'),...(line.item?[line.item]:[])])],line.item)+'</select></label>':'<label>'+labels[k]+'<input data-delivery="'+i+'" data-key="'+k+'" value="'+html(line[k])+'" '+(k==='qty'?'type="number" min="1" step="1"':k==='ca'?'type="text" list="caExtra'+i+'"':'type="text"')+(k==='size'?'':' required')+'>'+(k==='ca'?'<datalist id="caExtra'+i+'">'+options(caSuggestions(line.item))+'</datalist>':'')+'</label>').join('')+'</div>').join('');
+ const count=$('#deliveryCount');if(count)count.textContent=String(1+(draft.delivery||[]).length)+' item(ns)';
+ const input=(line,i,k)=>'<label>'+(k==='ca'?'CA *':k==='qty'?'Qtd. *':'Tamanho / modelo')+'<input data-delivery="'+i+'" data-key="'+k+'" value="'+html(line[k])+'" '+(k==='qty'?'type="number" min="1" step="1"':k==='ca'?'type="text" inputmode="numeric" list="caExtra'+i+'"':'type="text"')+(k==='size'?'':' required')+'>'+(k==='ca'?'<datalist id="caExtra'+i+'">'+options(caSuggestions(line.item))+'</datalist>':'')+'</label>';
+ el.innerHTML=(draft.delivery||[]).map((line,i)=>'<div class="epi-line delivery-line"><div class="epi-line-head"><small>Item '+padCount(i+2)+'</small>'+button(icon('x')+'<span class="sr">Remover item '+(i+2)+'</span>','rmDelivery',i,'light')+'</div>'+
+ '<label>EPI *<select required data-delivery="'+i+'" data-key="item"><option value="">Selecionar EPI</option>'+options([...new Set([...catalogList('epi'),...(line.item?[line.item]:[])])],line.item)+'</select></label><div class="epi-line-fields">'+input(line,i,'ca')+input(line,i,'qty')+'</div><details class="epi-options" '+(line.size?'open':'')+'><summary>Tamanho / modelo</summary>'+input(line,i,'size')+'</details></div>').join('')+button(icon('plus')+' Adicionar EPI','addDelivery','','epi-add wide');
  el.oninput=e=>{const d=e.target.dataset;if(d.delivery!=null){const line=draft.delivery[+d.delivery];if(d.key==='item'&&line.item!==e.target.value){if(line.item){line.ca='';line.size=''}line.item=e.target.value;drawDelivery()}else line[d.key]=e.target.value;queueCheckpoint()}}
 }
 function addTeam(){
@@ -89,7 +90,7 @@ async function derivedIssue(inspection,records){
  if(inspection.t!=='INS'||!inspection.final||inspection.f.result!=='Com não conformidades')return null;
  if(latest().some(x=>x.t==='NC'&&x.f.sourceCode===inspection.code&&!x.archived&&!doneState(x)))return null;
  const f=inspection.f,now=new Date(),issues=inspection.items.filter(x=>x.status==='Não conforme');
- const r={t:'NC',f:{date:f.date,time:f.time,site:f.site||'',sector:f.sector||'',owner:f.owner,title:'Desvios • '+f.equipment+' • '+f.tag,body:issues.map((a,i)=>(i+1)+'. '+a.text+(a.note?' — '+a.note:'')).join('\n'),action:'',due:'',state:'Pendente',sourceCode:inspection.code},photos:[],signers:[],items:[],alerts:defaultAlerts(),cfg:{...db.cfg},final:false,issued:now.toLocaleString('pt-BR'),id:crypto.randomUUID(),code:db.cfg.prefix+'-NC-'+String(records.length+1).padStart(5,'0'),rev:1};
+ const r={t:'NC',f:{date:f.date,time:f.time,site:f.site||'',sector:f.sector||'',owner:f.owner,title:'Desvios • '+f.equipment+' • '+f.tag,body:issues.map((a,i)=>(i+1)+'. '+a.text+(a.note?' — '+a.note:'')).join('\n'),action:issues.filter(a=>a.action?.trim()).map(a=>a.text+' — '+a.action.trim()).join('\n'),due:'',state:'Pendente',sourceCode:inspection.code},photos:[],signers:[],items:[],alerts:defaultAlerts(),cfg:{...db.cfg},final:false,issued:now.toLocaleString('pt-BR'),id:crypto.randomUUID(),code:db.cfg.prefix+'-NC-'+String(records.length+1).padStart(5,'0'),rev:1};
  r.hash=await digest(JSON.stringify(r));return r
 }
 
@@ -102,4 +103,18 @@ async function quickWorker(){
  const now=new Date(),r={t:'COL',id:crypto.randomUUID(),f:{name,job,reg,date:today(),time:now.toTimeString().slice(0,5),owner:db.name,site:db.cfg.site||''},code:db.cfg.prefix+'-COL-'+String(db.records.length+1).padStart(5,'0'),rev:1,final:true,issued:now.toLocaleString('pt-BR'),cfg:{...db.cfg},photos:[],signers:[],items:[],alerts:[]};
  r.hash=await digest(JSON.stringify(r));await persist({...db,records:[r,...db.records]});
  const select=$('#record').elements.person;select.add(new Option(personName(r.id),r.id));select.value=r.id;select.dispatchEvent(new Event('change',{bubbles:true}));queueCheckpoint();notice('Colaborador cadastrado e selecionado.');
+}
+
+function repeatDeliveryData(r){
+ const lines=deliveryLines(r).map(l=>Object.fromEntries(deliveryFields.map(k=>[k,String(l[k]??'')])));
+ return {first:lines[0],extra:lines.slice(1),stockMode:r.f.stockMode==='direct'?'direct':'stock'}
+}
+async function repeatDelivery(r){
+ if(!r?.final||r.t!=='EPI')return;
+ const copy=repeatDeliveryData(r);if(!await allowNewForm())return;
+ view='form';startForm('EPI');const f=$('#record').elements;
+ if(![...f.item.options].some(o=>o.value===copy.first.item))f.item.add(new Option(copy.first.item,copy.first.item));f.item.value=copy.first.item;f.item.dispatchEvent(new Event('change',{bubbles:true}));
+ for(const k of deliveryFields.filter(k=>k!=='item'))f[k].value=copy.first[k];
+ f.stockMode.value=copy.stockMode;f.person.value='';draft.signers=[];draft.delivery=copy.extra;drawDelivery();drawPeople();drawFieldSuggestions();queueCheckpoint(true);
+ notice('Itens copiados. Confira CA, quantidade e selecione outro colaborador para assinar.')
 }

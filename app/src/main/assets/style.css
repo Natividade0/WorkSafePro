@@ -440,3 +440,54 @@ html[data-blur=off] .glass-dialog::backdrop{background:#203c6565}
 #usageTip .tip-more{min-height:34px;font-size:13px;color:#074abd;padding:6px 10px}
 @media(max-width:360px){#guide{padding:12px 13px 9px;gap:8px}.guide-heading b{font-size:15px}.guide-hero>.art{--size:48px}.guide-steps li{font-size:14px;line-height:1.42;gap:7px}}
 @media(max-height:500px){#guide{max-height:94dvh;gap:6px}.guide-jump select{min-height:32px}.guide-footer button{min-height:38px}.guide-skip{min-height:28px}}
+
+/* 2.0: compact field workflow, same glass identity */
+html{--muted:#394b66}
+.epi-form>.box{padding:12px;margin-block:9px}
+.epi-recipient{display:flex;align-items:end;gap:8px}
+.epi-recipient label{flex:1;min-width:0;margin:0 0 8px}
+.epi-recipient>button{flex:none;margin:0 0 8px;font-size:12px;padding:5px;min-height:44px}
+.epi-recipient>button svg{width:16px;height:16px}
+.epi-list-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+.epi-list-title h2{font-size:17px;margin:5px 0}
+.epi-list-title small{color:#34537b;font-weight:650;white-space:nowrap}
+.epi-line{padding:9px 11px;border:1px solid #cddff4;border-radius:15px;background:#f8fbffb8;margin:7px 0;box-shadow:inset 0 1px 1px white}
+.epi-line-head{display:flex;align-items:center;justify-content:space-between;min-height:30px}
+.epi-line-head small{font-weight:700;color:#285489}
+.epi-line-head button{font-size:12px;min-height:38px;padding:5px 7px}
+.epi-line-head button svg{height:18px;width:18px}
+.epi-line label{margin:4px 0 6px;font-size:12px;font-weight:650}
+.epi-line input,.epi-line select{margin-top:3px;padding:8px 9px;min-height:44px}
+.epi-line-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(72px, .48fr);gap:8px}
+.epi-line-fields label[data-field=ca]{font-size:0}
+.epi-line-fields label[data-field=ca]::before{content:'CA *';font-size:12px}
+.epi-line-fields label[data-field=qty]{font-size:0}
+.epi-line-fields label[data-field=qty]::before{content:'Qtd. *';font-size:12px}
+.epi-options{border:0;background:transparent;box-shadow:none;padding:2px 0;margin:0;font-size:12px}
+.epi-options summary{font-size:12px;color:#285489;min-height:32px;display:flex;align-items:center}
+.epi-add{border:1px dashed #96b9ec;color:#0752b9;background:#edf6ffb0;margin:4px 0 8px}
+.epi-form #people .box{margin:8px 0;padding:12px}
+.epi-form #people h2{margin:14px 0 7px;font-size:18px}
+.record-actions{position:sticky;bottom:0;z-index:8;padding:9px 10px calc(9px + env(safe-area-inset-bottom));margin:9px -3px -10px;border:1px solid #bfd6ef;border-radius:18px;background:#f0f7ffef;box-shadow:0 -4px 22px #2252a01a;backdrop-filter:blur(16px)}
+.record-actions>small{font-size:11px;text-align:center;margin-bottom:5px}
+.record-actions .flex{gap:8px}
+.record-actions .flex>*{flex:1;min-width:0;font-size:14px;padding:9px 6px}
+.repeat-delivery{margin:8px 0 12px}
+.home-activity{grid-column:1/-1}
+.home-activity .heading h2{font-size:19px;margin:18px 0 8px}
+.home-record{gap:8px;padding:10px;margin:6px 0}
+.home-record>span:first-of-type{min-width:0}
+.home-record .home-record-status{flex:none;font-size:10px;color:#245b7c;white-space:nowrap}
+.home-record .home-record-status.warn{color:#9a2637}
+.home-record .art,.home-record .product-image{width:38px;height:38px;--size:38px}
+.inspection-auto{display:flex;align-items:center;gap:5px;font-size:13px;margin:8px 0}
+.inspection-auto input{flex:none}
+#inspection #correctiveAction textarea,#inspection #reason textarea{min-height:70px}
+#inspection footer{position:sticky;bottom:0;padding:8px;background:#edf5fff2;backdrop-filter:blur(12px);border-radius:15px}
+.dds-reader-actions{display:grid;gap:8px;margin:12px 0}
+#ddsPresentation{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#f8fbff;color:var(--ink);overflow-y:auto}
+.presentation-bar{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:3;padding:8px var(--gutter);background:#f4f9fff2;backdrop-filter:blur(18px);border-bottom:1px solid #cdddF2}
+.presentation-bar button{min-height:44px}
+.presentation-content{max-width:720px;margin:0 auto;padding:20px var(--gutter) 45px;background:none;border-radius:0}
+.presentation-content h1{font-size:clamp(25px,7vw,38px);margin:12px 0 22px}
+@media(max-width:370px){.epi-recipient{display:block}.epi-recipient>button{margin:0;min-height:38px}.home-record .home-record-status{display:none}.record-actions .flex{gap:5px}}

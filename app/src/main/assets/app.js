@@ -104,7 +104,7 @@ function page(name,kind=''){
   '<h2>Documentos e catálogos</h2><details><summary>'+art('DOC')+' Identidade dos PDFs</summary><form id="identity"><img id="brandImg" class="brand" src="'+(db.cfg.logo||'jmv.webp')+'">'+button('Trocar logo','logo','','light')+fields('brand! company! cnpj! address registry color:color prefix!',db.cfg)+'<button class="primary wide">Salvar identidade</button></form></details>'+
   button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Gerenciar equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')+
   '<h2>Ajuda</h2><details><summary>'+art('DOC')+' Ajuda e dicas de uso</summary>'+button('Rever tutorial completo','guide','','primary wide')+'<label class="switch-row">Mostrar dicas de uso<input id="usageTipsEnabled" type="checkbox" '+(prefs.tips!==false?'checked':'')+'></label><small>Uma dica por vez, com pelo menos 48 horas entre elas. Cada sugestão aparece automaticamente apenas uma vez. Desativar dicas não altera os avisos de vencimentos.</small></details>'+
-  '<div class="settings-footer"><small>SST Campo • 1.9.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
+  '<div class="settings-footer"><small>SST Campo • 2.0.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
   render(s);
   $('#preferences').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target),name=f.get('name').trim();if(!name)throw Error('Informe seu nome.');await persist({...db,name,cfg:{...db.cfg,site:f.get('site').trim()},prefs:{...prefs,motion:f.has('motion'),blur:f.has('blur'),banner:f.has('banner')}});applyPreferences();page('Conta');notice('Preferências salvas.')})};
   $('#reminderPrefs').onsubmit=e=>{e.preventDefault();run(async()=>{const days=new FormData(e.target).getAll('days').map(Number);await persist({...db,prefs:{...db.prefs,alertDays:days}});notice('Antecedência salva para novos registros.')})};
@@ -168,6 +168,7 @@ function detail(id){
  let next=db.records.find(x=>x.prev===id);
  let s=pageTitle(titleOf(r),types[r.t])+'<small>'+html(r.code)+' • Revisão '+r.rev+' • '+(r.final?'Finalizado':'Rascunho')+'</small><div class="flex">'+button('Visualizar PDF','preview','','primary')+button('Salvar PDF','pdf')+button('Compartilhar','share')+(next?button('Revisão seguinte','detail',next.id):canCreateType(r.t)?button(r.final?'Criar revisão':'Continuar','edit'):'')+(r.prev?button('Revisão anterior','detail',r.prev):'')+'</div>';
  if(!canCreateType(r.t))s+='<p>Registro antigo preservado para consulta e exportação. Não é possível editar ou criar novas permissões de trabalho.</p>';
+ if(r.t==='EPI'&&r.final&&!next&&!r.archived)s+=button(icon('plus')+' Repetir itens para outro colaborador','repeatDelivery',r.id,'primary wide repeat-delivery');
  if(r.t==='AGE'&&r.final&&!next){s+='<div class="flex">'+(!doneState(r)?button('Concluir lembrete','completeDue','','primary'):'')+button('Renovar prazo','renewDue')+'</div>'}
  if(r.t==='COL'&&r.final){
   const linked=latest().filter(x=>get(x.f.person)?.code===r.code||x.signers.some(a=>get(a.id)?.code===r.code));
@@ -176,7 +177,7 @@ function detail(id){
  s+='<section class="box">'+entries(r).map(([k,v])=>'<small>'+html(k)+'</small><div class="copy'+(r.t==='DDS'&&k===labels.body?' dds-saved-body':'')+'">'+html(v)+'</div>').join('')+'</section>';
  if(r.t==='EPI'&&r.delivery?.length)s+='<h2>EPIs adicionais</h2>'+r.delivery.map(l=>'<div class="box"><b>'+html(l.item)+'</b><p>CA '+html(l.ca)+' · '+html(l.qty)+' unidade(s) '+html(l.size)+'</p></div>').join('');
  if(r.t==='INS'){const issues=latest().filter(x=>x.t==='NC'&&x.f.sourceCode===r.code);if(issues.length)s+='<h2>Pendências vinculadas</h2>'+rows(issues)}
- s+=r.items.map(a=>'<div class="box">'+html(a.text)+'<p>'+html(a.status)+' • '+html(a.note)+'</p></div>').join('');
+ s+=r.items.map(a=>'<div class="box">'+html(a.text)+'<p>'+html(a.status)+' • '+html(a.note)+(a.action?'<small>Ação corretiva: '+html(a.action)+'</small>':'')+'</p></div>').join('');
  s+=r.photos.map((p,i)=>'<div class="box">'+(p.pdf?button('Salvar '+html(p.name),'attachment',i):button('<img class="pic" src="'+p.data+'" alt="Ampliar evidência">','photo',i,'photo-button'))+'<small>'+html(p.caption)+' • '+html(p.at)+'</small></div>').join('');
  s+=r.signers.map(a=>'<div class="box">'+html(a.name)+' • '+html(a.job)+(a.sig?'<img class="sig" src="'+a.sig+'">':' • Pendente')+'</div>').join('');
  if(r.signature)s+='<small>Responsável</small><img class="sig" src="'+r.signature+'">';
@@ -184,6 +185,7 @@ function detail(id){
 }
 async function backPage(){
  if($('#guide')?.open)return closeGuide(false);
+ if($('#ddsPresentation')?.open)return closePresentation();
  if(dismissGlass){dismissGlass();return}
  if($('#sheet').open)return closeSheet();
  if($('#inspection').open)return exitInspection();
@@ -197,7 +199,7 @@ async function backPage(){
  }
  page(view==='page'&&tab!=='Conta'?'Início':tab==='Conta'?'Início':tab,filter)
 }
-function nativeBack(){if($('#guide')?.open)return closeGuide(false);if(dismissGlass||$('#sheet').open||$('#inspection').open||$('#basic').open)return backPage();return run(backPage)}
+function nativeBack(){if($('#guide')?.open)return closeGuide(false);if($('#ddsPresentation')?.open)return closePresentation();if(dismissGlass||$('#sheet').open||$('#inspection').open||$('#basic').open)return backPage();return run(backPage)}
 async function act(a,v){
  if(a==='hideAlert'){const el=$('#sheet .alert-banner')||$('#banner .alert-banner');el?.remove();return}
  if(a==='evidence'){const el=$('#sources');el.hidden=!el.hidden;return}
@@ -244,6 +246,13 @@ async function act(a,v){
  case 'logo':case 'gallery':case 'camera':case 'attach':return pick(a);
  case 'resumeWorking':return resumeWorking();
  case 'ddsTopic':return ddsReader(v);
+ case 'ddsPresent':return openPresentation(v);
+ case 'ddsClosePresentation':return closePresentation();
+ case 'ddsPresentUse':closePresentation();return ddsUse(v);
+ case 'repeatDelivery':return repeatDelivery(get(v));
+ case 'resumeInspectionRecord':if(!await allowNewForm())return;view='form';return startForm('INS',get(v));
+ case 'inspectionDrafts':view='inspectionDrafts';return render(pageTitle('Inspeções pendentes')+rows(homeInspections(),'Nenhuma inspeção em rascunho.'));
+ 
  case 'ddsFont':return ddsFontSize(v);
  case 'ddsJump':{const section=$('#ddsSection'+Number(v));section?.scrollIntoView({block:'start',behavior:reduced()?'auto':'smooth'});return}
  case 'ddsFav':return ddsToggle(v);

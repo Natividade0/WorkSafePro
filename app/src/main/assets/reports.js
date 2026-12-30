@@ -96,30 +96,30 @@ async function report(records,action,context={}){
   entries(r).filter(([k])=>(r.t!=='EPI'||!deliveryFields.map(x=>labels[x]).includes(k))&&(r.t!=='DDS'||k!==labels.body)).forEach(([k,v])=>field(k,v));y+=16;
   if(r.t==='DDS'&&r.f.body){
    band('CONTEÚDO    /    DIÁLOGO DE SEGURANÇA');
-   for(const paragraph of r.f.body.split(/\r?\n/)){
-    if(!paragraph.trim()){y+=5;continue}
-    const heading=paragraph.length<90&&paragraph===paragraph.toUpperCase()&&/[A-ZÁ-Ú]/.test(paragraph);
-    const font=heading?bold:plain;
-    if(heading){space(53);y+=4}
-    const size=heading?12:11.5;
-    for(const text of wrap(paragraph,503,size,font)){space(20);line(text,45,y,size,font,heading?accent:ink);y+=17}
-   }
-   y+=8;
-   // Illustration is included only for an unchanged library theme selected
-   // in edition 2. Older/edited records keep exactly their stored contents.
-   const topic=r.ddsEdition===2&&ddsTopics.find(t=>t.id===r.ddsTopic);
-   if(topic&&r.f.title===topic.title&&r.f.body===ddsBody(topic)&&typeof Image!=='undefined'&&typeof document.createElement==='function'){
-    const refs=ddsFigures(topic);
+   const topic=r.ddsEdition===2&&ddsFind(r.ddsTopic);
+   const illustrated=topic&&r.f.title===topic.title&&r.f.body===ddsBody(topic)&&typeof Image!=='undefined'&&typeof document.createElement==='function';
+   const figPlan=illustrated?ddsPdfFigures(topic):{};
+   let section=0;
+   async function drawSectionFigures(n){
+    const refs=figPlan[n]||[];if(!refs.length)return;
     try{
      const images=await Promise.all(refs.map(async code=>({code,image:await pdf.embedJpg(await ddsImageJpeg(code))})));
-     space(220);band('ILUSTRAÇÕES EDUCATIVAS    /    REFERÊNCIA DO TEMA');
-     images.forEach(({code,image},i)=>{
-      const x=36+i*265;box(x,y,258,147,pale);place(image,x+4,y+4,250,139);
-      fit(ddsRef(code).name,x+5,y+151,249,10,bold,muted)
-     });
-     y+=172;line('Ilustrações conceituais do tema. Não constituem evidência da realização do DDS.',40,y,9,plain,muted);y+=20
-    }catch(e){space(22);line('Ilustrações locais indisponíveis na exportação. Conteúdo e evidências mantidos.',40,y,9,plain,muted);y+=20}
+     for(let i=0;i<images.length;i+=2){
+      const row=images.slice(i,i+2);space(154);
+      row.forEach(({code,image},j)=>{const x=36+j*265;box(x,y,258,123,pale);place(image,x+4,y+4,250,115);fit(ddsRef(code).name,x+5,y+126,249,9,bold,muted)});
+      y+=145
+     }
+     space(19);line('Ilustrações conceituais de apoio; não constituem evidência do DDS.',40,y,9,plain,muted);y+=18
+    }catch(e){space(20);line('Ilustração local indisponível; conteúdo mantido.',40,y,9,plain,muted);y+=18}
    }
+   for(const paragraph of r.f.body.split(/\r?\n/)){
+    if(!paragraph.trim()){y+=5;continue}
+    const heading=/^\d+\.\s/.test(paragraph)&&paragraph===paragraph.toUpperCase();
+    if(heading){await drawSectionFigures(section);section=Number(paragraph.match(/^\d+/)[0]);space(53);y+=4}
+    const font=heading?bold:plain,size=heading?12:11.5;
+    for(const text of wrap(paragraph,503,size,font)){space(20);line(text,45,y,size,font,heading?accent:ink);y+=17}
+   }
+   await drawSectionFigures(section);y+=8;
   }
   if(r.t==='EPI'){
    band('ENTREGA    /    EQUIPAMENTOS DE PROTEÇÃO INDIVIDUAL');
@@ -132,7 +132,7 @@ async function report(records,action,context={}){
   }
   if(r.items.length){
    band('INSPEÇÃO    /    ITENS VERIFICADOS');
-   r.items.forEach((a,i)=>field(String(i+1).padStart(2,'0')+'   '+(a.status||'Pendente'),a.text+(a.note?'\n'+a.note:'')))
+   r.items.forEach((a,i)=>field(String(i+1).padStart(2,'0')+'   '+(a.status||'Pendente'),a.text+(a.note?'\nObservação: '+a.note:'')+(a.action?'\nAção corretiva: '+a.action:'')))
   }
   if(r.signers.length){
    space(112);band('PARTICIPAÇÃO    /    '+r.signers.length+' PESSOA(S)');

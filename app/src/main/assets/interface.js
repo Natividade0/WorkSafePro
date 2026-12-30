@@ -54,6 +54,11 @@ function dueRow(r){
  return button(recordArt(r)+'<span>'+html(titleOf(r))+(person?'<small>'+html(person)+'</small>':'')+'</span><b class="badge '+(due&&due<today()?'urgent':'soon')+'">'+tag+'</b>'+icon('arrow'),'detail',r.id,'deadline')
 }
 function padCount(n){return String(n).padStart(2,'0')}
+function homeInspections(){return latest().filter(r=>r.t==='INS'&&!r.final&&!r.archived)}
+function recentFieldRecords(){return latest().filter(r=>r.final&&!r.archived&&!['COL','OBR'].includes(r.t)).slice(0,4)}
+function homeWorkRow(r){
+ return button(recordArt(r)+'<span><b>'+html(titleOf(r))+'</b><small>'+html(types[r.t]+' · '+fmt(r.f.date))+'</small></span><span class="home-record-status '+(!r.final?'warn':'')+'">'+(r.final?'Finalizado':'Rascunho')+'</span>'+icon('arrow'),r.final?'detail':'resumeInspectionRecord',r.id,'row home-record')
+}
 function homeView(){
  const now=new Date(),salute=now.getHours()<12?'Bom dia':now.getHours()<18?'Boa tarde':'Boa noite';
  const {tasks,done,pct}=routine(),p=[...pending(),...dueGroups().unscheduled];
@@ -68,7 +73,10 @@ function homeView(){
  '<div class="home-grid">'+button(summary,'routine','','daily')+
  '<section class="deadlines"><div class="heading"><h2>Requer atenção</h2>'+button('Ver todos','allDue','','light')+'</div>'+
  '<div class="group">'+(p.length?p.slice(0,2).map(dueRow).join(''):button(art('AGE')+'<span>Nenhum prazo pendente<small>Adicionar lembrete</small></span>'+icon('plus'),'new','AGE','deadline'))+'</div></section>'+
- '<section class="quick"><h2>Acesso rápido</h2><div>'+shortcuts.map(([k,title])=>button(art(k)+title,k==='Equipe'?'page':'new',k)).join('')+'</div></section></div>'
+ '<section class="quick"><h2>Acesso rápido</h2><div>'+shortcuts.map(([k,title])=>button(art(k)+title,k==='Equipe'?'page':'new',k)).join('')+'</div></section><section class="home-activity"><div class="heading"><h2>Inspeções pendentes</h2>'+button('Ver todas','inspectionDrafts','','light')+'</div>'+
+ (homeInspections().length?homeInspections().slice(0,2).map(homeWorkRow).join(''):button(art('INS')+'<span>Nenhuma inspeção em rascunho<small>Iniciar checklist</small></span>'+icon('plus'),'new','INS','deadline'))+
+ '<div class="heading"><h2>Registros recentes</h2>'+button('Histórico','searchAll','','light')+'</div>'+
+ (recentFieldRecords().length?recentFieldRecords().map(homeWorkRow).join(''):empty('Seus registros finalizados aparecerão aqui.'))+'</section></div>'
 }
 
 function alertsList(){

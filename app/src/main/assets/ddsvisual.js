@@ -81,3 +81,9 @@ async function ddsImageJpeg(code){
  ctx.drawImage(im,im.width*(r.i%r.n)/r.n,im.height*Math.floor(r.i/r.n)/r.n,im.width/r.n,im.height/r.n,0,0,300,300);
  return c.toDataURL('image/jpeg',.88)
 }
+
+// Match the same picture sections used in the reader; never append a generic gallery.
+function ddsPdfFigures(t){
+ if(t.id==='height-01')return {3:['g11','g12','g10','a8'],4:['g12','g13','g14','g15']};
+ const [first,second]=ddsFigures(t);return {3:[first],4:[second]}
+}

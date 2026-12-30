@@ -76,17 +76,21 @@
   await click('[data-act=begin]');
   expect($('#inspection').open&&$('#inspection').scrollWidth<=$('#inspection').clientWidth+1,'inspeção');
   await click('.choice[data-v="1"]');
-  expect(!$('#reason').hidden,'ação corretiva');
+  expect(!$('#reason').hidden&&!$('#correctiveAction').hidden,'observação e ação corretiva');
+  $('#correctiveAction textarea').value='Encaminhar';$('#correctiveAction textarea').dispatchEvent(new Event('input'));
   await click('.evidence');expect(!$('#sources').hidden,'opções de evidência');await click('.evidence');
   $('#reason textarea').value='Teste';$('#reason textarea').dispatchEvent(new Event('input'));
   await click('[data-act=nextItem]');await click('[data-act=prevItem]');
-  expect($('#reason textarea').value==='Teste','anotação perdida');
+  expect($('#reason textarea').value==='Teste'&&$('#correctiveAction textarea').value==='Encaminhar','anotação e ação preservadas');
   for(let i=0;i<draft.items.length;i++){
    if(i)await click('.choice[data-v="0"]');
    await click('[data-act=nextItem]')
   }
   expect(!$('#inspection').open&&draft.items[0].status==='Não conforme'&&draft.items.every(i=>i.status),'itens');
   fits('ficha');
+  await click('[data-act=begin]');$('#inspectionAuto').checked=true;$('#inspectionAuto').dispatchEvent(new Event('change'));
+  inspectionIndex=1;paintInspection(1);if(draft.items.length>2){await click('.choice[data-v="0"]');expect(inspectionIndex===2,'avanço automático');}
+  $('#inspectionAuto').checked=false;$('#inspectionAuto').dispatchEvent(new Event('change'));exitInspection();
   await click('[data-act=pickProduct]');
   expect($('#sheet').open&&document.querySelectorAll('.catalog-card').length>=15,'catálogo de equipamentos');
   $('#catalogSearch').value='solda';$('#catalogSearch').dispatchEvent(new Event('input'));
@@ -102,6 +106,8 @@
   $('#dueFilter').value='done';$('#dueFilter').dispatchEvent(new Event('change'));expect($('#dueResults').textContent.includes('Concluídos'),'filtro concluídos');
   page('Início');startForm('EPI');await click('[data-act=addDelivery]');
   expect(document.querySelectorAll('.delivery-line').length===1,'vários EPIs');expect($('#record').elements.stockMode.value==='direct'&&$('#record').elements.qty.value==='1','entrega direta');expect($('.delivery-line select').options.length>=24,'seletor de EPI adicional');fits('entrega múltipla');
+  expect($('#deliveryCount').textContent==='2 item(ns)'&&$('.epi-line-fields').children.length===2,'lista compacta');
+  expect($('.record-actions').getBoundingClientRect().bottom<=innerHeight+2,'salvar e finalizar acessíveis');
   await click('[data-act=rmDelivery]');expect(!document.querySelector('.delivery-line'),'remover EPI adicional');
   expect($('#toast [data-act=undoRemoval]'),'desfazer remoção disponível');await click('#toast [data-act=undoRemoval]');expect(document.querySelector('.delivery-line'),'desfazer recupera EPI');
   await click('[data-act=rmDelivery]');
@@ -112,6 +118,10 @@
   startForm('NC');expect($('#correctionEvidence').hidden,'evidência da correção condicional');$('#record').elements.state.value='Concluído';$('#record').elements.state.dispatchEvent(new Event('change',{bubbles:true}));expect(!$('#correctionEvidence').hidden,'evidência após conclusão');
   page('Início');
   db.records.push(...[1,2].map(i=>({id:'C'+i,code:'COL-'+i,rev:1,t:'COL',f:{name:'Colaborador '+i,job:'Função',reg:'M'+i,date:today()},final:true,items:[],photos:[],signers:[]})));
+  const original={id:'repeat-source',t:'EPI',code:'SST-EPI-1',rev:1,final:true,f:{person:'C1',item:'Óculos incolor',ca:'123',qty:'2',size:'M',stockMode:'direct',date:today()},delivery:[{item:'Luva de raspa',ca:'456',qty:'1',size:'G'}],items:[],photos:[],signers:[{id:'C1',name:'Colaborador 1',sig:'data:image/png;base64,AA=='}]};
+  db.records.unshift(original);page('Início');expect($('.home-record[data-v="repeat-source"]'),'histórico recente na home');detail(original.id);
+  await click('[data-act=repeatDelivery]');expect(draft.t==='EPI'&&$('#record').elements.item.value==='Óculos incolor'&&$('#record').elements.ca.value==='123'&&draft.delivery.length===1&&!draft.signers.length&&!$('#record').elements.person.value&&!draft.prev,'repetição independente sem assinatura');
+  $('#record').elements.item.value='Máscara de solda';$('#record').elements.item.dispatchEvent(new Event('change',{bubbles:true}));expect(!$('#record').elements.ca.value,'novo EPI não herda CA');page('Início');
   await act('new','DDS');fits('biblioteca DDS');expect($('#ddsResults').textContent.includes('93 tema(s)'),'93 temas');
  $('#ddsGroup').value='height';$('#ddsGroup').dispatchEvent(new Event('change'));expect($('#ddsResults').textContent.includes('16 tema(s)'),'altura');
  $('#ddsSearch').value='ancoragem';$('#ddsSearch').dispatchEvent(new Event('input'));expect(document.querySelectorAll('.dds-card').length>0,'busca DDS');
@@ -119,6 +129,8 @@
   expect(document.querySelectorAll('#ddsReader .dds-figure').length>=2,'ilustrações ao longo da leitura');
   expect(parseFloat(getComputedStyle($('#ddsReader .dds-section p')).fontSize)>=19,'fonte legível');
   expect($('.dds-reader').textContent.includes('Exemplo prático'),'texto completo');
+  await click('[data-act=ddsPresent]');expect($('#ddsPresentation').open&&$('#ddsPresentation .dds-section')&&$('#ddsPresentation .dds-figure')&&!$('#ddsPresentation .dds-reading-tools'),'apresentação completa sem menus');
+  fits('apresentação');nativeBack();expect(!$('#ddsPresentation').open&&$('#ddsReader'),'retorno à leitura');
   const jpegArt=await ddsImageJpeg('g12');expect(jpegArt.startsWith('data:image/jpeg'),'ilustração offline decodificada');
   const realPersist=persist;persist=async next=>{db=next};
   await click('[data-act=ddsFont][data-v="23"]');expect(parseFloat(getComputedStyle($('#ddsReader .dds-section p')).fontSize)===23,'ajuste da fonte');fits('DDS fonte grande');persist=realPersist;

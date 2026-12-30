@@ -8,7 +8,7 @@ const nodes={}
 global.localStorage={getItem:()=>'',setItem(){},removeItem(){}}
 global.require=require
 vm.runInThisContext(z.gunzipSync(fs.readFileSync(root+'vendor.js.gz')).toString())
-for (const file of ['vault','forms','reports','interface','inspection','catalog','dialogs','agenda','flow','work','ddsdata','ddsdetail','ddsread','ddsvisual','dds','guide','fielddata','fieldguide','routine','app'])vm.runInThisContext(fs.readFileSync(root+file+'.js','utf8'),{filename:file})
+for (const file of ['vault','forms','reports','interface','inspection','catalog','dialogs','agenda','flow','work','ddsdata','ddsdetail','ddsread','ddsvisual','dds','guide','fielddata','fieldguide','routine','acting','evidence','app'])vm.runInThisContext(fs.readFileSync(root+file+'.js','utf8'),{filename:file})
 async function test(){
  const testSalt=b64(random(16)),k=await derive('teste-local-123',testSalt)
  const pack=await seal({nome:'Ensaio'},k,testSalt)
@@ -24,7 +24,7 @@ async function test(){
  assert(fieldQuizItems.every(q=>q.choices.length===3&&q.answer>=0&&q.answer<q.choices.length&&q.feedback&&fieldById(q.lesson)));
  assert(fieldNorms.every(n=>n.url.startsWith('https://www.gov.br/')&&n.version&&n.requirements&&n.example));
  assert(fieldNorm(10).version.includes('31/05/2027'));assert(fieldNorm(26).version.includes('2.770/2022'));
- assert.equal(fieldSearch('lixadeira')[0].id,'grinder');assert(fieldSearch('NR-35').some(l=>l.id==='height'));
+ assert.equal(fieldSearch('lixadeira')[0].id,'grinder');assert.equal(fieldSearch('troca de disco')[0].id,'grinder');assert.equal(fieldSearch('solda em altura')[0].id,'weld');assert(fieldSearch('solda em altura').some(l=>l.id==='height'));assert(fieldSearch('NR-35').some(l=>l.id==='height'));
  assert.equal(fieldContext('Lixadeira / esmerilhadeira'),'grinder');assert.equal(fieldContext('Máquina de solda'),'weld');assert.equal(fieldContext('Andaime'),'scaffold');
  assert(fieldVisualCases.every(q=>fieldScene(q.scene).includes('<svg')&&fieldScene(q.scene,true).includes('<svg')&&fieldScene(q.scene,true)!==fieldScene(q.scene)));
  assert(validFieldStudy(fieldDefault()));assert(!validFieldStudy({...fieldDefault(),quiz:{x:{attempts:1,correct:2}}}));
@@ -142,7 +142,20 @@ async function test(){
  assert(routineGroups().deviations.includes(issue));assert(!routineGroups().unscheduled.includes(issue));
  await assert.rejects(()=>transitionNC(issue,'Resolvido',{close:'Não verificado'}));
  await assert.rejects(()=>transitionNC(issue,'Em correção',{action:'Corrigir',assignee:'',due:today()}));
- const correcting=await transitionNC(issue,'Em correção',{action:'Corrigir proteção',assignee:'Manutenção',due:today()});
+ const firstAct=await saveAct({kind:'Comunicação',body:'Solicitei correção',contact:'Encarregado',channel:'Presencial',commState:'Aguardando retorno',date:shift(today(),-1),time:'09:30'},issue);
+ assert.equal(firstAct.f.commState,'Aguardando retorno');assert(firstAct.recordedAt);assert.equal(firstAct.signers.length,0);
+ await assert.rejects(()=>saveAct({kind:'Cobrança',body:'Retorno',contact:'Encarregado',channel:'WhatsApp / mensagem',commState:'Confirmação documentada',reply:'Confirmado'},issue));
+ const correcting=await transitionNC(issue,'Em correção',{action:'Corrigir proteção',assignee:'Manutenção',due:shift(today(),-1)});
+ assert(routineGroups().late.includes(correcting));assert(routine().tasks.includes(correcting));assert.equal(routineGroups().late.filter(x=>x.code===issue.code).length,1);
+ const testPDF=await PDFLib.PDFDocument.create();testPDF.addPage().drawText('Comprovante de teste isolado');const originalPDF=await testPDF.save();
+ const testPhoto=bytes('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgMDAgMDAwMDBAcFBAQEBAkGBwUHCgkLCwoJCgoMDREODAwQDAoKDhQPEBESExMTCw4UFhQSFhESExL/2wBDAQMDAwQEBAgFBQgSDAoMEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhL/wAARCAAMAAwDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD5vooor9VPz8//2Q==');
+ const proof=await fileEvidence(new File([originalPDF],'comprovante.pdf',{type:'application/pdf'}),'Comprovante',true);
+ const oldJpeg=jpeg;jpeg=async()=> 'data:image/jpeg;base64,'+b64(testPhoto);
+ const photo=await fileEvidence(new File([testPhoto],'foto.jpg',{type:'image/jpeg'}),'Foto original');
+ assert.deepEqual(bytes(photo.original),testPhoto);
+ const follow=await saveAct({kind:'Cobrança',body:'Reiterei solicitação',contact:'Encarregado',channel:'WhatsApp / mensagem',commState:'Confirmação documentada',reply:'Retorno informado e comprovante anexado'},correcting,[proof,photo]);
+ assert.equal(linkedActs(correcting).length,2);assert.equal(firstAct.f.commState,'Aguardando retorno');assert.equal(follow.f.linkedId,correcting.id);
+ jpeg=oldJpeg;
  assert.equal(ncStage(correcting),'Em correção');assert.equal(correcting.prev,issue.id);assert(await checkHash(issue));assert(await checkHash(correcting));
  const verifying=await transitionNC(correcting,'Aguardando verificação',{correction:'Proteção substituída'});
  await assert.rejects(()=>transitionNC(verifying,'Resolvido',{close:''}));
@@ -151,6 +164,25 @@ async function test(){
  const resolved=await transitionNC(rechecked,'Resolvido',{close:'Correção verificada no local'});
  assert.equal(ncStage(resolved),'Resolvido');assert.equal(resolved.f.verifiedBy,db.name);assert.equal(originInspection(resolved).id,inspection.id);assert(!openDeviations().some(x=>x.code===issue.code));assert(!pending().some(x=>x.code===issue.code));assert(await checkHash(resolved));assert.equal(await derivedIssue(inspection,db.records),null);
  await validateBackup(await unseal(await seal(db,k,testSalt),k));assert(relatedPeople(worker).some(x=>x.t==='EPI'));
+ assert.equal(linkedActs(resolved).length,2);assert(!routineGroups().late.some(x=>x.code===issue.code));
+ assert(entries(resolved).some(([k,v])=>k==='Situação do desvio'&&v==='Resolvido'));
+ assert(packageRecords(resolved).some(x=>x.id===inspection.id));assert(packageRecords(resolved).some(x=>x.id===firstAct.id));
+ const storedJpeg=jpeg;jpeg=async()=>testPhoto;
+ const bundle=await buildEvidencePackage(resolved);
+ assert(bundle.manifest.records.some(x=>x.id===follow.id));assert(bundle.manifest.records.some(x=>x.id===issue.id));
+ const proofEntry=bundle.manifest.records.find(x=>x.id===follow.id).evidence[0];assert.equal(proofEntry.sha256,await digest(originalPDF));assert.deepEqual(bundle.files.find(x=>x.name===proofEntry.path).data,originalPDF);
+ const imageEntry=bundle.manifest.records.find(x=>x.id===follow.id).evidence[1];assert.deepEqual(bundle.files.find(x=>x.name===imageEntry.path).data,testPhoto);
+ const reportFile=bundle.files.find(x=>x.name==='relatorio-e-historico.pdf').data;await verify(new Blob([reportFile]));
+ const doc=await PDFLib.PDFDocument.load(reportFile);assert(doc.catalog.has(PDFLib.PDFName.of('Names')),'PDF attachment tree');const N=PDFLib.PDFName.of;const names=doc.catalog.lookup(N('Names')).lookup(N('EmbeddedFiles')).lookup(N('Names'));const spec=doc.context.lookup(names.get(1)),stream=spec.lookup(N('EF')).lookup(N('F'));assert.deepEqual(PDFLib.decodePDFRawStream(stream).decode(),originalPDF,'PDF embedded bytes equal original');assert(doc.getPageCount()>=bundle.manifest.records.length+2);
+ // Parse actual ZIP local entries independently and verify their CRC and manifest hashes.
+ const viewZip=new DataView(bundle.zip.buffer);let atZip=0,nZip=0;
+ while(viewZip.getUint32(atZip,true)===0x04034b50){const len=viewZip.getUint32(atZip+18,true),n=viewZip.getUint16(atZip+26,true),extra=viewZip.getUint16(atZip+28,true),name=dec.decode(bundle.zip.subarray(atZip+30,atZip+30+n)),start=atZip+30+n+extra,raw=bundle.zip.subarray(start,start+len);assert.equal(crc32(raw),viewZip.getUint32(atZip+14,true));const expected=bundle.files.find(x=>x.name===name);assert.deepEqual(raw,expected.data);atZip=start+len;nZip++}
+ assert.equal(nZip,bundle.files.length);assert.equal(viewZip.getUint32(atZip,true),0x02014b50);
+ for(const item of bundle.manifest.files)assert.equal(await digest(bundle.files.find(x=>x.name===item.path).data),item.sha256);
+ const restored=await unseal(await seal(db,k,testSalt),k);await validateBackup(restored);assert.deepEqual(restored.records.find(x=>x.id===follow.id).photos,[proof,photo]);assert(await checkHash(restored.records.find(x=>x.id===firstAct.id)));
+ if(process.env.TEST_ZIP)fs.writeFileSync(process.env.TEST_ZIP,bundle.zip);
+ jpeg=storedJpeg;console.log('Atuação pessoal, PDFs com anexo real, ZIP íntegro, originais e restauração OK');
+ 
  
  // Real dates / recurring alerts + fast completion with history.
  startForm('AGE');fill({title:'ASO',due:shift(today(),-1),state:'Pendente'});await saveRecord(true);

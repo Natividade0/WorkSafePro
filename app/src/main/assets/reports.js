@@ -1,7 +1,12 @@
 function titleOf(r){
  const f=r.f;return f.title||f.name||(f.item?f.item+(r.delivery?.length?' + '+r.delivery.length+' EPI(s)':''):'')||(f.equipment?f.equipment+' • '+f.tag:'')||f.category||f.month||types[r.t]
 }
-function entries(r){return Object.entries(r.f).filter(([k,v])=>v&&labels[k]).map(([k,v])=>[k==='title'&&r.t==='DDS'?'Tema do DDS':labels[k],['due','date','start'].includes(k)?fmt(v):fieldValue(k,v)])}
+function entries(r){
+ const list=Object.entries(r.f).filter(([k,v])=>v&&labels[k]&&!(r.t==='NC'&&k==='state')).map(([k,v])=>[k==='title'&&r.t==='DDS'?'Tema do DDS':k==='date'?'Data do fato':k==='time'?'Horário do fato':labels[k],['due','date','start','stageDate'].includes(k)?fmt(v):fieldValue(k,v)]);
+ if(r.t==='NC')list.push(['Situação do desvio',ncStage(r)]);
+ list.push(['Lançamento / revisão (relógio local)',recordedLabel(r)]);
+ return list
+}
 function checkHash(r){let {hash,...content}=r;return digest(JSON.stringify(content)).then(x=>x===hash)}
 function pdfSegment(value,length=52){
  return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,length)
@@ -18,7 +23,7 @@ async function report(records,action,context={}){
  const pdf=await PDFDocument.create(),plain=await pdf.embedFont(StandardFonts.Helvetica),bold=await pdf.embedFont(StandardFonts.HelveticaBold);
  pdf.setTitle(context.daily?'Relatório diário de atividades • SST Campo':records.length===1?types[records[0].t]:'Central de documentos • SST Campo');
  const ink=rgb(.075,.125,.2),muted=rgb(.28,.34,.42),pale=rgb(.94,.96,.98),white=rgb(1,1,1);
- let pg,y,pageNo=0;const logos=new Map();
+ let pg,y,pageNo=0;const logos=new Map(),annexes=[],annexNames=new Map();
  const clean=s=>String(s).replace(/\t/g,'    ').replace(/[^\x20-\x7e\xa0-\xff•—–“”’…]/gu,'?');
  function box(x,top,w,h,color){pg.drawRectangle({x,y:842-top-h,width:w,height:h,color})}
  function line(s,x,top,size=10,font=plain,color=ink){pg.drawText(clean(s),{x,y:842-top-size,size,font,color})}
@@ -44,7 +49,7 @@ async function report(records,action,context={}){
   function overviewPage(){
    pg=pdf.addPage([595,842]);index++;
    box(0,0,595,8,rgb(.13,.31,.53));
-   line('SST CAMPO    /    SEGURANÇA DO TRABALHO',36,35,10,bold,muted);
+   line('SST CAMPO    /    REGISTRO PROFISSIONAL PESSOAL',36,35,10,bold,muted);
    line(heading,36,66,24,bold);
    line((context.daily?'Data: '+fmt(context.daily):'Documentos selecionados')+'    •    '+records.length+' registro(s)',36,102,11,plain,muted);
    box(36,135,523,25,pale);['REGISTRO','TIPO / ASSUNTO','SITUAÇÃO'].forEach((v,i)=>line(v,[44,185,470][i],142,9,bold,muted));
@@ -54,7 +59,7 @@ async function report(records,action,context={}){
   for(const r of records){
    const title=wrap(types[r.t]+' • '+titleOf(r),270,10),h=Math.min(6,title.length)*14+18;
    if(y+h>770)overviewPage();
-   fit(r.code+' / R'+r.rev,44,y+4,135,9,bold);title.slice(0,6).forEach((v,i)=>line(v,185,y+4+i*14,10));line(r.final?'Finalizado':'Rascunho',470,y+4,9,bold,muted);
+   fit(r.code+' / R'+r.rev,44,y+4,135,9,bold);title.slice(0,6).forEach((v,i)=>line(v,185,y+4+i*14,10));fit(r.final?statusLabel(r):'Rascunho',470,y+4,83,8,bold,muted);
    y+=h;box(36,y-5,523,.6,pale)
   }
  }
@@ -74,11 +79,11 @@ async function report(records,action,context={}){
    fit(cfg.company,164,25,280,12,bold);line('CNPJ  '+cfg.cnpj,164,43,9,plain,muted);fit(cfg.address,164,57,284,8,plain,muted);
    fit(r.code,452,26,110,10,bold,accent);line('REV. '+String(r.rev).padStart(2,'0'),452,43,9,bold,muted);
    line(r.final?'FINALIZADO':'RASCUNHO',452,57,8,bold,r.final?accent:rgb(.68,.18,.1));
-   box(36,83,523,1,pale);line('SEGURANÇA DO TRABALHO    /    '+cfg.brand.toUpperCase().slice(0,42),36,97,8,bold,accent);
+   box(36,83,523,1,pale);line('REGISTRO PROFISSIONAL PESSOAL  /  '+cfg.brand.toUpperCase().slice(0,35),36,97,8,bold,accent);
    line(types[r.t],36,112,21,bold);
    box(36,752,523,1,accent);
    line('EMISSÃO   '+r.issued+'    •    '+r.code+'    /    REV. '+r.rev,36,765,8,bold,accent);
-   line('SHA-256 DO REGISTRO',36,780,7,bold,muted);line(r.hash,36,792,8,plain,muted);
+   line('SHA-256 LOCAL — NÃO CERTIFICA AUTORIA OU DATA',36,780,7,bold,muted);line(r.hash,36,792,8,plain,muted);
    const unit=48/qr.moduleCount;
    for(let i=0;i<qr.moduleCount;i++)for(let j=0;j<qr.moduleCount;j++)if(qr.isDark(i,j))box(507+j*unit,764+i*unit,unit+.015,unit+.015,ink);
    y=152
@@ -92,7 +97,7 @@ async function report(records,action,context={}){
     lines.forEach((v,i)=>line(v,185,y+5+i*14));y+=height;box(36,y,523,.6,pale);label='Continuação'
    }
   }
-  next();band('01    /    IDENTIFICAÇÃO E REGISTRO');
+  next();band('01    /    IDENTIFICAÇÃO E REGISTRO');field('Natureza','Registro pessoal do TST. Não implica ciência ou aprovação da empresa. Assinatura desenhada, horários locais e hashes não certificam autoria, data ou veracidade.');
   entries(r).filter(([k])=>(r.t!=='EPI'||!deliveryFields.map(x=>labels[x]).includes(k))&&(r.t!=='DDS'||k!==labels.body)).forEach(([k,v])=>field(k,v));y+=16;
   if(r.t==='DDS'&&r.f.body){
    band('CONTEÚDO    /    DIÁLOGO DE SEGURANÇA');
@@ -151,8 +156,9 @@ async function report(records,action,context={}){
   if(r.photos.length){
    y+=15;space(r.photos[0].pdf?65:298);band('EVIDÊNCIAS    /    FOTOS E ANEXOS');
    for(const [i,p] of r.photos.entries()){
-    if(!p.pdf){space(265);box(36,y,523,220,pale);place(await pdf.embedJpg(p.data),40,y+4,515,212);y+=223}
-    field((p.pdf?'Anexo ':'Foto ')+(i+1),[p.pdf?p.name+' (arquivo separado)':'',p.caption,'Inclusão em '+p.at].filter(Boolean).join('\n'));y+=10
+    let attachedName='';
+    if(!p.pdf){space(265);box(36,y,523,220,pale);place(await (p.data.startsWith('data:image/png')?pdf.embedPng(p.data):pdf.embedJpg(p.data)),40,y+4,515,212);y+=223}else{const raw=bytes(p.data),sha=await digest(raw);attachedName=annexNames.get(sha)||'';if(!attachedName){attachedName=pdfSegment(r.code)+'-R'+r.rev+'-Anexo-'+(i+1)+'.pdf';await pdf.attach(raw,attachedName,{mimeType:'application/pdf',description:'Anexo original recebido: '+String(p.name||'PDF')});annexes.push({raw,name:attachedName});annexNames.set(sha,attachedName)}}
+    field((p.pdf?'Anexo ':'Foto ')+(i+1),[p.pdf?p.name+' (arquivo incorporado: '+attachedName+'; cópia visual ao final quando legível)':'',p.caption,'Inclusão em '+p.at].filter(Boolean).join('\n'));y+=10
    }
   }
   space(110);y+=10;band('RESPONSÁVEL PELO REGISTRO');
@@ -160,9 +166,16 @@ async function report(records,action,context={}){
   fit(r.f.owner,165,y+7,380,11,bold);fit(cfg.registry||'Registro interno',165,y+25,370,9,plain,muted);
   pages.forEach((p,i)=>{pg=p;line('Página '+(i+1)+' de '+pages.length+'    •    '+(r.final?'Controle documental':'RASCUNHO • NÃO FINALIZADO'),36,807,8,bold,muted)})
  }
+ // Append a readable representation when possible. The embedded bytes are
+ // preserved even for PDFs whose pages cannot be copied (e.g. encrypted).
+ for(const a of annexes){
+  try{const source=await PDFDocument.load(a.raw);const pages=await pdf.copyPages(source,source.getPageIndices());
+   pg=pdf.addPage([595,842]);line('ANEXO INCORPORADO — CÓPIA PARA LEITURA',36,40,14,bold);fit(a.name,36,68,520,10);line('Arquivo original disponível no PDF e no pacote ZIP.',36,90,10);for(const p of pages)pdf.addPage(p)
+  }catch(e){pg=pdf.addPage([595,842]);line('ANEXO INCORPORADO',36,40,14,bold);fit(a.name,36,68,520,10);line('Não foi possível renderizar as páginas; os bytes originais estão incorporados.',36,90,9)}
+ }
  let raw=await pdf.save(),hash=await digest(raw),trailer=enc.encode('\n%SST:'+hash+'\n'),output=new Uint8Array(raw.length+trailer.length);
  output.set(raw);output.set(trailer,raw.length);
- sendFile(reportFileName(records,context),output,action)
+ if(action==='bytes')return output;sendFile(reportFileName(records,context),output,action)
 }
 async function verify(file){
  const raw=new Uint8Array(await file.arrayBuffer()),last=dec.decode(raw.slice(-71));

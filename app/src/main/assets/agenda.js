@@ -1,9 +1,10 @@
 'use strict';
 const validDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(new Date(v+'T12:00:00').getTime())&&today(new Date(v+'T12:00:00'))===v;
+const deadlineRecords=()=>[...latest().filter(r=>r.t!=='NC'),...ncRecords()];
 const doneState=r=>['Concluído','Não aplicável','Resolvido'].includes(r.f.state);
 function dueGroups(date=today()){
  const groups={late:[],today:[],soon:[],later:[],unscheduled:[],done:[]};
- for(const r of latest()){
+ for(const r of deadlineRecords()){
   if(r.archived)continue;
   if(r.f.state==='Não aplicável')continue;
   if(validDate(r.f.due)){
@@ -29,7 +30,7 @@ function drawDueCenter(){
  const g=dueGroups(),q=normalized($('#dueSearch').value);
  $('#dueResults').innerHTML=Object.keys(g).filter(k=>dueFilter==='all'||dueFilter===k).map(k=>{
   const list=g[k].filter(r=>normalized(titleOf(r)+' '+(r.f.person?personName(r.f.person):'')+' '+r.code).includes(q));
-  return '<h2>'+dueGroupLabels[k]+' <small class="count-label">'+list.length+'</small></h2>'+(list.length?list.map(r=>k==='unscheduled'||k==='done'?row(r):dueRow(r)).join(''):empty('Nenhum registro.'))
+  return '<h2>'+dueGroupLabels[k]+' <small class="count-label">'+list.length+'</small></h2>'+(list.length?list.map(r=>r.t==='NC'?ncRow(r):k==='unscheduled'||k==='done'?row(r):dueRow(r)).join(''):empty('Nenhum registro.'))
  }).join('')
 }
 const normalized=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();

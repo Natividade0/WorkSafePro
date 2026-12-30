@@ -263,7 +263,7 @@ public class MainActivity extends Activity {
         try{
             sending=f;
             startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                .setType(f.getName().endsWith(".pdf")?"application/pdf":"application/octet-stream").putExtra(Intent.EXTRA_TITLE,f.getName()),2);
+                .setType(f.getName().endsWith(".pdf")?"application/pdf":f.getName().endsWith(".zip")?"application/zip":"application/octet-stream").putExtra(Intent.EXTRA_TITLE,f.getName()),2);
         }catch(RuntimeException e){sending=null;notice("Não foi possível abrir o seletor de arquivos.");}
     }
     private void sharePdf(File f){
@@ -301,7 +301,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean hasFolder(String id){return prefs().contains("dir"+id);}
         @JavascriptInterface public void stop(String id){prefs().edit().remove("dir"+id).apply();}
         @JavascriptInterface public boolean chunk(String name,String b64,boolean first){
-            if(!name.matches("[a-zA-Z0-9_-]+\\.(sst|pdf)"))return false;
+            if(!name.matches("[a-zA-Z0-9_-]+\\.(sst|pdf|zip)"))return false;
             if(first)file=shared(name);
             try(FileOutputStream out=new FileOutputStream(file,!first)){out.write(Base64.decode(b64,0));return true;}
             catch(Exception e){return false;}

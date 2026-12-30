@@ -18,7 +18,49 @@ function fieldLocalUpdate(next){try{localStorage.setItem(fieldLocalKey(),JSON.st
 function fieldRememberConsult(id){if(!fieldById(id))return;fieldLocalUpdate({recent:[id,...(fieldStudy().recent||[]).filter(x=>x!==id)].slice(0,19)})}
 function fieldRememberPosition(){if(fieldView==='lessons'&&fieldById(fieldLessonId)&&$('#fieldBody'))fieldLocalUpdate({positions:{...fieldStudy().positions,[fieldLessonId]:Math.max(0,Math.round($('#fieldBody').scrollTop))}})}
 async function fieldSave(changes){const next={...fieldStudy(),...changes};if(!validFieldStudy(next))throw Error('Não foi possível atualizar o estudo.');await persist({...db,fieldStudy:next})}
-const fieldSearch=q=>{const words=normalized(q).trim().split(/\s+/).filter(Boolean);return fieldLessons.filter(l=>words.every(w=>normalized([l.title,l.keywords,l.group,...l.nrs.map(n=>'NR'+n+' NR-'+String(n).padStart(2,'0'))].join(' ')).includes(w)))};
+const fieldAliases={
+ grinder:['troca de disco','trocar disco','disco de corte','disco de desbaste','esmeril','lixamento','esmerilhadeira','lixadeira'],
+ weld:['solda','soldagem','soldar','solda eletrica','soldagem industrial','maquina de solda','eletrodo','mig','mag','tig'],
+ height:['trabalho em altura','solda em altura','soldagem em altura','altura','cinto de seguranca','cinturao','linha de vida','talabarte','ancoragem','trava quedas'],
+ torch:['corte com macarico','oxicorte','macarico','cilindros','acetileno'],
+ lifting:['movimentacao de carga','içamento','icamento','talha','guindaste','ponte rolante','carga suspensa','cinta de icamento'],
+ confined:['espaco confinado','entrada em tanque','tanque','silo','pet'],
+ machines:['ferramentas eletricas','furadeira','parafusadeira','extensao','maquina eletrica','troca de ferramenta'],
+ loto:['bloqueio de energia','bloqueio','loto','desenergizacao','isolamento de energia'],
+ scaffold:['andaime','plataforma','escada','guarda corpo'],
+ fire:['incendio','extintor','trabalho a quente','fagulhas','rota de fuga'],
+ pressure:['caldeira','vapor','tubulacao de vapor','vaso de pressao'],
+ ppe:['epi','epc','equipamento de protecao','ca','oculos','luva','capacete'],
+ mill:['usina','caldeiraria','montagem industrial','bagaço'],
+ health:['ruido','calor','ergonomia','vibracao','fumos','poeira'],
+ apr:['apr','analise de risco','analise preliminar'],
+ permit:['permissao de trabalho','pt','pet'],
+ approach:['orientar colaborador','abordagem','comunicar','dialogo'],
+ posture:['tst','tecnico de seguranca','responsabilidade']
+};
+const fieldWords=q=>normalized(q).replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(w=>w&&!['de','do','da','das','dos','em','no','na','e','a','o','para','com','um','uma','como'].includes(w));
+function fieldSearch(q){
+ const clean=normalized(q).replace(/[^a-z0-9]+/g,' ').trim(),words=fieldWords(q);
+ if(!clean)return fieldLessons;
+ const nr=clean.match(/^nr ?0?(\d+)$/);if(nr)return fieldLessons.filter(l=>l.nrs.includes(Number(nr[1])));
+ // Match whole tokens; explicit aliases win over generic keyword matches. Compound
+ // activities keep more than one relevant result, starting with the task itself.
+ const matches=[];
+ for(const l of fieldLessons){
+  const title=fieldWords(l.title),keys=fieldWords(l.keywords+' '+l.group+' '+l.nrs.map(n=>'NR'+n+' NR '+String(n).padStart(2,'0')).join(' ')),aliases=(fieldAliases[l.id]||[]).map(a=>normalized(a).replace(/[^a-z0-9]+/g,' '));
+  const has=(phrase)=>(' '+clean+' ').includes(' '+phrase+' ');
+  let score=0;
+  for(const a of aliases)if(has(a))score+=a===clean?100:15+fieldWords(a).length*8;
+  const all=words.filter(w=>title.includes(w)||keys.includes(w)||aliases.some(a=>fieldWords(a).includes(w)));
+  score+=all.length*3+words.filter(w=>title.includes(w)).length*4;
+  if(words.length&&all.length===words.length)score+=12;
+  // The operation itself comes first for compound phrases, e.g. solda em altura.
+  if(clean.startsWith('solda')&&l.id==='weld')score+=125;
+  if(clean.includes('disco')&&l.id==='grinder')score+=125;
+  if(score)matches.push({l,score})
+ }
+ return matches.sort((a,b)=>b.score-a.score).map(x=>x.l)
+}
 function fieldContext(value){
  const v=normalized(value||'');if(fieldById(value))return value;
  const patterns=[[/lixadeira|esmerilhadeira|desbaste|disco|corte abrasivo/,'grinder'],[/solda|eletrodo|fumos/,'weld'],[/oxicorte|macarico|cilindro|regulador/,'torch'],[/andaime|escada|plataforma/,'scaffold'],[/cinturao|talabarte|altura|ancoragem|trava.quedas/,'height'],[/talha|guindaste|icamento|manilha|empilhadeira|cinta|carga/,'lifting'],[/confinado|tanque|silo|pet /,'confined'],[/bloqueio|energia|eletricidade/,'loto'],[/extintor|incendio|emergencia/,'fire'],[/caldeira[s]? |vapor|pressao|vaso/,'pressure'],[/usina|caldeiraria|bagaço|etanol/,'mill'],[/saude|ergonomia|ruido|calor|vibracao/,'health'],[/epi|protecao individual|luva|oculos|respirador|capacete|protetor/,'ppe'],[/furadeira|extensao|maquina|ferramenta|compressor|serra/,'machines'],[/apr|analise de risco/,'apr'],[/permissao/,'permit']];

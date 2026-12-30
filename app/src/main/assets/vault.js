@@ -40,7 +40,7 @@ const today=(date=new Date())=>[date.getFullYear(),String(date.getMonth()+1).pad
 function shift(value,n){let date=new Date(value+'T12:00:00');date.setDate(date.getDate()+n);return today(date)}
 function sendFile(name,data,action='save'){
  if(!window.Device){
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:name.endsWith('.pdf')?'application/pdf':'application/octet-stream'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);return
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:name.endsWith('.pdf')?'application/pdf':name.endsWith('.zip')?'application/zip':'application/octet-stream'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);return
  }
  for(let i=0;i<data.length;i+=98304)if(!Device.chunk(name,b64(data.subarray(i,i+98304)),!i))throw Error('Não foi possível preparar o arquivo.');
  if(!Device.finish(action,uid))throw Error('Falha na exportação. Verifique o espaço e o acesso à pasta.')
@@ -134,7 +134,7 @@ async function validateBackup(d){
  if(d.fieldStudy&&!validFieldStudy(d.fieldStudy))throw Error('Histórico de estudos inválido no backup.');
  if(d.working&&!validWork(d.working))throw Error('Rascunho de recuperação inválido.');
  for(const r of d.records){
-  if(!Object.hasOwn(types,r.t)||!r.f||!r.cfg||!image(r.cfg.logo)||!image(r.signature)||!r.signers.every(s=>image(s.sig))||!r.photos.every(p=>p.pdf||image(p.data))||(r.delivery&&(!Array.isArray(r.delivery)||!r.delivery.every(isDeliveryLine)))||!await checkHash(r))throw Error('Registro inválido no backup.');
+  if(!Object.hasOwn(types,r.t)||!r.f||!r.cfg||!image(r.cfg.logo)||!image(r.signature)||!r.signers.every(s=>image(s.sig))||!r.photos.every(validEvidence)||(r.delivery&&(!Array.isArray(r.delivery)||!r.delivery.every(isDeliveryLine)))||!await checkHash(r))throw Error('Registro inválido no backup.');
  }
 }
 async function localPassword(){

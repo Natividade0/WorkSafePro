@@ -26,7 +26,7 @@ const checks={
  'Área de caldeiraria':'Circulação e organização|Isolamento e sinalização|Ventilação|Proteção contra incêndio',
  'Personalizado':''
 };
-const labels={date:'Data',time:'Horário',site:'Obra / unidade',sector:'Setor',owner:'Responsável',name:'Nome completo',job:'Função',reg:'Matrícula',start:'Admissão',title:'Assunto',due:'Vencimento ou prazo',dueTime:'Horário do lembrete na agenda',state:'Situação',person:'Colaborador',duration:'Duração (min)',body:'Descrição',notes:'Observações',equipment:'Equipamento ou área',tag:'Patrimônio / identificação',item:'EPI',ca:'Certificado de Aprovação (CA)',qty:'Quantidade',reason:'Motivo',movement:'Movimento',min:'Estoque mínimo',action:'Ação corretiva',cause:'Causas e investigação',risk:'Perigos e riscos',control:'Medidas de prevenção',step:'Etapas de trabalho',permit:'Autorizações e responsáveis',end:'Fim previsto',category:'Tipo',month:'Competência',result:'Resultado',address:'Endereço',company:'Razão social',brand:'Marca',cnpj:'CNPJ',color:'Cor institucional',prefix:'Prefixo documental',registry:'Registro profissional',revision:'Motivo da revisão',completedAt:'Concluído em',sourceCode:'Inspeção vinculada',size:'Tamanho / modelo',trainer:'Instrutor ou entidade',close:'Evidência da correção',location:'Local específico',assignee:'Responsável pela correção',correction:'Correção informada',verifiedBy:'Verificado por'};
+const labels={date:'Data',time:'Horário',site:'Obra / unidade',sector:'Setor',owner:'Responsável',name:'Nome completo',job:'Função',reg:'Matrícula',start:'Admissão',title:'Assunto',due:'Vencimento ou prazo',dueTime:'Horário do lembrete na agenda',state:'Situação',person:'Colaborador',duration:'Duração (min)',body:'Descrição',notes:'Observações',equipment:'Equipamento ou área',tag:'Patrimônio / identificação',item:'EPI',ca:'Certificado de Aprovação (CA)',qty:'Quantidade',reason:'Motivo',movement:'Movimento',min:'Estoque mínimo',action:'Ação corretiva',cause:'Causas e investigação',risk:'Perigos e riscos',control:'Medidas de prevenção',step:'Etapas de trabalho',permit:'Autorizações e responsáveis',end:'Fim previsto',category:'Tipo',month:'Competência',result:'Resultado',address:'Endereço',company:'Razão social',brand:'Marca',cnpj:'CNPJ',color:'Cor institucional',prefix:'Prefixo documental',registry:'Registro profissional',revision:'Motivo da revisão',completedAt:'Concluído em',sourceCode:'Inspeção vinculada',size:'Tamanho / modelo',trainer:'Instrutor ou entidade',close:'Evidência da correção',location:'Local específico',assignee:'Responsável pela correção',correction:'Correção informada',verifiedBy:'Verificado por',linkedCode:'Registro vinculado',actKind:'Tipo de atuação',contact:'Pessoa ou função comunicada',channel:'Canal utilizado',commState:'Situação da comunicação',reply:'Resposta registrada',stageDate:'Data do fato da etapa',stageTime:'Hora do fato da etapa'};
 const schemas={
  COL:'name! job reg start:date',OBR:'title! address',AGE:'title:exams! person:people due:date! dueTime:time state:states! trainer',DDS:'title! duration:number! body:area!',INS:'equipment:equipment! tag!',EPI:'person:people! item:epi! ca! qty:number! size reason',EST:'movement:moves! item:epi! ca! qty:number! min:number',NC:'title! body:area! action:area assignee due:date',APR:'title! step:area! risk:area! control:area!',PT:'title! end:datetime-local! risk:area! control:area! permit:area!',OCO:'category:events! location! body:area! cause:area action:area',DIA:'title! body:area! action:area',DOC:'title! person:people due:date state:states body:area',REL:'month:month! body:area'
 };
@@ -37,7 +37,7 @@ const formControl=(form,name)=>form?.elements?.namedItem?.(name)??form?.elements
 const fmt=s=>s?s.split('-').reverse().join('/'):'—';
 const latest=()=>{const replaced=new Set(db.records.filter(r=>r.final&&r.prev).map(r=>r.prev));return db.records.filter(r=>!replaced.has(r.id))};
 const active=t=>latest().filter(r=>r.t===t&&r.final&&!r.archived);
-const pending=()=>latest().filter(r=>validDate(r.f.due)&&!r.archived&&!doneState(r)).sort((a,b)=>a.f.due.localeCompare(b.f.due));
+const pending=()=>deadlineRecords().filter(r=>validDate(r.f.due)&&!r.archived&&!doneState(r)).sort((a,b)=>a.f.due.localeCompare(b.f.due));
 const get=id=>db.records.find(r=>r.id===id);
 const personName=id=>{let r=get(id);return r?r.f.name+(r.f.reg?' • '+r.f.reg:''):id};
 const fieldValue=(k,v)=>k==='person'?personName(v):v;
@@ -173,6 +173,21 @@ async function jpeg(src,max=1600,quality=.85){
  let im=await imageOf(src),scale=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');
  c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);let ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',quality)
 }
+const base64Valid=v=>typeof v==='string'&&/^[A-Za-z0-9+/=]+$/.test(v);
+function validEvidence(p){
+ const img=v=>typeof v==='string'&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v);
+ return !!p&&(p.pdf?base64Valid(p.data):img(p.data))&&(!p.original||base64Valid(p.original)&&typeof p.originalType==='string'&&p.originalType.length<=100)
+}
+async function fileEvidence(f,caption='',forcePdf=false){
+ if(!f||!f.size||f.size>15000000)throw Error('Escolha um arquivo válido de até 15 MB.');
+ const raw=new Uint8Array(await f.arrayBuffer()),pdf=dec.decode(raw.subarray(0,5))==='%PDF-';
+ if(forcePdf&&!pdf)throw Error('O arquivo não é um PDF.');
+ const entry={pdf,name:f.name||'Evidência',caption,at:new Date().toLocaleString('pt-BR')};
+ if(pdf)return {...entry,data:b64(raw)};
+ const url=URL.createObjectURL(f);
+ try{return {...entry,data:await jpeg(url,2048,.90),original:b64(raw),originalType:typeof f.type==='string'?f.type.slice(0,100):''}}
+ finally{URL.revokeObjectURL(url)}
+}
 function pick(kind,index=null){
  const editing=draft?.id,caption=index===null?'':'Item '+(index+1)+' • '+draft.items[index].text;
  const el=document.createElement('input');el.type='file';el.accept=kind==='attach'?'application/pdf':'image/*';
@@ -184,16 +199,13 @@ function pick(kind,index=null){
   let added=0,skipped=0;
   for(const f of files){
    if(f.size>15000000){skipped++;continue}
-   const url=URL.createObjectURL(f);let data;
-   const pdf=kind==='attach';
+   let evidence;
    try{
-    if(kind==='logo'){$('#brandImg').src=await jpeg(url);return}
-    if(pdf&&await f.slice(0,5).text()!=='%PDF-'){skipped++;continue}
-    data=pdf?b64(await f.arrayBuffer()):await jpeg(url,2048,.90);
+    if(kind==='logo'){const url=URL.createObjectURL(f);try{$('#brandImg').src=await jpeg(url);return}finally{URL.revokeObjectURL(url)}}
+    evidence=await fileEvidence(f,caption,kind==='attach');
    }catch(e){if(kind==='logo')throw e;skipped++;continue}
-   finally{URL.revokeObjectURL(url)}
-   if(draft.photos.some(p=>p.data===data&&p.caption===caption)){skipped++;continue}
-   invalidate();draft.photos.push({pdf,name:f.name,data,caption,at:new Date().toLocaleString('pt-BR')});added++;
+   if(draft.photos.some(p=>(p.original||p.data)===(evidence.original||evidence.data)&&p.caption===caption)){skipped++;continue}
+   invalidate();draft.photos.push(evidence);added++;
    // Persist each successfully processed evidence before beginning the next.
    drawPhotos();await flushCheckpoint();
   }
@@ -205,7 +217,7 @@ async function saveRecord(final){
  const form=$('#record'),f=Object.fromEntries(new FormData(form));for(const k in f)f[k]=f[k].trim();
  const t=draft.t;
  if(!canCreateType(t))throw Error('Este tipo de registro não está mais disponível para edição.');
- for(const k of ['sourceCode','sourceId','completedAt','correction','verifiedBy','close'])if(draft.f[k])f[k]=draft.f[k];
+ for(const k of ['sourceCode','sourceId','completedAt','correction','verifiedBy','close',...activityKeys])if(draft.f[k])f[k]=draft.f[k];
  if(t==='NC')f.state=draft.f.state||'Em aberto';
  if(t==='EPI'&&!f.stockMode)f.stockMode=draft.f.stockMode||'direct';
  if(final){
@@ -231,7 +243,7 @@ async function saveRecord(final){
  // A final tap captures the latest edit even if the regular debounce has not fired.
  await flushCheckpoint().catch(()=>{});
  const now=new Date().toLocaleString('pt-BR');
- r={...draft,f,final,alerts:Array.from(form.querySelectorAll('[data-day]:checked'),x=>Number(x.dataset.day)),cfg:{...db.cfg},issued:now,id:draft.id||crypto.randomUUID(),code:draft.code||db.cfg.prefix+'-'+t+'-'+String(db.records.length+1).padStart(5,'0'),rev:draft.prev?get(draft.prev).rev+1:1};
+ r={...draft,f,final,alerts:Array.from(form.querySelectorAll('[data-day]:checked'),x=>Number(x.dataset.day)),cfg:{...db.cfg},issued:now,recordedAt:new Date().toISOString(),id:draft.id||crypto.randomUUID(),code:draft.code||db.cfg.prefix+'-'+t+'-'+String(db.records.length+1).padStart(5,'0'),rev:draft.prev?get(draft.prev).rev+1:1};
  if(t==='REL')r.metrics=recordTypes().map(([k])=>k).filter(k=>k!=='REL').map(k=>[types[k],active(k).filter(x=>x.f.date.startsWith(f.month)&&(!f.site||x.f.site===f.site)).length]);
  delete r.hash;r.hash=await digest(JSON.stringify(r));
  const records=[r,...db.records.filter(x=>x.id!==r.id)];linkedIssue=await derivedIssue(r,records);if(linkedIssue)records.unshift(linkedIssue);

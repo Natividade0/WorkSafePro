@@ -565,3 +565,5 @@ html{--muted:#394b66}
 #fieldGuide .field-head button.close{flex:0 0 36px;min-width:36px;padding:7px}
 #fieldGuide .field-head h1{font-size:clamp(20px,5.2vw,28px)}
 @media(min-width:650px){.field-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.act-history{margin:14px 0}.act-history h2{font-size:18px;margin:0}.act-row{gap:10px;align-items:flex-start}.act-row>span:nth-child(2){min-width:0;flex:1}.act-dot{flex:0 0 9px;width:9px;height:9px;margin-top:12px;border-radius:50%;background:#2687ee;box-shadow:0 0 0 4px #c4e4ff}.act-history details{margin-top:10px}.glass-dialog form>details{margin:8px 0;padding:8px;background:#edf5ff99;border-radius:12px}.glass-dialog textarea{min-height:72px}.glass-dialog form .modal-actions{margin-top:10px}

@@ -148,7 +148,7 @@
   for(const section of ['Agenda','Equipe','Registros','Conta','Ferramentas']){page(section);fits(section)}
   page('Ferramentas');const originalPersist=persist;persist=async next=>{db=next};
   await click('[data-act=fgOpen]');expect($('#fieldGuide').open,'guia na gestão');expect($('#fieldGuide .field-shortcuts')&&$('#fieldGuide [data-act=fgGlossary]'),'consulta por atividade e glossário');fits('guia');await click('#fieldGuide [data-act=fgGlossary]');expect($('#glossarySearch'),'glossário aberto');await click('#fieldGuide [data-act=fgBack]');
-  $('#fieldSearch').value='lixadeira';$('#fieldSearch').dispatchEvent(new Event('input'));expect($('#fieldResults').textContent.includes('Quando interromper')&&$('#fieldResults').textContent.includes('Corte e lixamento'),'consulta imediata');
+  $('#fieldSearch').value='solda em altura';$('#fieldSearch').dispatchEvent(new Event('input'));expect($('#fieldResults [data-act=fgQuick]')?.dataset.v==='weld'&&$('#fieldResults [data-v=height]'),'busca composta: solda e altura');$('#fieldSearch').value='lixadeira';$('#fieldSearch').dispatchEvent(new Event('input'));expect($('#fieldResults').textContent.includes('Quando interromper')&&$('#fieldResults').textContent.includes('Corte e lixamento'),'consulta imediata');
   await click('#fieldGuide [data-act=fgFavorite]');expect(fieldStudy().favorites.includes('grinder'),'favorito');
   await click('#fieldGuide [data-act=fgLesson]');expect(fieldStudy().last==='grinder'&&$('#fieldBody').textContent.includes('Limites da competência'),'aula e histórico');$('#fieldBody').scrollTop=240;fieldRememberPosition();const savedY=fieldStudy().positions.grinder;expect(savedY>0,'posição de leitura registrada');await click('#fieldGuide [data-act=fgBack]');await click('#fieldGuide [data-act=fgLesson]');expect(Math.abs($('#fieldBody').scrollTop-savedY)<3,'retoma ponto de leitura');
   await click('#fieldGuide [data-act=fgComplete]');expect(fieldStudy().completed.includes('grinder'),'conclusão');
@@ -164,10 +164,14 @@
   expect(Number($('.routine-grid .deviations b').textContent)>0,'desvio priorizado');
   await click('.routine-grid [data-act=deviations]');expect($('#ncResults').textContent.includes('Desvio de proteção'),'central de desvios');
   detail(deviation.id);expect($('[data-act=ncAdvance]')&&$('[data-act=detail][data-v=ui-asset]'),'vínculo da inspeção e ação');
+  expect($('[data-act=actQuick]')&&$('[data-act=evidencePackage]'),'atalhos de atuação e pacote');
+  const rapid=async(follow,values)=>{const pending=actQuick(current.id,follow);for(const [k,v] of Object.entries(values))$('#basic [name='+k+']').value=v;$('#basic [data-modal=ok]').click();await pending;fits('registro rápido')};
+  await rapid(false,{body:'Orientação comunicada',contact:'Encarregado',channel:'Presencial'});expect(linkedActs(current).length===1&&linkedActs(current)[0].f.commState==='Aguardando retorno','comunicação sem retorno');
+  await rapid(true,{body:'Nova cobrança',contact:'Encarregado',channel:'Telefone'});expect(linkedActs(current).length===2,'nova cobrança preserva primeira');
   const stage=async(data,ret=false)=>{const pending=ncAdvance(current.id,ret);for(const [k,v] of Object.entries(data))$('#basic [name='+k+']').value=v;$('#basic [data-modal=ok]').click();await pending;fits('etapa do desvio')};
-  await stage({action:'Corrigir proteção',assignee:'Manutenção',due:today()});expect(ncStage(current)==='Em correção','etapa em correção');
+  await stage({action:'Corrigir proteção',assignee:'Manutenção',due:shift(today(),-1)});expect(ncStage(current)==='Em correção'&&routineGroups().late.some(x=>x.code===deviation.code),'etapa em correção e vencido');
   await stage({correction:'Proteção corrigida'});expect(ncStage(current)==='Aguardando verificação','etapa aguardando');
-  await stage({close:'Verificação realizada no local'});expect(ncStage(current)==='Resolvido'&&!$('[data-act=ncAdvance]'),'encerramento verificado');
+  await stage({close:'Verificação realizada no local'});expect(ncStage(current)==='Resolvido'&&!$('[data-act=ncAdvance]')&&linkedActs(current).length===2&&!routineGroups().late.some(x=>x.code===deviation.code),'encerramento verificado sem perda de histórico');diaryPage();expect($('#actResults').textContent.includes('Comunicação')&&$('#actResults').textContent.includes('Cobrança'),'diário integrado');fits('diário');
   equipmentHistory(inspected.id);expect($('[data-act=assetNew]')&&document.querySelector('main').textContent.includes('EQ-01'),'histórico por identificação');
   db.records=savedRecords;
   persist=originalPersist;

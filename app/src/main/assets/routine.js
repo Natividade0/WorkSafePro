@@ -19,12 +19,12 @@ const openDeviations=()=>ncRecords().filter(r=>ncStage(r)!=='Resolvido').sort((a
 function routineGroups(date=today()){
  const g=dueGroups(date);
  const only=a=>a.filter(r=>r.t!=='NC');
- return {deviations:openDeviations(),late:only(g.late),today:only(g.today),soon:only(g.soon),later:only(g.later),unscheduled:only(g.unscheduled)}
+ return {deviations:openDeviations(),late:g.late,today:g.today,soon:g.soon,later:g.later,unscheduled:only(g.unscheduled)}
 }
 function routineDue(k){
  const labels={late:'Prazos vencidos',today:'Compromissos de hoje',soon:'Próximos vencimentos',unscheduled:'Sem prazo definido'};
  const list=routineGroups()[k]||[];view='routineDue';draft=null;current=null;
- render(pageTitle(labels[k]||'Minha rotina')+(list.length?list.map(r=>validDate(r.f.due)?dueRow(r):row(r)).join(''):empty('Nenhuma pendência neste grupo.'))+button('Agenda completa','allDue','','wide light'))
+ render(pageTitle(labels[k]||'Minha rotina')+(list.length?list.map(r=>r.t==='NC'?ncRow(r):validDate(r.f.due)?dueRow(r):row(r)).join(''):empty('Nenhuma pendência neste grupo.'))+button('Agenda completa','allDue','','wide light'))
 }
 function assetIdentity(r){
  const f=r?.f||{};
@@ -94,13 +94,13 @@ function validNCTransition(r,target,data){
  }else if(from===ncStages[2]&&target===ncStages[1]){
   f.correction=clean('correction');if(!f.correction)throw Error('Informe o motivo do retorno.');
  }else throw Error('Etapa inválida. Abra a versão atual do desvio.');
- f.state=target;f.revision='Acompanhamento: '+target;return f
+ f.state=target;f.revision='Acompanhamento: '+target;f.stageDate=String(data.stageDate||today());f.stageTime=String(data.stageTime||factTime());if(!validDate(f.stageDate)||!validTime(f.stageTime))throw Error('Confira data e horário da etapa.');return f
 }
 async function transitionNC(r,target,data){
  if(!r||r.t!=='NC'||!ncRecords().some(x=>x.id===r.id)||latest().some(x=>x.prev===r.id&&!x.final))throw Error('Abra a versão atual do desvio.');
  const f=validNCTransition(r,target,data),now=new Date().toLocaleString('pt-BR');
  // Legacy generated drafts are promoted in place; subsequent transitions become revisions.
- const next={...r,f,final:true,issued:now,id:r.final?crypto.randomUUID():r.id,rev:r.final?r.rev+1:r.rev,signers:[]};
+ const next={...r,f,final:true,issued:now,recordedAt:new Date().toISOString(),id:r.final?crypto.randomUUID():r.id,rev:r.final?r.rev+1:r.rev,signers:[]};
  if(r.final)next.prev=r.id;
  delete next.signature;delete next.hash;next.hash=await digest(JSON.stringify(next));
  await persist({...db,records:[next,...db.records.filter(x=>x.id!==next.id)],updated:now});return next
@@ -114,6 +114,7 @@ async function ncAdvance(id,returnCorrection=false){
  else if(from===ncStages[1]){inputs=[{name:'correction',label:'O que foi corrigido',required:true}];message='A execução foi informada. A verificação ainda está pendente.'}
  else if(returnCorrection){inputs=[{name:'correction',label:'O que ainda precisa ser corrigido',required:true}];message='O desvio continuará aberto.'}
  else {inputs=[{name:'close',label:'O que você verificou e qual foi o resultado',required:true}];message='Encerre somente após verificar a eficácia da correção. Se necessário, anexe evidência na ficha antes desta etapa.'}
+ inputs.push({name:'stageDate',label:'Data do fato da etapa',type:'date',value:today(),optional:true},{name:'stageTime',label:'Horário do fato da etapa',type:'time',value:factTime(),optional:true});
  const data=await glassDialog({title:to,message,inputs,actions:[['cancel','Cancelar'],['ok',to===ncStages[3]?'Confirmar verificação':'Salvar etapa','primary']]});
  if(!data)return;
  const next=await transitionNC(r,to,data);detail(next.id);notice('Etapa registrada. Histórico preservado.')

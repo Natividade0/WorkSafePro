@@ -7,7 +7,7 @@ const canCheckpoint=()=>!!(db&&uid&&key&&salt);
 function snapshotForm(){
  const form=$('#record');
  if(!draft||!form)return null;
- return JSON.parse(JSON.stringify({...draft,f:{...Object.fromEntries(Object.entries(draft.f).filter(([k])=>['sourceCode','sourceId','completedAt','correction','verifiedBy','close'].includes(k))),...Object.fromEntries(new FormData(form))},alerts:Array.from(form.querySelectorAll('[data-day]:checked'),x=>Number(x.dataset.day))}))
+ return JSON.parse(JSON.stringify({...draft,f:{...Object.fromEntries(Object.entries(draft.f).filter(([k])=>['sourceCode','sourceId','completedAt','correction','verifiedBy','close',...activityKeys].includes(k))),...Object.fromEntries(new FormData(form))},alerts:Array.from(form.querySelectorAll('[data-day]:checked'),x=>Number(x.dataset.day))}))
 }
 function setWorkStatus(text){
  const el=$('#workStatus');if(el)el.textContent=text
@@ -42,7 +42,7 @@ async function clearWorking(){
 function validWork(w){
  if(!w||typeof w.at!=='string'||!w.draft||!Object.hasOwn(types,w.draft.t))return false;
  const r=w.draft,img=v=>typeof v==='string'&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v);
- return !!r.f&&Object.values(r.f).every(v=>typeof v==='string')&&Array.isArray(r.items)&&Array.isArray(r.signers)&&Array.isArray(r.photos)&&Array.isArray(r.alerts)&&(!r.signature||img(r.signature))&&r.signers.every(s=>!s.sig||img(s.sig))&&r.photos.every(p=>p.pdf?typeof p.data==='string'&&/^[A-Za-z0-9+/=]+$/.test(p.data):img(p.data))&&(!r.delivery||Array.isArray(r.delivery)&&r.delivery.every(isDeliveryLine))
+ return !!r.f&&Object.values(r.f).every(v=>typeof v==='string')&&Array.isArray(r.items)&&Array.isArray(r.signers)&&Array.isArray(r.photos)&&Array.isArray(r.alerts)&&(!r.signature||img(r.signature))&&r.signers.every(s=>!s.sig||img(s.sig))&&r.photos.every(validEvidence)&&(!r.delivery||Array.isArray(r.delivery)&&r.delivery.every(isDeliveryLine))
 }
 async function loadWorking(){
  working=null;lastWorkText='';workGeneration++;

@@ -32,6 +32,8 @@ const schemas={
 };
 const html=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const $=s=>document.querySelector(s);
+// 'item' is also a native HTMLFormControlsCollection method: use namedItem explicitly.
+const formControl=(form,name)=>form?.elements?.namedItem?.(name)??form?.elements?.[name];
 const fmt=s=>s?s.split('-').reverse().join('/'):'—';
 const latest=()=>{const replaced=new Set(db.records.filter(r=>r.final&&r.prev).map(r=>r.prev));return db.records.filter(r=>!replaced.has(r.id))};
 const active=t=>latest().filter(r=>r.t===t&&r.final&&!r.archived);
@@ -90,7 +92,7 @@ function startForm(t,old,recover=false){
   drawItems()
  }
  if(['EPI','EST'].includes(t)){
-  let selectedItem=form.elements.item.value;form.elements.item.onchange=()=>{if(selectedItem!==form.elements.item.value){if(selectedItem){form.elements.ca.value='';if(form.elements.size)form.elements.size.value=''}selectedItem=form.elements.item.value;invalidate();drawFieldSuggestions();queueCheckpoint()}};
+  const itemControl=formControl(form,'item');let selectedItem=itemControl.value;itemControl.onchange=()=>{if(selectedItem!==itemControl.value){if(selectedItem){form.elements.ca.value='';if(form.elements.size)form.elements.size.value=''}selectedItem=itemControl.value;invalidate();drawFieldSuggestions();queueCheckpoint()}};
  }
  if(t==='EPI'){
   form.elements.person.onchange=()=>{delete draft.signature;draft.signers=active('COL').filter(c=>c.id===form.elements.person.value).map(c=>({id:c.id,name:c.f.name,job:c.f.job,reg:c.f.reg}));drawPeople()};
@@ -98,7 +100,7 @@ function startForm(t,old,recover=false){
  }
  form.addEventListener('input',e=>{if(!e.target.closest?.('#who,#teamPick'))invalidate();clearFormIssue(e.target);syncConditionalFields();if(['ca','tag'].includes(e.target.name))drawFieldSuggestions();queueCheckpoint()});
  form.addEventListener('change',()=>{syncConditionalFields();drawFieldSuggestions();queueCheckpoint()});
- if(['INS','EPI','EST'].includes(t)){catalogPreview();const el=form.elements[t==='INS'?'equipment':'item'];el.addEventListener?.('input',catalogPreview);el.addEventListener?.('change',catalogPreview)}
+ if(['INS','EPI','EST'].includes(t)){catalogPreview();const el=formControl(form,t==='INS'?'equipment':'item');el.addEventListener?.('input',catalogPreview);el.addEventListener?.('change',catalogPreview)}
  drawPhotos();drawPeople();if(['DDS','PT','APR'].includes(t))drawTeamChoices();syncConditionalFields();drawFieldSuggestions();
  form.onsubmit=e=>{e.preventDefault();run(()=>saveRecord(true))}
 }
@@ -111,7 +113,7 @@ function clearFormIssue(el){
  el?.removeAttribute?.('aria-invalid')
 }
 function revealFormIssue(error){
- const el=typeof error.field==='string'?$('#record')?.elements?.[error.field]:error.field;
+ const el=typeof error.field==='string'?formControl($('#record'),error.field):error.field;
  const box=$('#formIssue');
  if(!box)return notice(error.message);
  box.textContent=error.message;box.hidden=false;

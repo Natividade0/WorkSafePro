@@ -27,7 +27,7 @@ function drawFieldSuggestions(){
  const ca=$('#knownCa'),tags=$('#knownTags'),sectors=$('#knownSectors');
  if(sectors){const site=f.site?.value;sectors.innerHTML=options(site?[...new Set(latest().filter(r=>r.final&&!r.archived&&r.f.site===site&&r.f.sector).map(r=>r.f.sector))].slice(0,12):[])}
  if(ca&&draft&&['EPI','EST'].includes(draft.t)){
-  const values=caSuggestions(f.item?.value);ca.innerHTML=options(values);
+  const values=caSuggestions(formControl($('#record'),'item')?.value);ca.innerHTML=options(values);
   const choices=$('#caChoices');if(choices){choices.hidden=!!f.ca?.value||!values.length;choices.innerHTML=choices.hidden?'':'<small>CA anteriores • confira o CA do EPI atual</small><div class="flex">'+values.slice(0,3).map(v=>button('CA '+html(v),'useCa',v,'light')).join('')+'</div>'}
  }
  if(tags&&draft?.t==='INS'){
@@ -112,8 +112,8 @@ function repeatDeliveryData(r){
 async function repeatDelivery(r){
  if(!r?.final||r.t!=='EPI')return;
  const copy=repeatDeliveryData(r);if(!await allowNewForm())return;
- view='form';startForm('EPI');const f=$('#record').elements;
- if(![...f.item.options].some(o=>o.value===copy.first.item))f.item.add(new Option(copy.first.item,copy.first.item));f.item.value=copy.first.item;f.item.dispatchEvent(new Event('change',{bubbles:true}));
+ view='form';startForm('EPI');const form=$('#record'),f=form.elements,item=formControl(form,'item');
+ if(![...item.options].some(o=>o.value===copy.first.item))item.add(new Option(copy.first.item,copy.first.item));item.value=copy.first.item;item.dispatchEvent(new Event('change',{bubbles:true}));
  for(const k of deliveryFields.filter(k=>k!=='item'))f[k].value=copy.first[k];
  f.stockMode.value=copy.stockMode;f.person.value='';draft.signers=[];draft.delivery=copy.extra;drawDelivery();drawPeople();drawFieldSuggestions();queueCheckpoint(true);
  notice('Itens copiados. Confira CA, quantidade e selecione outro colaborador para assinar.')

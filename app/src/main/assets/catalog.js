@@ -23,7 +23,7 @@ function drawCatalog(){
 }
 function catalogPreview(){
  const el=$('#productPreview');if(!el)return;
- const kind=draft.t==='INS'?'equipment':'epi',name=$('#record').elements[kind==='equipment'?'equipment':'item'].value;
+ const kind=draft.t==='INS'?'equipment':'epi',name=formControl($('#record'),kind==='equipment'?'equipment':'item').value;
  el.innerHTML=button(productArt(kind,name)+'<span><b>'+html(name||'Escolher no catálogo')+'</b><small>Ver itens ilustrados</small></span>'+icon('arrow'),'pickProduct',kind,'product-preview')+(name?button(art('DOC')+' Orientação de campo','fgOpen',fieldContext(name),'field-context wide'):'')
 }
 async function editProduct(name=''){
@@ -35,16 +35,16 @@ async function editProduct(name=''){
  let photo=db.catalog?.[kind]?.[n]?.photo||'';
  if(data.photo?.size){if(data.photo.size>15000000)throw Error('Limite de 15 MB.');const url=URL.createObjectURL(data.photo);try{photo=await jpeg(url)}finally{URL.revokeObjectURL(url)}}
  await persist({...db,catalog:{...db.catalog,[kind]:{...db.catalog?.[kind],[n]:{photo}}}});
- if(catalogForForm){if(kind==='equipment'){const el=$('#record').elements.equipment;if(![...el.options].some(o=>o.value===n))el.add(new Option(n,n))}else{const el=$('#record').elements.item;if(el&&!Array.from(el.options).some(o=>o.value===n))el.add(new Option(n,n));if(draft.t==='EPI')drawDelivery()}catalogPreview();catalogPage(kind,true)}
+ if(catalogForForm){if(kind==='equipment'){const el=$('#record').elements.equipment;if(![...el.options].some(o=>o.value===n))el.add(new Option(n,n))}else{const el=formControl($('#record'),'item');if(el&&!Array.from(el.options).some(o=>o.value===n))el.add(new Option(n,n));if(draft.t==='EPI')drawDelivery()}catalogPreview();catalogPage(kind,true)}
  else catalogPage(kind);
  notice('Catálogo atualizado.')
 }
 async function selectProduct(name){
  if(catalogForForm){
-  const field=$('#record').elements[catalogKind==='equipment'?'equipment':'item'];if(![...field.options].some(o=>o.value===name))field.add(new Option(name,name));field.value=name;field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));catalogPreview();return
+  const field=formControl($('#record'),catalogKind==='equipment'?'equipment':'item');if(![...field.options].some(o=>o.value===name))field.add(new Option(name,name));field.value=name;field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));catalogPreview();return
  }
  const choice=await glassDialog({title:name,visual:productArt(catalogKind,name),message:'Ilustração de referência. Confira o modelo e as condições reais antes de utilizar.',actions:[['cancel','Fechar'],['custom','Personalizar'],['guide','Orientação'],['use',catalogKind==='equipment'?'Inspecionar':'Entregar EPI','primary']]});
  if(choice==='custom')return editProduct(name);
  if(choice==='guide')return openFieldGuide(fieldContext(name));
- if(choice==='use'){if(!await allowNewForm())return;view='form';startForm(catalogKind==='equipment'?'INS':'EPI');const el=$('#record').elements[catalogKind==='equipment'?'equipment':'item'];if(![...el.options].some(o=>o.value===name))el.add(new Option(name,name));el.value=name;el.dispatchEvent(new Event('change',{bubbles:true}));catalogPreview()}
+ if(choice==='use'){if(!await allowNewForm())return;view='form';startForm(catalogKind==='equipment'?'INS':'EPI');const el=formControl($('#record'),catalogKind==='equipment'?'equipment':'item');if(![...el.options].some(o=>o.value===name))el.add(new Option(name,name));el.value=name;el.dispatchEvent(new Event('change',{bubbles:true}));catalogPreview()}
 }

@@ -85,7 +85,7 @@ function ddsReader(id){
  const title=t.title;
  render(pageTitle('Tema de DDS',ddsGroup(t))+'<article id="ddsReader" class="dds-reader dds-long" style="--dds-font:'+size+'px"><div class="dds-cover-new">'+ddsPicture(ddsFigures(t)[0],'dds-cover-image')+'<div class="dds-cover-info"><em>'+html(ddsGroup(t))+'</em><h1>'+html(title)+'</h1><div class="dds-meta"><span>'+ddsMin(t)+' min sugeridos</span><span>'+ddsWordCount(t)+' palavras</span></div><small>'+(used.length?'Último registro: '+html(fmt(used[0].f.date)):'Ainda não utilizado')+'</small></div></div>'+
  '<div class="dds-reading-tools" aria-label="Opções de leitura"><div><small>Tamanho da letra</small><div class="dds-font-controls">'+[19,21,23].map((n,i)=>button('A'+(i===1?'+':i===2?'++':''),'ddsFont',String(n),(n===size?'active':'')+' dds-font')).join('')+'</div></div>'+button(ddsFavorite(t)?'★ Favorito':'☆ Favoritar','ddsFav',t.id,'dds-favorite')+'</div>'+
- '<div class="dds-reader-actions">'+button('Apresentar em tela cheia','ddsPresent',t.id,'primary wide')+button('Registrar este DDS '+icon('forward'),'ddsUse',t.id,'wide')+'</div>'+
+ '<div class="dds-reader-actions">'+button(art('DOC')+' Guia de Campo relacionado','fgOpen',fieldDDSContext(t),'field-context wide')+button('Apresentar em tela cheia','ddsPresent',t.id,'primary wide')+button('Registrar este DDS '+icon('forward'),'ddsUse',t.id,'wide')+'</div>'+
  '<details class="dds-outline"><summary>Ir para uma seção</summary><div>'+parts.map(([h],i)=>button(html(h),'ddsJump',String(i),'dds-outline-link')).join('')+'</div></details>'+
  parts.map(([h,b],i)=>'<section id="ddsSection'+i+'" class="dds-section'+(/exemplo|perguntas|encerramento|conclusão/i.test(h)?' dds-emphasis':'')+'"><h2>'+html(h)+'</h2>'+ddsTextSection(h,b)+ddsInlineVisual(t,h)+'</section>').join('')+
  '<p class="dds-art-note">Ilustrações conceituais de apoio. Não representam especificação técnica, instrução de montagem, resgate ou uso de equipamentos.</p></article>'+button('Registrar este DDS '+icon('forward'),'ddsUse',t.id,'primary wide'));
@@ -99,7 +99,7 @@ async function ddsFontSize(v){
 }
 async function ddsUse(id){
  const t=ddsFind(id);if(!t||!await allowNewForm())return;
- startForm('DDS');view='form';draft.ddsTopic=t.id;draft.ddsEdition=2;
+ startForm('DDS');view='form';draft.ddsTopic=t.id;draft.ddsEdition=2;const link=$('.dds-field-link');if(link)link.dataset.v=fieldDDSContext(t);
  const f=$('#record');f.elements.title.value=t.title;f.elements.duration.value=String(ddsMin(t));f.elements.body.value=ddsBody(t);const details=$('#ddsText');if(details)details.open=false;queueCheckpoint();
 }
 async function ddsToggle(id){

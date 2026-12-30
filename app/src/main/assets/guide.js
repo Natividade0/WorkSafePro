@@ -2,7 +2,7 @@
 // A local, account-scoped guide. No analytics, network calls or AI.
 const guideChapters=[
  {id:'home',art:'logo',title:'Comece por aqui',intro:'O SST Campo reúne os seus registros de segurança do trabalho no próprio aparelho.',steps:[
-  'Na tela Início, confira a visão do dia, os prazos que requerem atenção e os atalhos para as funções principais.',
+  'Na tela Início, confira a visão do dia, prazos, registros recentes e atalhos. O Guia de Campo permite estudar e consultar riscos sem sair da ficha em edição.',
   'Toque no botão + da barra inferior para abrir a lista de novos registros. Escolha o tipo de ficha que precisa preencher.',
   'Aba Equipe: colaboradores. Agenda: datas e vencimentos. Gestão: histórico, documentos, ferramentas complementares e configurações.',
   'Não precisa preparar tudo de uma vez. Comece cadastrando quem trabalha na sua frente e use somente as ferramentas que precisar.'

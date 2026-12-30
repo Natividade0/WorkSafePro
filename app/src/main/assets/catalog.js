@@ -12,7 +12,7 @@ function productArt(kind,name){
 let catalogKind='equipment',catalogForForm=false;
 function catalogPage(kind='equipment',forForm=false){
  catalogKind=kind;catalogForForm=forForm;
- const content='<div class="segmented">'+button('Equipamentos','catalog','equipment',kind==='equipment'?'selected':'')+button('EPIs','catalog','epi',kind==='epi'?'selected':'')+'</div><input id="catalogSearch" type="search" placeholder="Buscar no catálogo" aria-label="Buscar no catálogo"><div class="bar catalog-tools"><small>Ilustrações de referência</small>'+button(icon('plus')+' Personalizar','customProduct','','light')+'</div><div id="catalogResults"></div>';
+ const content='<div class="segmented">'+button('Equipamentos','catalog','equipment',kind==='equipment'?'selected':'')+button('EPIs','catalog','epi',kind==='epi'?'selected':'')+'</div>'+button(art('DOC')+' Guia de Campo','fgOpen',kind==='epi'?'ppe':'','field-context wide')+'<input id="catalogSearch" type="search" placeholder="Buscar no catálogo" aria-label="Buscar no catálogo"><div class="bar catalog-tools"><small>Ilustrações de referência</small>'+button(icon('plus')+' Personalizar','customProduct','','light')+'</div><div id="catalogResults"></div>';
  if(forForm){showSheet(kind==='equipment'?'Selecionar equipamento':'Selecionar EPI',content);$('#sheet .segmented').hidden=true}
  else{view='catalog';tab='Ferramentas';render(brandHeader()+pageTitle('Catálogos')+'<p>Selecione um item para iniciar um registro ou personalizar sua imagem.</p>'+content)}
  $('#catalogSearch').oninput=drawCatalog;drawCatalog()
@@ -24,7 +24,7 @@ function drawCatalog(){
 function catalogPreview(){
  const el=$('#productPreview');if(!el)return;
  const kind=draft.t==='INS'?'equipment':'epi',name=$('#record').elements[kind==='equipment'?'equipment':'item'].value;
- el.innerHTML=button(productArt(kind,name)+'<span><b>'+html(name||'Escolher no catálogo')+'</b><small>Ver itens ilustrados</small></span>'+icon('arrow'),'pickProduct',kind,'product-preview')
+ el.innerHTML=button(productArt(kind,name)+'<span><b>'+html(name||'Escolher no catálogo')+'</b><small>Ver itens ilustrados</small></span>'+icon('arrow'),'pickProduct',kind,'product-preview')+(name?button(art('DOC')+' Orientação de campo','fgOpen',fieldContext(name),'field-context wide'):'')
 }
 async function editProduct(name=''){
  const kind=catalogKind,original=name;
@@ -43,7 +43,8 @@ async function selectProduct(name){
  if(catalogForForm){
   const field=$('#record').elements[catalogKind==='equipment'?'equipment':'item'];if(![...field.options].some(o=>o.value===name))field.add(new Option(name,name));field.value=name;field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));catalogPreview();return
  }
- const choice=await glassDialog({title:name,visual:productArt(catalogKind,name),message:'Ilustração de referência. Confira o modelo e as condições reais antes de utilizar.',actions:[['cancel','Fechar'],['custom','Personalizar'],['use',catalogKind==='equipment'?'Inspecionar':'Entregar EPI','primary']]});
+ const choice=await glassDialog({title:name,visual:productArt(catalogKind,name),message:'Ilustração de referência. Confira o modelo e as condições reais antes de utilizar.',actions:[['cancel','Fechar'],['custom','Personalizar'],['guide','Orientação'],['use',catalogKind==='equipment'?'Inspecionar':'Entregar EPI','primary']]});
  if(choice==='custom')return editProduct(name);
+ if(choice==='guide')return openFieldGuide(fieldContext(name));
  if(choice==='use'){if(!await allowNewForm())return;view='form';startForm(catalogKind==='equipment'?'INS':'EPI');const el=$('#record').elements[catalogKind==='equipment'?'equipment':'item'];if(![...el.options].some(o=>o.value===name))el.add(new Option(name,name));el.value=name;el.dispatchEvent(new Event('change',{bubbles:true}));catalogPreview()}
 }

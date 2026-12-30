@@ -8,7 +8,7 @@ const nodes={}
 global.localStorage={getItem:()=>'',setItem(){},removeItem(){}}
 global.require=require
 vm.runInThisContext(z.gunzipSync(fs.readFileSync(root+'vendor.js.gz')).toString())
-for (const file of ['vault','forms','reports','interface','inspection','catalog','dialogs','agenda','flow','work','ddsdata','ddsdetail','ddsread','ddsvisual','dds','guide','app'])vm.runInThisContext(fs.readFileSync(root+file+'.js','utf8'),{filename:file})
+for (const file of ['vault','forms','reports','interface','inspection','catalog','dialogs','agenda','flow','work','ddsdata','ddsdetail','ddsread','ddsvisual','dds','guide','fielddata','fieldguide','app'])vm.runInThisContext(fs.readFileSync(root+file+'.js','utf8'),{filename:file})
 async function test(){
  const testSalt=b64(random(16)),k=await derive('teste-local-123',testSalt)
  const pack=await seal({nome:'Ensaio'},k,testSalt)
@@ -17,6 +17,19 @@ async function test(){
  assert.equal(shift('2027-01-01',-1),'2026-12-31')
  const cfg={company:'JMV Serviços Industriais Ltda.',brand:'JMV Soluções Industriais',address:'Matão, SP',color:'#304e79',cnpj:'15.568.755/0001-64',prefix:'SST'}
  db={name:'Teste',email:'teste@example.org',templates:{},records:[],cfg}
+ assert.equal(fieldLessons.length,19);assert.equal(fieldNorms.length,18);assert.equal(fieldQuizItems.length,27);
+ assert.equal(new Set(fieldLessons.map(x=>x.id)).size,19);assert.equal(new Set(fieldQuizItems.map(x=>x.id)).size,27);
+ assert(fieldLessons.every(l=>l.intro.length>100&&l.risks.length>=3&&l.prevention.length>=3&&l.inspection.length>=3&&l.limit&&l.stop&&l.orient&&l.ppe&&l.consequences&&l.correct&&l.incorrect&&ddsRef(l.artCode)&&l.nrs.every(n=>fieldNorm(n))));
+ assert(fieldQuizItems.every(q=>q.choices.length===3&&q.answer>=0&&q.answer<q.choices.length&&q.feedback&&fieldById(q.lesson)));
+ assert(fieldNorms.every(n=>n.url.startsWith('https://www.gov.br/')&&n.version&&n.requirements&&n.example));
+ assert(fieldNorm(10).version.includes('31/05/2027'));assert(fieldNorm(26).version.includes('2.770/2022'));
+ assert.equal(fieldSearch('lixadeira')[0].id,'grinder');assert(fieldSearch('NR-35').some(l=>l.id==='height'));
+ assert.equal(fieldContext('Lixadeira / esmerilhadeira'),'grinder');assert.equal(fieldContext('Máquina de solda'),'weld');assert.equal(fieldContext('Andaime'),'scaffold');
+ assert(fieldVisualCases.every(q=>fieldScene(q.scene).includes('<svg')));
+ assert(validFieldStudy(fieldDefault()));assert(!validFieldStudy({...fieldDefault(),quiz:{x:{attempts:1,correct:2}}}));
+ const study={...fieldDefault(),favorites:['height'],completed:['grinder'],last:'height',history:[{id:'height',at:new Date().toISOString()}],quiz:{'q-height':{attempts:1,correct:1}},theme:'dark'};
+ db.fieldStudy=study;await validateBackup(db);assert.deepEqual((await unseal(await seal(db,k,testSalt),k)).fieldStudy,study);delete db.fieldStudy;
+ console.log('Guia de Campo: conteúdos, referências, pesquisa, exercícios e histórico OK');
  assert.equal(guideChapters.length,11);assert.equal(new Set(guideChapters.map(c=>c.id)).size,11);assert(guideChapters.every(c=>c.steps.length>=4&&c.example));
  const guideNow=10*GUIDE_DAY,guideDone={intro:'complete',introAt:guideNow,lastTipAt:0,seenTips:[]};
  assert.equal(selectUsageTip('home',guideDone,guideNow+GUIDE_DAY-1),null);

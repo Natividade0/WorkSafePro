@@ -61,7 +61,7 @@ function render(body,hide=false){
  $('nav').hidden=hide;
  $('nav').innerHTML=hide?'':menuBar();
  $('#banner').innerHTML='';
- animateIn($('main'));scheduleUsageTip()
+ if($('#record'))$('main').getAnimations?.().forEach(a=>a.cancel());else animateIn($('main'));scheduleUsageTip()
 }
 function login(mode='login'){
  const reg=mode==='register',restore=mode==='restore';
@@ -86,7 +86,7 @@ function page(name,kind=''){
  if(name==='Início'){
   render(s+homeView());if(!guidePending())alertOnce();return
  }else if(name==='Ferramentas'){
-  s+='<h1>Gestão</h1>'+button(icon('Registros')+'<span>Central de registros<small>Histórico, filtros e PDFs</small></span>'+icon('arrow'),'page','Registros','row')+'<h2>Rotina de campo</h2>'+tiles(['INS','DDS','EPI','AGE','COL','NC'])+'<details><summary>Outras ferramentas</summary>'+tiles(['DIA','OCO','APR','EST','OBR','DOC','REL'])+button('Consultar estoque '+icon('arrow'),'inventory','','row')+'</details>'+button(art('settings')+'<span>Configurações<small>Preferências, segurança e arquivos</small></span>'+icon('arrow'),'page','Conta','row')+button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')
+  s+='<h1>Gestão</h1>'+button(art('DOC')+'<span><b>Guia de Campo</b><small>Aprender, consultar e praticar</small></span>'+icon('arrow'),'fgOpen','','row field-entry')+button(icon('Registros')+'<span>Central de registros<small>Histórico, filtros e PDFs</small></span>'+icon('arrow'),'page','Registros','row')+'<h2>Rotina de campo</h2>'+tiles(['INS','DDS','EPI','AGE','COL','NC'])+'<details><summary>Outras ferramentas</summary>'+tiles(['DIA','OCO','APR','EST','OBR','DOC','REL'])+button('Consultar estoque '+icon('arrow'),'inventory','','row')+'</details>'+button(art('settings')+'<span>Configurações<small>Preferências, segurança e arquivos</small></span>'+icon('arrow'),'page','Conta','row')+button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')
  }else if(name==='Agenda'){
   render(s+agendaView()+dueSummary());calendar(today().slice(0,7));return
  }else if(name==='Equipe'||name==='Registros'){
@@ -104,7 +104,7 @@ function page(name,kind=''){
   '<h2>Documentos e catálogos</h2><details><summary>'+art('DOC')+' Identidade dos PDFs</summary><form id="identity"><img id="brandImg" class="brand" src="'+(db.cfg.logo||'jmv.webp')+'">'+button('Trocar logo','logo','','light')+fields('brand! company! cnpj! address registry color:color prefix!',db.cfg)+'<button class="primary wide">Salvar identidade</button></form></details>'+
   button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Gerenciar equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')+
   '<h2>Ajuda</h2><details><summary>'+art('DOC')+' Ajuda e dicas de uso</summary>'+button('Rever tutorial completo','guide','','primary wide')+'<label class="switch-row">Mostrar dicas de uso<input id="usageTipsEnabled" type="checkbox" '+(prefs.tips!==false?'checked':'')+'></label><small>Uma dica por vez, com pelo menos 48 horas entre elas. Cada sugestão aparece automaticamente apenas uma vez. Desativar dicas não altera os avisos de vencimentos.</small></details>'+
-  '<div class="settings-footer"><small>SST Campo • 2.0.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
+  '<div class="settings-footer"><small>SST Campo • 2.1.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
   render(s);
   $('#preferences').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target),name=f.get('name').trim();if(!name)throw Error('Informe seu nome.');await persist({...db,name,cfg:{...db.cfg,site:f.get('site').trim()},prefs:{...prefs,motion:f.has('motion'),blur:f.has('blur'),banner:f.has('banner')}});applyPreferences();page('Conta');notice('Preferências salvas.')})};
   $('#reminderPrefs').onsubmit=e=>{e.preventDefault();run(async()=>{const days=new FormData(e.target).getAll('days').map(Number);await persist({...db,prefs:{...db.prefs,alertDays:days}});notice('Antecedência salva para novos registros.')})};
@@ -184,6 +184,7 @@ function detail(id){
  s+='<details><summary>Conferir registro e QR Code</summary><small>'+html(r.hash)+'</small>'+button('Comparar conteúdo do QR','qr')+'</details>';render(s)
 }
 async function backPage(){
+ if(fieldD()?.open)return closeFieldGuide();
  if($('#guide')?.open)return closeGuide(false);
  if($('#ddsPresentation')?.open)return closePresentation();
  if(dismissGlass){dismissGlass();return}
@@ -199,8 +200,9 @@ async function backPage(){
  }
  page(view==='page'&&tab!=='Conta'?'Início':tab==='Conta'?'Início':tab,filter)
 }
-function nativeBack(){if($('#guide')?.open)return closeGuide(false);if($('#ddsPresentation')?.open)return closePresentation();if(dismissGlass||$('#sheet').open||$('#inspection').open||$('#basic').open)return backPage();return run(backPage)}
+function nativeBack(){if(fieldD()?.open)return closeFieldGuide();if($('#guide')?.open)return closeGuide(false);if($('#ddsPresentation')?.open)return closePresentation();if(dismissGlass||$('#sheet').open||$('#inspection').open||$('#basic').open)return backPage();return run(backPage)}
 async function act(a,v){
+ if(a.startsWith('fg'))return db?fieldAction(a,v):undefined;
  if(a==='hideAlert'){const el=$('#sheet .alert-banner')||$('#banner .alert-banner');el?.remove();return}
  if(a==='evidence'){const el=$('#sources');el.hidden=!el.hidden;return}
  if($('#sheet').open)closeSheet();

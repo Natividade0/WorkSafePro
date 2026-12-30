@@ -88,3 +88,10 @@ O arquivo de prévia do GitHub Actions mostra dados de teste e quatro telas rend
 - Inspeção com avanço opcional ao marcar Conforme, observação e ação corretiva separadas; desvios continuam requerendo avanço manual.
 - DDS em tela cheia, com ilustrações de temas originais distribuídas por seção no PDF.
 - Barra de salvamento e finalização acessível durante a edição, maior contraste; sem IA nem serviços externos.
+
+### 2.1.0 — Guia de Campo
+- 19 aulas, 18 resumos normativos com referência oficial e versão consultada (30/12/2026), e 27 exercícios com justificativa (8 cenários ilustrados).
+- Consulta rápida por equipamento, atividade e NR; favoritos, progresso, histórico, última aula e resultados por conta, no banco local criptografado e no backup.
+- Acesso contextual sem abandonar a ficha de inspeção, DDS ou catálogo. Modo claro/escuro independente da identidade branca do app.
+- Conteúdos e imagens offline. Endereços oficiais disponíveis para copiar e consultar com conexão quando necessário. Não é treinamento obrigatório nem autorização de serviço; não inclui emissão de PT/PET.
+- Corrige a barra de ações da versão 2.0: posicionamento no viewport e sem transformação animada do formulário.

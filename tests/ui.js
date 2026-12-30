@@ -4,7 +4,7 @@
  const fits=label=>expect(document.documentElement.scrollWidth<=innerWidth+1,label+' transbordou '+innerWidth);
  const click=async selector=>{
   const b=document.querySelector(selector);expect(b&&!b.disabled,'Botão indisponível '+selector);
-  b.click();await Promise.resolve();await Promise.resolve()
+  b.click();for(let i=0;i<12;i++)await Promise.resolve()
  };
  try{
   expect(typeof page==='function'&&document.querySelector('#login'),'Login não carregou');
@@ -77,6 +77,7 @@
   expect($('#inspection').open&&$('#inspection').scrollWidth<=$('#inspection').clientWidth+1,'inspeção');
   await click('.choice[data-v="1"]');
   expect(!$('#reason').hidden&&!$('#correctiveAction').hidden,'observação e ação corretiva');
+  const beforeGuide=draft,idxBefore=inspectionIndex;await click('#inspection [data-act=fgOpen]');expect($('#fieldGuide').open&&$('#inspection').open&&$('#fieldResults').textContent.includes('Corte e lixamento'),'consulta contextual em inspeção');nativeBack();expect(!$('#fieldGuide').open&&$('#inspection').open&&draft===beforeGuide&&inspectionIndex===idxBefore,'retorna ao mesmo item');
   $('#correctiveAction textarea').value='Encaminhar';$('#correctiveAction textarea').dispatchEvent(new Event('input'));
   await click('.evidence');expect(!$('#sources').hidden,'opções de evidência');await click('.evidence');
   $('#reason textarea').value='Teste';$('#reason textarea').dispatchEvent(new Event('input'));
@@ -107,7 +108,7 @@
   page('Início');startForm('EPI');await click('[data-act=addDelivery]');
   expect(document.querySelectorAll('.delivery-line').length===1,'vários EPIs');expect($('#record').elements.stockMode.value==='direct'&&$('#record').elements.qty.value==='1','entrega direta');expect($('.delivery-line select').options.length>=24,'seletor de EPI adicional');fits('entrega múltipla');
   expect($('#deliveryCount').textContent==='2 item(ns)'&&$('.epi-line-fields').children.length===2,'lista compacta');
-  expect($('.record-actions').getBoundingClientRect().bottom<=innerHeight+2,'salvar e finalizar acessíveis');
+  expect($('.record-actions').getBoundingClientRect().bottom<=innerHeight+2&&$('.record-actions').getBoundingClientRect().top>=0,'salvar e finalizar acessíveis');
   await click('[data-act=rmDelivery]');expect(!document.querySelector('.delivery-line'),'remover EPI adicional');
   expect($('#toast [data-act=undoRemoval]'),'desfazer remoção disponível');await click('#toast [data-act=undoRemoval]');expect(document.querySelector('.delivery-line'),'desfazer recupera EPI');
   await click('[data-act=rmDelivery]');
@@ -145,6 +146,17 @@
   expect(document.documentElement.dataset.motion==='off'&&document.documentElement.dataset.blur==='off','preferências aplicadas');
   db.prefs={};applyPreferences();
   for(const section of ['Agenda','Equipe','Registros','Conta','Ferramentas']){page(section);fits(section)}
+  page('Ferramentas');const originalPersist=persist;persist=async next=>{db=next};
+  await click('[data-act=fgOpen]');expect($('#fieldGuide').open,'guia na gestão');fits('guia');
+  $('#fieldSearch').value='lixadeira';$('#fieldSearch').dispatchEvent(new Event('input'));expect($('#fieldResults').textContent.includes('Quando interromper')&&$('#fieldResults').textContent.includes('Corte e lixamento'),'consulta imediata');
+  await click('#fieldGuide [data-act=fgFavorite]');expect(fieldStudy().favorites.includes('grinder'),'favorito');
+  await click('#fieldGuide [data-act=fgLesson]');expect(fieldStudy().last==='grinder'&&$('#fieldBody').textContent.includes('Limites da competência'),'aula e histórico');
+  await click('#fieldGuide [data-act=fgComplete]');expect(fieldStudy().completed.includes('grinder'),'conclusão');
+  await click('#fieldGuide [data-act=fgTheme]');expect($('#fieldGuide').dataset.theme==='dark'&&document.documentElement.dataset.theme==='light','tema de leitura escuro isolado');
+  await click('#fieldGuide [data-act=fgTab][data-v=norms]');await click('#fieldGuide [data-act=fgNorm][data-v="10"]');expect($('#fieldBody').textContent.includes('31/05/2027'),'versão e transição NR10');
+  await click('#fieldGuide [data-act=fgTab][data-v=quiz]');await click('#fieldGuide [data-act=fgQuiz][data-v=v-grinder]');expect($('#fieldGuide .field-scene svg'),'exercício ilustrado');await click('#fieldGuide [data-act=fgAnswer][data-v="0"]');expect(fieldStudy().quiz['v-grinder'].correct===1&&$('#fieldBody').textContent.includes('Resposta correta'),'feedback de exercício');
+  fits('guia escuro');nativeBack();expect(!$('#fieldGuide').open&&document.querySelector('[data-act=fgOpen]'),'retorno à gestão');
+  persist=originalPersist;
   page('Ferramentas');expect(!document.querySelector('[data-act=new][data-v=PT]'),'PT não aparece nas ferramentas');
   page('Registros');expect(!Array.from($('#kind').options).some(x=>x.value==='PT'),'PT sem registro antigo não aparece no filtro');
   for(const t of creatableTypes()){startForm(t);fits(t)}

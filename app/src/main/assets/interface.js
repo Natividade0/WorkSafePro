@@ -73,7 +73,7 @@ function homeView(){
  '<div class="home-grid">'+button(summary,'routine','','daily')+
  '<section class="deadlines"><div class="heading"><h2>Requer atenção</h2>'+button('Ver todos','allDue','','light')+'</div>'+
  '<div class="group">'+(p.length?p.slice(0,2).map(dueRow).join(''):button(art('AGE')+'<span>Nenhum prazo pendente<small>Adicionar lembrete</small></span>'+icon('plus'),'new','AGE','deadline'))+'</div></section>'+
- '<section class="quick"><h2>Acesso rápido</h2><div>'+shortcuts.map(([k,title])=>button(art(k)+title,k==='Equipe'?'page':'new',k)).join('')+'</div></section><section class="home-activity"><div class="heading"><h2>Inspeções pendentes</h2>'+button('Ver todas','inspectionDrafts','','light')+'</div>'+
+ '<section class="quick"><h2>Acesso rápido</h2><div>'+shortcuts.map(([k,title])=>button(art(k)+title,k==='Equipe'?'page':'new',k)).join('')+'</div>'+button(art('DOC')+'<span><b>Guia de Campo</b><small>Consulta offline e aprendizado</small></span>'+icon('arrow'),'fgOpen','','row field-entry')+'</section><section class="home-activity"><div class="heading"><h2>Inspeções pendentes</h2>'+button('Ver todas','inspectionDrafts','','light')+'</div>'+
  (homeInspections().length?homeInspections().slice(0,2).map(homeWorkRow).join(''):button(art('INS')+'<span>Nenhuma inspeção em rascunho<small>Iniciar checklist</small></span>'+icon('plus'),'new','INS','deadline'))+
  '<div class="heading"><h2>Registros recentes</h2>'+button('Histórico','searchAll','','light')+'</div>'+
  (recentFieldRecords().length?recentFieldRecords().map(homeWorkRow).join(''):empty('Seus registros finalizados aparecerão aqui.'))+'</section></div>'

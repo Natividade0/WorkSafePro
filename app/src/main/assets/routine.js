@@ -21,6 +21,11 @@ function routineGroups(date=today()){
  const only=a=>a.filter(r=>r.t!=='NC');
  return {deviations:openDeviations(),late:only(g.late),today:only(g.today),soon:only(g.soon),later:only(g.later),unscheduled:only(g.unscheduled)}
 }
+function routineDue(k){
+ const labels={late:'Prazos vencidos',today:'Compromissos de hoje',soon:'Próximos vencimentos',unscheduled:'Sem prazo definido'};
+ const list=routineGroups()[k]||[];view='routineDue';draft=null;current=null;
+ render(pageTitle(labels[k]||'Minha rotina')+(list.length?list.map(r=>validDate(r.f.due)?dueRow(r):row(r)).join(''):empty('Nenhuma pendência neste grupo.'))+button('Agenda completa','allDue','','wide light'))
+}
 function assetIdentity(r){
  const f=r?.f||{};
  if(!f.equipment?.trim()||!f.tag?.trim())return '';
@@ -67,7 +72,7 @@ async function assetNew(id){
  drawFieldSuggestions();queueCheckpoint(true)
 }
 function ncControls(r,next){
- if(next||ncStage(r)==='Resolvido')return '';
+ if(next||!r.final&&r.prev||ncStage(r)==='Resolvido')return '';
  const state=ncStage(r),label=state===ncStages[0]?'Definir ação e iniciar correção':state===ncStages[1]?'Registrar correção executada':'Verificar e encerrar';
  return '<div class="nc-status box"><small>Situação do desvio</small><b>'+html(state)+'</b>'+
  (r.f.assignee?'<small>Responsável: '+html(r.f.assignee)+'</small>':'')+
@@ -92,7 +97,7 @@ function validNCTransition(r,target,data){
  f.state=target;f.revision='Acompanhamento: '+target;return f
 }
 async function transitionNC(r,target,data){
- if(!r||r.t!=='NC'||!ncRecords().some(x=>x.id===r.id))throw Error('Abra a versão atual do desvio.');
+ if(!r||r.t!=='NC'||!ncRecords().some(x=>x.id===r.id)||latest().some(x=>x.prev===r.id&&!x.final))throw Error('Abra a versão atual do desvio.');
  const f=validNCTransition(r,target,data),now=new Date().toLocaleString('pt-BR');
  // Legacy generated drafts are promoted in place; subsequent transitions become revisions.
  const next={...r,f,final:true,issued:now,id:r.final?crypto.randomUUID():r.id,rev:r.final?r.rev+1:r.rev,signers:[]};

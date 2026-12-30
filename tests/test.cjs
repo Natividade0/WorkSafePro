@@ -26,7 +26,7 @@ async function test(){
  assert(fieldNorm(10).version.includes('31/05/2027'));assert(fieldNorm(26).version.includes('2.770/2022'));
  assert.equal(fieldSearch('lixadeira')[0].id,'grinder');assert(fieldSearch('NR-35').some(l=>l.id==='height'));
  assert.equal(fieldContext('Lixadeira / esmerilhadeira'),'grinder');assert.equal(fieldContext('Máquina de solda'),'weld');assert.equal(fieldContext('Andaime'),'scaffold');
- assert(fieldVisualCases.every(q=>fieldScene(q.scene).includes('<svg')));
+ assert(fieldVisualCases.every(q=>fieldScene(q.scene).includes('<svg')&&fieldScene(q.scene,true).includes('<svg')&&fieldScene(q.scene,true)!==fieldScene(q.scene)));
  assert(validFieldStudy(fieldDefault()));assert(!validFieldStudy({...fieldDefault(),quiz:{x:{attempts:1,correct:2}}}));
  const study={...fieldDefault(),favorites:['height'],completed:['grinder'],last:'height',history:[{id:'height',at:new Date().toISOString()}],quiz:{'q-height':{attempts:1,correct:1}},theme:'dark'};
  db.fieldStudy=study;await validateBackup(db);assert.deepEqual((await unseal(await seal(db,k,testSalt),k)).fieldStudy,study);delete db.fieldStudy;

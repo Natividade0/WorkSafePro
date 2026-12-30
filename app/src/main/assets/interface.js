@@ -39,7 +39,7 @@ function menuBar(){
 function routine(){
  const date=today();
  const tasks=latest().filter(r=>!r.archived&&r.f.state!=='Não aplicável'&&!['COL','OBR'].includes(r.t)&&(r.f.due||r.f.date)===date);
- const done=tasks.filter(r=>r.final&&(!r.f.due||r.f.state==='Concluído')).length;
+ const done=tasks.filter(r=>r.final&&(!r.f.due||doneState(r))).length;
  return {tasks,done,pct:tasks.length?Math.round(done*100/tasks.length):0}
 }
 function dueText(date){
@@ -72,9 +72,9 @@ function homeView(){
  now.toLocaleDateString('pt-BR',{day:'numeric',month:'long'})+(site?' · '+html(site):'')+'</p></section>'+recoveryCard()+
  '<div class="home-grid">'+button(summary,'routine','','daily')+
  '<section class="deadlines"><div class="heading"><h2>Minha rotina</h2>'+button('Ver prazos','allDue','','light')+'</div><div class="routine-grid">'+
- [['deviations','Desvios abertos','deviations','all'],['late','Prazos vencidos','dueView','late'],['today','Compromissos de hoje','dueView','today'],['soon','Próximos vencimentos','dueView','soon']].map(([k,label,a,v])=>button('<b>'+padCount(g[k].length)+'</b><span>'+label+'</span>',a,v,'routine-stat '+k)).join('')+'</div>'+
+ [['deviations','Desvios abertos','deviations','all'],['late','Prazos vencidos','routineDue','late'],['today','Compromissos de hoje','routineDue','today'],['soon','Próximos vencimentos','routineDue','soon']].map(([k,label,a,v])=>button('<b>'+padCount(g[k].length)+'</b><span>'+label+'</span>',a,v,'routine-stat '+k)).join('')+'</div>'+
  '<div class="routine-section"><h3>Desvios abertos</h3>'+(g.deviations.length?g.deviations.slice(0,2).map(ncRow).join(''):empty('Nenhum desvio aberto.'))+'</div>'+
- [['late','Prazos vencidos'],['today','Compromissos de hoje'],['soon','Próximos 30 dias'],['unscheduled','Sem prazo definido']].filter(([k])=>g[k].length).map(([k,label])=>'<div class="routine-section"><div class="heading"><h3>'+label+'</h3>'+button('Ver todos','dueView',k,'light')+'</div>'+g[k].slice(0,2).map(dueRow).join('')+'</div>').join('')+
+ [['late','Prazos vencidos'],['today','Compromissos de hoje'],['soon','Próximos 30 dias'],['unscheduled','Sem prazo definido']].filter(([k])=>g[k].length).map(([k,label])=>'<div class="routine-section"><div class="heading"><h3>'+label+'</h3>'+button('Ver todos','routineDue',k,'light')+'</div>'+g[k].slice(0,2).map(dueRow).join('')+'</div>').join('')+
  '</section>'+
  '<section class="quick"><h2>Acesso rápido</h2><div>'+shortcuts.map(([k,title])=>button(art(k)+title,k==='Equipe'?'page':'new',k)).join('')+'</div>'+button(art('DOC')+'<span><b>Guia de Campo</b><small>Consulta offline e aprendizado</small></span>'+icon('arrow'),'fgOpen','','row field-entry')+'</section><section class="home-activity"><div class="heading"><h2>Inspeções pendentes</h2>'+button('Ver todas','inspectionDrafts','','light')+'</div>'+
  (homeInspections().length?homeInspections().slice(0,2).map(homeWorkRow).join(''):button(art('INS')+'<span>Nenhuma inspeção em rascunho<small>Iniciar checklist</small></span>'+icon('plus'),'new','INS','deadline'))+

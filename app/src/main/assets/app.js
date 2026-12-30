@@ -311,6 +311,7 @@ async function act(a,v){
  case 'deviations':return ncCenter(v||'all');
  case 'ncAdvance':return ncAdvance(v);
  case 'ncReturn':return ncAdvance(v,true);
+ case 'routineDue':return routineDue(v);
  case 'assetHistory':return equipmentHistory(v);
  case 'assetNew':return assetNew(v);
  case 'ddsFromInspection':return ddsFromInspection(v);

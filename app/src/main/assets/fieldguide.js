@@ -41,7 +41,7 @@ const fieldVisualCases=[
 const fieldQuizItems=[...fieldLessons.map(l=>({id:'q-'+l.id,lesson:l.id,title:l.title,prompt:l.scenario,choices:l.choices,answer:l.answer,feedback:l.feedback})),...fieldVisualCases];
 const fieldQuizById=id=>fieldQuizItems.find(q=>q.id===id);
 // Simple original diagram scenes, not engineering drawings. Label actual depicted conditions.
-function fieldScene(scene){
+function fieldScene(scene,safe=false){
  const line=(x1,y1,x2,y2,stroke='#57718b',width=5)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+stroke+'" stroke-width="'+width+'" stroke-linecap="round"/>';
  const rect=(x,y,w,h,fill='#b9cde0',rx=5)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+fill+'" stroke="#5d7890" stroke-width="1.6"/>';
  const circle=(x,y,r,fill='#567d9f')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="#385773" stroke-width="1.5"/>';
@@ -62,6 +62,23 @@ function fieldScene(scene){
  else if(scene==='ppe')draw=rect(18,42,146,113,'#f7fbff')+rect(176,42,146,113,'#f7fbff')+rect(49,61,86,31,'#9ac7e5')+rect(207,61,86,31,'#9ac7e5')+label(91,112,'Modelo A')+label(249,112,'Modelo B')+label(91,136,'CA do modelo A')+label(249,136,'CA copiado de A');
  else if(scene==='apr')draw=rect(25,31,122,136,'#f8fbff')+label(86,48,'Análise anterior')+line(42,66,130,66,'#7b96ad',3)+line(42,82,130,82,'#7b96ad',3)+line(42,98,130,98,'#7b96ad',3)+line(162,97,197,97,'#dc815b',4)+line(213,140,320,140)+line(217,140,217,72)+person(265,123)+label(265,57,'Nova condição');
  else return '';
+ if(safe){
+  const green='#267d65',bar=(x1,y1,x2,y2)=>line(x1,y1,x2,y2,green,7);
+  // These paired scenes isolate one control only, not the full set of required conditions.
+  if(scene==='grinder')draw=rect(31,131,277,15)+rect(110,84,93,32,'#2c79b8',9)+circle(218,100,34,'#a2aaba')+circle(218,100,7,'#465f76')+'<path d="M 184 100 A 34 34 0 0 1 252 100" fill="none" stroke="#267d65" stroke-width="12" stroke-linecap="round"/>'+line(110,100,58,103)+label(218,50,'Proteção prevista')+label(100,165,'Bancada');
+  else if(scene==='height')draw=rect(20,110,300,13)+person(192,94)+bar(25,110,25,62)+bar(25,62,315,62)+bar(142,62,142,110)+bar(240,62,240,110)+bar(315,62,315,110)+bar(25,85,315,85)+line(42,124,42,182)+line(297,124,297,182)+label(170,45,'Barreira contínua');
+  else if(scene==='lifting')draw=line(40,25,300,25)+line(170,25,170,60)+line(170,60,108,82)+line(170,60,232,82)+rect(97,82,146,29,'#6a8da8')+bar(246,120,246,175)+person(292,151)+label(170,74,'Carga')+label(170,152,'Zona isolada')+line(25,179,315,179);
+  else if(scene==='fire')draw=rect(118,28,104,128,'#d8e6ec')+rect(129,37,82,119,'#6c96b1')+rect(101,14,138,20,'#d0f1df')+label(170,28,'SAÍDA')+line(23,175,317,175)+label(170,170,'Rota livre');
+  else if(scene==='loto')draw=rect(31,49,89,82,'#b8d1e4')+rect(43,64,65,24,'#e9f3f6')+label(76,80,'ISOLAR')+rect(61,101,30,24,green)+line(68,100,68,91,green)+line(84,100,84,91,green)+line(68,91,84,91,green)+line(120,91,149,91,'#d19f39',5)+line(188,91,209,91,'#d19f39',5)+rect(210,57,98,71,'#8fb3ce')+circle(260,93,19,'#d9e4ea')+label(169,145,'Verificação por autorizado');
+  else if(scene==='confined')draw=rect(80,42,191,126,'#c6d7e5',16)+rect(119,42,70,17,'#496982')+line(131,25,131,100)+line(178,25,178,100)+[44,59,74,89].map(y=>line(131,y,178,y)).join('')+person(155,100)+person(295,112)+label(289,146,'Vigia')+label(170,180,'Acesso controlado');
+  else if(scene==='torch')draw=rect(132,46,59,103,'#83a9c6',24)+rect(151,29,21,22,'#7a95a9')+rect(146,17,31,15,'#8ca5b9')+bar(115,44,115,151)+bar(115,90,191,90)+label(170,166,'Fixação prevista')+line(30,180,310,180);
+  else if(scene==='weld')draw=rect(27,123,158,20)+person(91,91)+person(276,110)+line(102,83,137,115,'#4b6579',3)+circle(139,117,8,'#ffc259')+rect(184,49,38,109,'#267d65')+label(205,37,'Anteparo')+label(276,158,'Passagem');
+  else if(scene==='traffic')draw=rect(30,100,280,66,'#aebed0')+line(35,133,305,133,'#f8fbff',3)+rect(65,112,83,40,'#d8a44c')+circle(82,155,9,'#476278')+circle(132,155,9,'#476278')+person(255,56)+bar(25,82,315,82)+label(210,21,'Percurso segregado');
+  else if(scene==='machine')draw=rect(39,78,194,80,'#9eb4c8')+circle(116,111,31,'#688ca8')+circle(166,111,22,'#5b7b97')+rect(80,73,120,80,'#267d65')+person(267,124)+label(136,62,'Proteção prevista');
+  else if(scene==='pressure')draw=rect(28,76,285,40,'#829cb3')+rect(164,67,12,58,'#536d84')+line(174,75,204,36,'#cbdce8',8)+line(176,80,227,46,'#cbdce8',5)+bar(20,140,320,140)+label(170,165,'Área isolada · comunicar operação');
+  else if(scene==='ppe')draw=rect(100,42,140,113,'#f7fbff')+rect(118,61,104,31,'#9ac7e5')+label(170,112,'Modelo conferido')+label(170,136,'CA correspondente');
+  else if(scene==='apr')draw=rect(65,25,210,150,'#f7fbff')+label(170,46,'Análise revisada')+[72,99,126].map(y=>line(100,y,230,y,'#7b96ad',3)+circle(86,y,6,green)).join('')+label(170,155,'Condições atuais');
+ }
  return '<figure class="field-scene"><svg role="img" aria-label="Cena esquemática de '+html(scene)+'" viewBox="0 0 340 195" xmlns="http://www.w3.org/2000/svg"><rect width="340" height="195" rx="14" fill="#edf5fd"/>'+draw+'</svg><figcaption>Esquema educativo, sem escala. Não é especificação nem inspeção de equipamento real.</figcaption></figure>'
 }
 let fieldView='quick',fieldLessonId='',fieldQuery='',fieldQuizId='',fieldResponse=null,fieldStack=[],fieldResume=false;
@@ -133,7 +150,7 @@ function fieldQuick(l){
  fieldFold('Principais perigos e riscos',fieldBullets(l.risks))+
  
  fieldFold('EPIs e EPCs aplicáveis',fieldText(l.ppe))+
- fieldFold('Condição adequada e condição a corrigir','<div class="field-compare"><div class="field-panel field-good"><h2>'+icon('check')+' Condição adequada</h2>'+ddsPicture(l.artCode,'field-compare-art')+fieldText(l.correct)+'</div><div class="field-panel field-critical"><h2>'+icon('NC')+' Condição a corrigir</h2>'+(fieldScene(l.visual)||art('NC'))+fieldText(l.incorrect)+'</div></div><small>Ilustrações conceituais; confira o equipamento real e o procedimento.</small>')+
+ fieldFold('Condição adequada e condição a corrigir','<div class="field-compare"><div class="field-panel field-good"><h2>'+icon('check')+' Condição adequada</h2>'+(fieldScene(l.visual,true)||ddsPicture(l.artCode,'field-compare-art'))+fieldText(l.correct)+'</div><div class="field-panel field-critical"><h2>'+icon('NC')+' Condição a corrigir</h2>'+(fieldScene(l.visual)||art('NC'))+fieldText(l.incorrect)+'</div></div><small>Ilustrações conceituais; confira o equipamento real e o procedimento.</small>')+
  fieldFold('Como abordar e orientar o trabalhador',fieldText(l.orient))+
  fieldFold('Minha responsabilidade como TST',fieldText(l.limit))+
  fieldFold('Normas relacionadas',fieldRefs(l))+
@@ -146,7 +163,7 @@ function fieldLessonBody(l){
  fieldBlock('Perigos e consequências',fieldBullets(l.risks)+fieldText(l.consequences))+
  fieldBlock('Como prevenir',fieldBullets(l.prevention))+
  fieldBlock('Inspeção em campo',fieldBullets(l.inspection))+
- '<section class="field-compare"><div class="field-panel field-good"><h2>'+icon('check')+' Condição adequada</h2>'+ddsPicture(l.artCode,'field-compare-art')+fieldText(l.correct)+'</div><div class="field-panel field-critical"><h2>'+icon('NC')+' Condição a corrigir</h2>'+(fieldScene(l.visual)||'<div class="field-symbol">'+art('NC')+'</div>')+fieldText(l.incorrect)+'</div></section><small>Ilustrações conceituais: as imagens não certificam conformidade e não substituem avaliação local.</small>'+
+ '<section class="field-compare"><div class="field-panel field-good"><h2>'+icon('check')+' Condição adequada</h2>'+(fieldScene(l.visual,true)||ddsPicture(l.artCode,'field-compare-art'))+fieldText(l.correct)+'</div><div class="field-panel field-critical"><h2>'+icon('NC')+' Condição a corrigir</h2>'+(fieldScene(l.visual)||'<div class="field-symbol">'+art('NC')+'</div>')+fieldText(l.incorrect)+'</div></section><small>Ilustrações conceituais: as imagens não certificam conformidade e não substituem avaliação local.</small>'+
  fieldBlock('EPIs e EPCs',fieldText(l.ppe))+fieldBlock('Quando interromper a exposição',fieldText(l.stop),'field-critical')+
  fieldBlock('Como orientar o trabalhador',fieldText(l.orient))+
  fieldBlock('Limites da competência',fieldText(l.limit))+

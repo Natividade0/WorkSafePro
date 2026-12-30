@@ -206,6 +206,7 @@ async function saveRecord(final){
  const t=draft.t;
  if(!canCreateType(t))throw Error('Este tipo de registro não está mais disponível para edição.');
  for(const k of ['sourceCode','sourceId','completedAt','correction','verifiedBy','close'])if(draft.f[k])f[k]=draft.f[k];
+ if(t==='NC')f.state=draft.f.state||'Em aberto';
  if(t==='EPI'&&!f.stockMode)f.stockMode=draft.f.stockMode||'direct';
  if(final){
   formValidation(form,f,t);

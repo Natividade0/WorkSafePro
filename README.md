@@ -95,3 +95,12 @@ O arquivo de prévia do GitHub Actions mostra dados de teste e quatro telas rend
 - Acesso contextual sem abandonar a ficha de inspeção, DDS ou catálogo. Modo claro/escuro independente da identidade branca do app.
 - Conteúdos e imagens offline. Endereços oficiais disponíveis para copiar e consultar com conexão quando necessário. Não é treinamento obrigatório nem autorização de serviço; não inclui emissão de PT/PET.
 - Corrige a barra de ações da versão 2.0: posicionamento no viewport e sem transformação animada do formulário.
+
+### 2.2.0 — Integração e fluxo de campo
+
+- Minha rotina separa desvios abertos (inclusive sem prazo), prazos vencidos, compromissos de hoje e próximos 30 dias. Registros recentes identificam o colaborador ou equipamento e abrem diretamente a ficha.
+- A inspeção gera um desvio vinculado ao documento de origem; o histórico do equipamento utiliza o conjunto unidade, tipo e identificação do patrimônio. Sem unidade informada, o usuário deve conferir se o patrimônio é realmente o mesmo. Não há migração destrutiva nem autorização automática de serviço.
+- Desvios percorrem Em aberto → Em correção (ação, responsável, prazo) → Aguardando verificação (correção informada) → Resolvido (descrição da verificação e responsável). É possível retornar para correção; fotos e anexos podem ser acrescentados antes do encerramento. Revisões e evidências originais são preservadas. Estados antigos permanecem legíveis; encerramentos antigos não são convertidos em verificações retroativas.
+- A ficha de colaborador mantém prazos, documentos e entregas; a repetição de EPI continua exigindo nova seleção e assinatura. O histórico aceita buscas por informações dos itens de inspeção e entrega. Inspeções com desvios abrem a biblioteca de DDS filtrada por categoria relacionada (regra local).
+- Guia de Campo: consulta por atividade, fichas expansíveis, sinais de alerta, exemplos ilustrativos, glossário, recentes e favoritos, biblioteca de NRs, navegação de volta por contexto, posição de leitura por aula e questões visuais com alternativas mais plausíveis. O conteúdo técnico e as fontes da edição 30/12/2026 continuam disponíveis offline; figuras são conceituais. O tema escuro segue isolado no guia.
+- Testes: regras de fluxo e revisões, bloqueio de encerramento sem verificação, retorno à correção, identidade do equipamento, prioridade da rotina e recuperação/backup. Automação inclui interação real em Chrome a 340, 390 e 920 px, compilação e lint Android. O teste físico de câmera, biometria e notificações no aparelho permanece necessário.

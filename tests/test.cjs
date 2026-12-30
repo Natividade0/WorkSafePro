@@ -8,7 +8,7 @@ const nodes={}
 global.localStorage={getItem:()=>'',setItem(){},removeItem(){}}
 global.require=require
 vm.runInThisContext(z.gunzipSync(fs.readFileSync(root+'vendor.js.gz')).toString())
-for (const file of ['vault','forms','reports','interface','inspection','catalog','dialogs','agenda','flow','work','ddsdata','ddsdetail','ddsread','ddsvisual','dds','guide','fielddata','fieldguide','app'])vm.runInThisContext(fs.readFileSync(root+file+'.js','utf8'),{filename:file})
+for (const file of ['vault','forms','reports','interface','inspection','catalog','dialogs','agenda','flow','work','ddsdata','ddsdetail','ddsread','ddsvisual','dds','guide','fielddata','fieldguide','routine','app'])vm.runInThisContext(fs.readFileSync(root+file+'.js','utf8'),{filename:file})
 async function test(){
  const testSalt=b64(random(16)),k=await derive('teste-local-123',testSalt)
  const pack=await seal({nome:'Ensaio'},k,testSalt)
@@ -138,6 +138,20 @@ async function test(){
  startForm('INS');fill({equipment:'Esmerilhadeira',tag:'EQ1'});draft.items=[{text:'Proteção',status:'Não conforme',note:'Revisar',action:'Encaminhar para avaliação'}];await saveRecord(true);
  const issue=db.records[0],inspection=db.records[1];assert.equal(issue.t,'NC');assert.equal(issue.f.sourceCode,inspection.code);assert.equal(issue.f.due,'');assert(issue.f.action.includes('Encaminhar para avaliação'));assert(dueGroups().unscheduled.includes(issue));assert.equal(await derivedIssue(inspection,db.records),null);assert(equipmentTags('Esmerilhadeira','').includes('EQ1'));
  assert(/^[a-zA-Z0-9_-]+\.pdf$/.test(reportFileName([inspection],{},123)));
+ assert.equal(originInspection(issue).id,inspection.id);assert(assetRecords(inspection).includes(inspection));assert.equal(assetIdentity({...inspection,f:{...inspection.f,site:'Outra unidade'}})===assetIdentity(inspection),false);
+ assert(routineGroups().deviations.includes(issue));assert(!routineGroups().unscheduled.includes(issue));
+ await assert.rejects(()=>transitionNC(issue,'Resolvido',{close:'Não verificado'}));
+ await assert.rejects(()=>transitionNC(issue,'Em correção',{action:'Corrigir',assignee:'',due:today()}));
+ const correcting=await transitionNC(issue,'Em correção',{action:'Corrigir proteção',assignee:'Manutenção',due:today()});
+ assert.equal(ncStage(correcting),'Em correção');assert.equal(correcting.prev,issue.id);assert(await checkHash(issue));assert(await checkHash(correcting));
+ const verifying=await transitionNC(correcting,'Aguardando verificação',{correction:'Proteção substituída'});
+ await assert.rejects(()=>transitionNC(verifying,'Resolvido',{close:''}));
+ const returned=await transitionNC(verifying,'Em correção',{correction:'Ajuste ainda pendente'});
+ const rechecked=await transitionNC(returned,'Aguardando verificação',{correction:'Ajuste realizado'});
+ const resolved=await transitionNC(rechecked,'Resolvido',{close:'Correção verificada no local'});
+ assert.equal(ncStage(resolved),'Resolvido');assert.equal(resolved.f.verifiedBy,db.name);assert.equal(originInspection(resolved).id,inspection.id);assert(!openDeviations().some(x=>x.code===issue.code));assert(!pending().some(x=>x.code===issue.code));assert(await checkHash(resolved));assert.equal(await derivedIssue(inspection,db.records),null);
+ await validateBackup(await unseal(await seal(db,k,testSalt),k));assert(relatedPeople(worker).some(x=>x.t==='EPI'));
+ 
  // Real dates / recurring alerts + fast completion with history.
  startForm('AGE');fill({title:'ASO',due:shift(today(),-1),state:'Pendente'});await saveRecord(true);
  const late=db.records[0];assert(dueGroups().late.includes(late));assert(reminderDates().has('after:'+late.f.due));

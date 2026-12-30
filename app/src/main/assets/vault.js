@@ -103,7 +103,7 @@ async function authenticate(mode,form){
    await unseal(existing,await derive(current,existing.salt))
   }
   if(!await ask('Restaurar backup','Conta: '+d.email+'\nÚltima alteração em '+(d.updated||'—')+'\n'+d.records.length+' registros, incluindo revisões.'+(existing?'\nIsso substituirá os dados locais da conta.':''),'Restaurar','DOC'))return;
-  window.Device?.forgetSession?.();window.Device?.disable(id);const work=d.working;delete d.working;const clean=await seal(d,k,p.salt);await storePair(id,clean,work?await seal(work,k,p.salt):null);localStorage.removeItem('backup'+id);await enter(id,k,clean);rememberAccess(data.has('remember'));return
+  window.Device?.forgetSession?.();window.Device?.disable(id);const work=d.working;delete d.working;const clean=await seal(d,k,p.salt);await storePair(id,clean,work?await seal(work,k,p.salt):null);localStorage.removeItem('backup'+id);localStorage.removeItem(id+':field-navigation');await enter(id,k,clean);rememberAccess(data.has('remember'));return
  }
  const id=await digest(email),p=await account(id);
  if(mode==='register'){

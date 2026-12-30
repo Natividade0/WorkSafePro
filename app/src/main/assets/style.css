@@ -548,3 +548,20 @@ html{--muted:#394b66}
 .field-footer-note{font-size:12px!important;line-height:1.5;color:var(--field-muted);margin:18px 0 0;padding:12px;border-top:1px solid var(--field-border)}
 .field-lead{font-size:14px;line-height:1.5;margin-bottom:12px}
 @media(max-width:400px){.field-compare{grid-template-columns:1fr}.field-compare-art{max-width:120px!important}.field-compare .field-scene{max-width:260px;margin:8px auto}.field-hero-art{width:76px!important;height:76px!important}}
+
+/* 2.2: a single operational overview, and quick reference by actual activity. */
+.routine-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 14px}
+.routine-stat{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;padding:12px;min-width:0;border-radius:16px;color:#15375c;background:linear-gradient(145deg,#ffffffc9,#e6f1ffcb);border:1px solid #d2e4fa;box-shadow:0 4px 12px #284e8316}
+.routine-stat b{font-size:29px;line-height:1;font-weight:800;color:#225d9f}.routine-stat span{font-size:12px;line-height:1.25;font-weight:700}
+.routine-stat.deviations b,.routine-stat.late b{color:#a93643}.routine-stat.late{border-color:#efc7c9}
+.routine-section{margin:12px 0}.routine-section h3{font-size:15px;margin:6px 0 8px}.routine-section .empty{font-size:13px;margin:4px 0 8px;padding:7px}
+.nc-row{gap:8px}.nc-row span{min-width:0}.nc-row .badge{font-size:10px;white-space:nowrap;flex:none}.nc-status{display:flex;flex-direction:column;gap:8px;margin:10px 0}.nc-status>b{font-size:19px}
+.nc-form-state{font-weight:700;color:#225d9f}
+.field-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:8px 0 15px}
+#fieldGuide .field-shortcut{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:112px;padding:9px 6px;white-space:normal;text-align:center;line-height:1.25;font-size:14px;font-weight:700;border-radius:16px;box-shadow:0 5px 15px #21457915}
+.field-mini{display:block!important;width:65px!important;height:65px!important;flex:none!important;border-radius:12px!important}
+#fieldGuide .field-fold{margin:9px 0;padding:13px}.field-fold summary{color:var(--field-ink);font-size:16px;font-weight:720;cursor:pointer;min-height:24px}
+.field-fold[open]>div{margin-top:13px}.glossary-row{display:flex;align-items:flex-start;gap:12px}.glossary-row>div{flex:1;min-width:0}
+#fieldGuide .field-head button.close{flex:0 0 36px;min-width:36px;padding:7px}
+#fieldGuide .field-head h1{font-size:clamp(20px,5.2vw,28px)}
+@media(min-width:650px){.field-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}}

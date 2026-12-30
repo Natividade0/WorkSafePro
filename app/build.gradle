@@ -6,8 +6,8 @@ android {
         applicationId 'br.com.sstpessoal.campo'
         minSdk 28
         targetSdk 34
-        versionCode 13
-        versionName '2.1.0-piloto'
+        versionCode 14
+        versionName '2.2.0-piloto'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

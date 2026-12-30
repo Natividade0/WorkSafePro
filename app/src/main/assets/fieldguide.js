@@ -2,11 +2,21 @@
 const fieldGroups=['Fundamentos','Caldeiraria','Atividades críticas','Usinas e manutenção','Atuação do técnico'];
 const fieldById=id=>fieldLessons.find(x=>x.id===id);
 const fieldNorm=num=>fieldNorms.find(x=>x.num===Number(num));
-const fieldDefault=()=>({favorites:[],completed:[],history:[],quiz:{},last:'',theme:'light'});
+const fieldDefault=()=>({favorites:[],completed:[],history:[],quiz:{},last:'',theme:'light',positions:{},recent:[]});
 function validFieldStudy(x){
- return !!x&&Array.isArray(x.favorites)&&Array.isArray(x.completed)&&[x.favorites,x.completed].every(a=>a.length<=200&&a.every(s=>typeof s==='string'&&s.length<=80))&&Array.isArray(x.history)&&x.history.length<=80&&x.history.every(h=>h&&typeof h.id==='string'&&h.id.length<=80&&typeof h.at==='string'&&Number.isFinite(Date.parse(h.at)))&&x.quiz&&typeof x.quiz==='object'&&!Array.isArray(x.quiz)&&Object.entries(x.quiz).length<=200&&Object.entries(x.quiz).every(([k,v])=>k.length<=80&&v&&Number.isSafeInteger(v.attempts)&&v.attempts>=1&&Number.isSafeInteger(v.correct)&&v.correct>=0&&v.correct<=v.attempts)&&typeof x.last==='string'&&x.last.length<=80&&['light','dark'].includes(x.theme)
+ return !!x&&Array.isArray(x.favorites)&&Array.isArray(x.completed)&&[x.favorites,x.completed].every(a=>a.length<=200&&a.every(s=>typeof s==='string'&&s.length<=80))&&Array.isArray(x.history)&&x.history.length<=80&&x.history.every(h=>h&&typeof h.id==='string'&&h.id.length<=80&&typeof h.at==='string'&&Number.isFinite(Date.parse(h.at)))&&x.quiz&&typeof x.quiz==='object'&&!Array.isArray(x.quiz)&&Object.entries(x.quiz).length<=200&&Object.entries(x.quiz).every(([k,v])=>k.length<=80&&v&&Number.isSafeInteger(v.attempts)&&v.attempts>=1&&Number.isSafeInteger(v.correct)&&v.correct>=0&&v.correct<=v.attempts)&&typeof x.last==='string'&&x.last.length<=80&&['light','dark'].includes(x.theme)&&(!x.positions||typeof x.positions==='object'&&!Array.isArray(x.positions)&&Object.keys(x.positions).length<=200&&Object.entries(x.positions).every(([k,v])=>!!fieldById(k)&&Number.isFinite(v)&&v>=0&&v<=1000000))&&(!x.recent||Array.isArray(x.recent)&&x.recent.length<=19&&x.recent.every(id=>!!fieldById(id)))
 }
-const fieldStudy=()=>validFieldStudy(db?.fieldStudy)?db.fieldStudy:fieldDefault();
+// Reading location is also checkpointed synchronously on the device; it contains no employee data.
+const fieldLocalKey=()=>String(uid||'local')+':field-navigation';
+function fieldLocal(){try{return JSON.parse(localStorage.getItem(fieldLocalKey())||'{}')||{}}catch(e){return {}}}
+function fieldStudy(){
+ const base=validFieldStudy(db?.fieldStudy)?db.fieldStudy:fieldDefault(),local=fieldLocal();
+ const merged={...base,positions:{...(base.positions||{}),...(local.positions||{})},recent:local.recent||base.recent||[]};
+ return validFieldStudy(merged)?merged:base
+}
+function fieldLocalUpdate(next){try{localStorage.setItem(fieldLocalKey(),JSON.stringify({...fieldLocal(),...next}))}catch(e){}}
+function fieldRememberConsult(id){if(!fieldById(id))return;fieldLocalUpdate({recent:[id,...(fieldStudy().recent||[]).filter(x=>x!==id)].slice(0,19)})}
+function fieldRememberPosition(){if(fieldView==='lessons'&&fieldById(fieldLessonId)&&$('#fieldBody'))fieldLocalUpdate({positions:{...fieldStudy().positions,[fieldLessonId]:Math.max(0,Math.round($('#fieldBody').scrollTop))}})}
 async function fieldSave(changes){const next={...fieldStudy(),...changes};if(!validFieldStudy(next))throw Error('Não foi possível atualizar o estudo.');await persist({...db,fieldStudy:next})}
 const fieldSearch=q=>{const words=normalized(q).trim().split(/\s+/).filter(Boolean);return fieldLessons.filter(l=>words.every(w=>normalized([l.title,l.keywords,l.group,...l.nrs.map(n=>'NR'+n+' NR-'+String(n).padStart(2,'0'))].join(' ')).includes(w)))};
 function fieldContext(value){
@@ -19,14 +29,14 @@ function fieldDDSContext(t){
  const text=t?.title||'',found=fieldContext(text);return found!=='risk'?found:groups[t?.group]||'risk'
 }
 const fieldVisualCases=[
- {id:'v-grinder',lesson:'grinder',title:'Proteção retirada',scene:'grinder',prompt:'Observe a ferramenta do esquema. Qual condição precisa ser tratada?',choices:['Disco exposto sem a proteção prevista','Cor da bancada','Tamanho do cabo desenhado'],answer:0,feedback:'A guarda não está presente. A ferramenta não deve ser usada nessa condição; solicite correção e confira o fabricante.'},
- {id:'v-height',lesson:'height',title:'Exposição na borda',scene:'height',prompt:'Na cena esquemática, qual ponto exige intervenção?',choices:['A coluna de apoio','A abertura no guarda-corpo junto ao trabalhador','A cor da estrutura'],answer:1,feedback:'A abertura deixa a borda exposta. Priorize impedir a exposição e encaminhar uma proteção avaliada.'},
- {id:'v-lifting',lesson:'lifting',title:'Carga suspensa',scene:'lifting',prompt:'Qual é a irregularidade mais urgente na cena?',choices:['A posição do título','A forma retangular da carga','Pessoa na zona abaixo da carga suspensa'],answer:2,feedback:'A área abaixo e ao redor da carga deve ser segregada conforme planejamento; a pessoa não deve permanecer ali.'},
- {id:'v-fire',lesson:'fire',title:'Saída obstruída',scene:'fire',prompt:'O que impede uma evacuação rápida neste esquema?',choices:['Material colocado diante da saída','A existência da porta','A faixa de circulação livre'],answer:0,feedback:'A obstrução precisa ser removida e a rota mantida livre, conforme o plano e regras aplicáveis.'},
- {id:'v-loto',lesson:'loto',title:'Energia não isolada',scene:'loto',prompt:'O painel mostra parada, mas a alimentação continua conectada. O que falta confirmar?',choices:['A cor da carenagem','Isolamento e controle das fontes de energia pelo procedimento','A presença de mais um observador'],answer:1,feedback:'A parada via comando não prova condição de energia segura. Solicite o controle e a verificação por pessoal autorizado.'},
- {id:'v-confined',lesson:'confined',title:'Acesso ao tanque',scene:'confined',prompt:'Neste desenho, há uma pessoa entrando e ninguém do lado externo. Qual controle está visivelmente ausente?',choices:['O tamanho da abertura','A cor do tanque','Vigia no acesso'],answer:2,feedback:'A ausência de vigia impede a entrada conforme NR-33; também é necessário verificar PET, monitoramento, equipe e demais controles.'},
- {id:'v-torch',lesson:'torch',title:'Cilindro sem fixação',scene:'torch',prompt:'O que deve ser encaminhado antes do uso?',choices:['O cilindro não está fixado','A cor do piso','A forma da etiqueta'],answer:0,feedback:'A fixação e as condições dos cilindros devem seguir procedimento e fabricante. Não usar conjunto em condição insegura.'},
- {id:'v-weld',lesson:'weld',title:'Arco e pedestre',scene:'weld',prompt:'O arco está visível para uma pessoa próxima. Qual proteção coletiva falta avaliar?',choices:['Mais uma placa de identificação da peça','Anteparo/cortina apropriado para segregar a radiação','A troca do desenho da máscara'],answer:1,feedback:'Uma cortina adequada, além de outras medidas, protege terceiros da radiação; não é suficiente orientar que desviem o olhar.'}
+ {id:'v-grinder',lesson:'grinder',title:'Proteção retirada',scene:'grinder',prompt:'Observe a ferramenta do esquema. Qual condição precisa ser tratada?',choices:['Disco exposto sem a proteção prevista','Compatibilidade da rotação, que não está indicada na figura','Estado da isolação do cabo, que exigiria inspeção'],answer:0,feedback:'A guarda não está presente. A ferramenta não deve ser usada nessa condição; solicite correção e confira o fabricante.'},
+ {id:'v-height',lesson:'height',title:'Exposição na borda',scene:'height',prompt:'Na cena esquemática, qual ponto exige intervenção?',choices:['Capacidade da estrutura, que precisaria de documentação','A abertura no guarda-corpo junto ao trabalhador','A distância livre de queda, que não está demonstrada'],answer:1,feedback:'A abertura deixa a borda exposta. Priorize impedir a exposição e encaminhar uma proteção avaliada.'},
+ {id:'v-lifting',lesson:'lifting',title:'Carga suspensa',scene:'lifting',prompt:'Qual é a irregularidade mais urgente na cena?',choices:['Capacidade dos acessórios, não indicada no desenho','Distribuição de peso, não confirmada pela figura','Pessoa na zona abaixo da carga suspensa'],answer:2,feedback:'A área abaixo e ao redor da carga deve ser segregada conforme planejamento; a pessoa não deve permanecer ali.'},
+ {id:'v-fire',lesson:'fire',title:'Saída obstruída',scene:'fire',prompt:'O que impede uma evacuação rápida neste esquema?',choices:['Material colocado diante da saída','Sentido de abertura da porta, não indicado','Distância até outra saída, não informada'],answer:0,feedback:'A obstrução precisa ser removida e a rota mantida livre, conforme o plano e regras aplicáveis.'},
+ {id:'v-loto',lesson:'loto',title:'Energia não isolada',scene:'loto',prompt:'O painel mostra parada, mas a alimentação continua conectada. O que falta confirmar?',choices:['Somente observar se o motor parou','Isolamento e controle das fontes de energia pelo procedimento','Reforçar apenas a indicação de parada no painel'],answer:1,feedback:'A parada via comando não prova condição de energia segura. Solicite o controle e a verificação por pessoal autorizado.'},
+ {id:'v-confined',lesson:'confined',title:'Acesso ao tanque',scene:'confined',prompt:'Neste desenho, há uma pessoa entrando e ninguém do lado externo. Qual controle está visivelmente ausente?',choices:['Resultado da avaliação atmosférica, não mostrado','Capacidade do sistema de resgate, não indicada','Vigia no acesso'],answer:2,feedback:'A ausência de vigia impede a entrada conforme NR-33; também é necessário verificar PET, monitoramento, equipe e demais controles.'},
+ {id:'v-torch',lesson:'torch',title:'Cilindro sem fixação',scene:'torch',prompt:'O que deve ser encaminhado antes do uso?',choices:['O cilindro não está fixado','Compatibilidade do regulador, não demonstrada','Validade da inspeção, que depende de identificação'],answer:0,feedback:'A fixação e as condições dos cilindros devem seguir procedimento e fabricante. Não usar conjunto em condição insegura.'},
+ {id:'v-weld',lesson:'weld',title:'Arco e pedestre',scene:'weld',prompt:'O arco está visível para uma pessoa próxima. Qual proteção coletiva falta avaliar?',choices:['Somente delimitar a passagem com placa','Anteparo/cortina apropriado para segregar a radiação','Orientar somente o soldador sobre a máscara'],answer:1,feedback:'Uma cortina adequada, além de outras medidas, protege terceiros da radiação; não é suficiente orientar que desviem o olhar.'}
 ];
 const fieldQuizItems=[...fieldLessons.map(l=>({id:'q-'+l.id,lesson:l.id,title:l.title,prompt:l.scenario,choices:l.choices,answer:l.answer,feedback:l.feedback})),...fieldVisualCases];
 const fieldQuizById=id=>fieldQuizItems.find(q=>q.id===id);
@@ -54,10 +64,17 @@ function fieldScene(scene){
  else return '';
  return '<figure class="field-scene"><svg role="img" aria-label="Cena esquemática de '+html(scene)+'" viewBox="0 0 340 195" xmlns="http://www.w3.org/2000/svg"><rect width="340" height="195" rx="14" fill="#edf5fd"/>'+draw+'</svg><figcaption>Esquema educativo, sem escala. Não é especificação nem inspeção de equipamento real.</figcaption></figure>'
 }
-let fieldView='quick',fieldLessonId='',fieldQuery='',fieldQuizId='',fieldResponse=null;
+let fieldView='quick',fieldLessonId='',fieldQuery='',fieldQuizId='',fieldResponse=null,fieldStack=[],fieldResume=false;
 const fieldD=()=>$('#fieldGuide');
 function fieldHeader(){
- return '<header class="field-head"><div><span class="field-kicker">SST Campo</span><h1>Guia de Campo</h1></div>'+button(fieldStudy().theme==='dark'?'☀ Claro':'◐ Escuro','fgTheme','','light')+button(icon('x')+'<span class="sr">Fechar guia e retornar</span>','fgClose','','close')+'</header>'
+ return '<header class="field-head">'+button(icon('back')+'<span class="sr">Voltar</span>','fgBack','','close')+'<div><span class="field-kicker">SST Campo</span><h1>Guia de Campo</h1></div>'+button(fieldStudy().theme==='dark'?'☀ Claro':'◐ Escuro','fgTheme','','light')+button(icon('x')+'<span class="sr">Fechar guia e retornar</span>','fgClose','','close')+'</header>'
+}
+function fieldSnapshot(){return {view:fieldView,id:fieldLessonId,query:fieldQuery,quiz:fieldQuizId,response:fieldResponse,y:$('#fieldBody')?.scrollTop||0}}
+function fieldPush(){fieldRememberPosition();fieldStack.push(fieldSnapshot())}
+function fieldBack(){
+ fieldRememberPosition();
+ if(!fieldStack.length){if(fieldView==='quick'&&fieldQuery&&fieldLessonId){fieldLessonId='';fieldQuery='';return paintFieldGuide()}return closeFieldGuide()}
+ const prev=fieldStack.pop();fieldView=prev.view;fieldLessonId=prev.id;fieldQuery=prev.query;fieldQuizId=prev.quiz;fieldResponse=prev.response;paintFieldGuide();$('#fieldBody').scrollTop=prev.y
 }
 function fieldNav(){
  return '<nav class="field-nav" aria-label="Seções do Guia">'+[['quick','Consulta'],['lessons','Aulas'],['norms','NRs'],['quiz','Simulações'],['study','Meu estudo']].map(([k,t])=>button(t,'fgTab',k,fieldView===k?'selected':'')).join('')+'</nav>'
@@ -76,14 +93,51 @@ function fieldTopicTop(l){
  const saved=fieldStudy().favorites.includes(l.id);
  return '<section class="field-hero"><div class="field-hero-copy"><em>'+html(l.group)+'</em><h2>'+html(l.title)+'</h2>'+button((saved?'★ Salvo':'☆ Favoritar'),'fgFavorite',l.id,'light')+'</div>'+ddsPicture(l.artCode,'field-hero-art')+'</section>'
 }
+const fieldPrimary=['height','weld','grinder','lifting','torch','confined','loto','scaffold','machines','fire','mill','pressure'];
+const fieldCardName={height:'Trabalho em altura',weld:'Soldagem',grinder:'Corte e lixamento',lifting:'Içamento de cargas',torch:'Maçarico e oxicorte',confined:'Espaços confinados',loto:'Bloqueio de energias',scaffold:'Andaimes e plataformas',machines:'Máquinas e ferramentas',fire:'Prevenção de incêndios',mill:'Rotina na usina',pressure:'Vapor e pressão'};
+function fieldQuickHome(){
+ const s=fieldStudy();
+ const section=(name,ids)=>ids.length?'<h2>'+name+'</h2><div class="field-shortcuts">'+ids.map(id=>{const l=fieldById(id);return l?button(ddsPicture(l.artCode,'field-mini')+'<span>'+html(fieldCardName[id]||l.title)+'</span>','fgQuick',id,'field-shortcut'):''}).join('')+'</div>':'';
+ return section('Favoritos',s.favorites)+section('Consultas recentes',(s.recent||[]).slice(0,4))+section('Escolha a atividade',fieldPrimary)+
+ '<details class="field-panel"><summary>Outras atividades e fundamentos</summary>'+fieldList(fieldLessons.filter(l=>!fieldPrimary.includes(l.id)))+'</details>'+
+ button(art('DOC')+'<span><b>Glossário industrial ilustrado</b><small>Equipamentos e termos de campo</small></span>'+icon('arrow'),'fgGlossary','','row field-list-row')+
+ button(art('INS')+'<span><b>Área de aprendizado</b><small>Aulas completas e exercícios</small></span>'+icon('arrow'),'fgTab','lessons','row field-list-row')+
+ button(art('DOC')+'<span><b>Biblioteca de NRs</b><small>Resumos e fontes oficiais</small></span>'+icon('arrow'),'fgTab','norms','row field-list-row')
+}
+const fieldGlossaryTerms=[
+ ['grinder','Esmerilhadeira / lixadeira','Ferramenta portátil usada para corte ou desbaste de materiais. Disco e máquina devem ser compatíveis.'],
+ ['weld','Tocha / porta-eletrodo','Componente utilizado para conduzir o arco ou o processo de soldagem, conforme o equipamento.'],
+ ['torch','Maçarico','Ferramenta para aplicação de chama; no oxicorte, integra um conjunto de gases e acessórios.'],
+ ['lifting','Talha, cinta e manilha','Talha movimenta uma carga; cintas e manilhas são acessórios de ligação ou içamento, conforme sua identificação.'],
+ ['height','Cinturão, talabarte e ancoragem','Componentes de um sistema de proteção contra quedas; a seleção e compatibilidade dependem da avaliação do sistema.'],
+ ['scaffold','Guarda-corpo e rodapé','Elementos de proteção coletiva em plataformas; consulte o projeto e procedimento aplicáveis.'],
+ ['loto','LOTO','Bloqueio e etiquetagem de fontes de energia perigosas, conforme procedimento da empresa.'],
+ ['confined','PET','Permissão de Entrada e Trabalho para espaços confinados; o guia explica o conceito, não emite a autorização.'],
+ ['pressure','Caldeira e vaso de pressão','Equipamentos relacionados a vapor ou fluidos sob pressão; o enquadramento depende das características e da norma.'],
+ ['ppe','CA, EPI e EPC','Certificado de Aprovação, equipamento de proteção individual e equipamento de proteção coletiva.'],
+ ['apr','APR / AR','Análise preliminar de riscos / análise de risco: identificação e avaliação da atividade para definir controles.'],
+ ['permit','PT','Permissão de Trabalho: documento de controle e autorização nas hipóteses aplicáveis; não é uma autorização emitida pelo SST Campo.']
+];
+function fieldGlossary(){
+ return '<input id="glossarySearch" type="search" placeholder="Buscar termo ou equipamento" aria-label="Buscar no glossário"><div id="glossaryResults">'+glossaryRows('')+'</div>'
+}
+function glossaryRows(query){
+ const q=normalized(query);
+ return fieldGlossaryTerms.filter(([id,t,d])=>normalized(t+' '+d).includes(q)).map(([id,t,d])=>{const l=fieldById(id);return '<section class="field-panel glossary-row">'+ddsPicture(l.artCode,'field-thumb')+'<div><h2>'+html(t)+'</h2>'+fieldText(d)+button('Consultar atividade '+icon('arrow'),'fgQuick',id,'light')+'</div></section>'}).join('')||empty('Nenhum termo encontrado.')
+}
+const fieldFold=(title,body,open=false)=>'<details class="field-panel field-fold" '+(open?'open':'')+'><summary>'+html(title)+'</summary><div>'+body+'</div></details>';
 function fieldQuick(l){
- return fieldTopicTop(l)+fieldBlock('Quando interromper a exposição',fieldText(l.stop),'field-critical')+
- fieldBlock('O que observar agora',fieldBullets(l.inspection))+
- fieldBlock('Principais riscos',fieldBullets(l.risks))+
- fieldBlock('Medidas de prevenção',fieldBullets(l.prevention))+
- fieldBlock('Proteções aplicáveis',fieldText(l.ppe))+
- fieldBlock('Como orientar',fieldText(l.orient))+
- fieldBlock('Limites do TST',fieldText(l.limit))+fieldRefs(l)+button('Estudar o assunto completo '+icon('forward'),'fgLesson',l.id,'primary wide')
+ return fieldTopicTop(l)+fieldBlock('Sinais de alerta · Quando interromper a exposição',fieldText(l.stop),'field-critical')+
+ fieldFold('O que verificar antes da atividade',fieldBullets(l.inspection),true)+
+ fieldFold('O que observar durante a execução',fieldBullets(l.prevention)+fieldText(l.orient))+
+ fieldFold('Principais perigos e riscos',fieldBullets(l.risks))+
+ 
+ fieldFold('EPIs e EPCs aplicáveis',fieldText(l.ppe))+
+ fieldFold('Condição adequada e condição a corrigir','<div class="field-compare"><div class="field-panel field-good"><h2>'+icon('check')+' Condição adequada</h2>'+ddsPicture(l.artCode,'field-compare-art')+fieldText(l.correct)+'</div><div class="field-panel field-critical"><h2>'+icon('NC')+' Condição a corrigir</h2>'+(fieldScene(l.visual)||art('NC'))+fieldText(l.incorrect)+'</div></div><small>Ilustrações conceituais; confira o equipamento real e o procedimento.</small>')+
+ fieldFold('Como abordar e orientar o trabalhador',fieldText(l.orient))+
+ fieldFold('Minha responsabilidade como TST',fieldText(l.limit))+
+ fieldFold('Normas relacionadas',fieldRefs(l))+
+ button('Estudar o assunto completo '+icon('forward'),'fgLesson',l.id,'primary wide')
 }
 function fieldLessonBody(l){
  const done=fieldStudy().completed.includes(l.id);
@@ -113,7 +167,7 @@ function fieldQuizBody(q){
  return '<section class="field-hero"><div><em>'+(q.scene?'Identificação visual':'Decisão de campo')+'</em><h2>'+html(q.title)+'</h2><small>Exercício hipotético • não é registro real</small></div>'+ddsPicture(l.artCode,'field-hero-art')+'</section>'+
  (q.scene?fieldScene(q.scene):'')+fieldBlock('Situação',fieldText(q.prompt))+
  '<div class="field-quiz-options">'+q.choices.map((c,i)=>'<button type="button" data-act="fgAnswer" data-v="'+i+'" '+(answered?'disabled':'')+' class="field-choice '+(answered&&i===q.answer?'correct':answered&&i===response?'wrong':'')+'"><span>'+String.fromCharCode(65+i)+'</span>'+html(c)+'</button>').join('')+'</div>'+
- (answered?fieldBlock(response===q.answer?'Resposta correta':'Vamos revisar',fieldText(q.feedback)+fieldText('Referência: '+l.nrs.map(n=>'NR-'+n).join(', ')+'.')+button('Consultar orientação','fgQuick',l.id,'wide')+button('Próxima situação','fgNext','','primary wide'),response===q.answer?'field-good':'field-critical'):'')+
+ (answered?fieldBlock(response===q.answer?'Resposta correta':'Vamos revisar',fieldText(q.feedback)+fieldText('A conduta deve tratar a condição apresentada. As outras alternativas não demonstram que o risco foi controlado; verifique os dados e controles efetivos antes de decidir.')+fieldText('Referência: '+l.nrs.map(n=>'NR-'+n).join(', ')+'.')+button('Consultar orientação','fgQuick',l.id,'wide')+button('Próxima situação','fgNext','','primary wide'),response===q.answer?'field-good':'field-critical'):'')+
  button('Voltar às simulações','fgTab','quiz','wide light')
 }
 function fieldQuizList(){
@@ -134,7 +188,7 @@ function paintFieldGuide(){
  const d=fieldD(),s=fieldStudy();d.dataset.theme=s.theme;
  let body='';
  if(fieldView==='quick'){
-  body='<div class="field-search"><label for="fieldSearch">Pesquisar atividade ou equipamento</label><input id="fieldSearch" type="search" placeholder="Ex.: lixadeira, NR-35, solda" value="'+html(fieldQuery)+'"></div><div id="fieldResults">'+(fieldLessonId?fieldQuick(fieldById(fieldLessonId)):fieldList(fieldSearch(fieldQuery)))+'</div>'
+  body='<div class="field-search"><label for="fieldSearch">Pesquisar atividade ou equipamento</label><input id="fieldSearch" type="search" placeholder="Ex.: lixadeira, NR-35, solda" value="'+html(fieldQuery)+'"></div><div id="fieldResults">'+(fieldLessonId?fieldQuick(fieldById(fieldLessonId)):(fieldQuery.trim()?fieldList(fieldSearch(fieldQuery)):fieldQuickHome()))+'</div>'
  }else if(fieldView==='lessons'){
   const l=fieldById(fieldLessonId);body=l?fieldLessonBody(l):'<div class="field-dashboard"><div><b>'+s.completed.filter(fieldById).length+'/'+fieldLessons.length+'</b><small>Aulas concluídas</small></div><div><b>'+fieldNorms.length+'</b><small>Normas de referência</small></div></div>'+
    (fieldById(s.last)?button('Continuar: '+html(fieldById(s.last).title),'fgLesson',s.last,'primary wide'):'')+
@@ -142,19 +196,19 @@ function paintFieldGuide(){
  }else if(fieldView==='norms'){
   const n=fieldNorm(fieldLessonId);body=n?fieldNormBody(n):'<p class="field-lead">Resumos para consulta offline, com versões e fontes oficiais verificadas em 30/12/2026. Não são cópia integral das NRs.</p>'+fieldNorms.map(n=>button('<span class="field-nr">'+String(n.num).padStart(2,'0')+'</span><span><b>'+html(n.title)+'</b><small>'+html(n.version)+'</small></span>'+icon('arrow'),'fgNorm',n.num,'row field-list-row')).join('')
  }else if(fieldView==='quiz'){body=fieldQuizId?fieldQuizBody(fieldQuizById(fieldQuizId)):fieldQuizList()}
- else body=fieldStudyBody();
+ else if(fieldView==='glossary')body=fieldGlossary();else body=fieldStudyBody();
  d.innerHTML=fieldHeader()+fieldNav()+'<div class="field-body" id="fieldBody">'+body+'<p class="field-footer-note">Conteúdo educativo offline · edição 30/12/2026. Não substitui capacitação, procedimentos, análise local, autorizações ou profissionais qualificados. Não use o aparelho em local que proíba dispositivos eletrônicos.</p></div>';
- const input=$('#fieldSearch');if(input)input.oninput=e=>{fieldQuery=e.target.value;const matches=fieldSearch(fieldQuery);fieldLessonId=fieldQuery.trim()&&matches.length===1?matches[0].id:'';$('#fieldResults').innerHTML=fieldLessonId?fieldQuick(matches[0]):fieldList(matches)};
- d.scrollTop=0;$('#fieldBody').scrollTop=0
+ const input=$('#fieldSearch');if(input)input.oninput=e=>{fieldQuery=e.target.value;const matches=fieldSearch(fieldQuery);fieldLessonId=fieldQuery.trim()&&matches.length===1?matches[0].id:'';if(fieldLessonId)fieldRememberConsult(fieldLessonId);$('#fieldResults').innerHTML=fieldLessonId?fieldQuick(matches[0]):fieldQuery.trim()?fieldList(matches):fieldQuickHome()};
+ d.scrollTop=0;const scroller=$('#fieldBody');scroller.scrollTop=0;if(fieldResume&&fieldView==='lessons'){scroller.scrollTop=fieldStudy().positions?.[fieldLessonId]||0;fieldResume=false}scroller.onscroll=fieldRememberPosition;const gs=$('#glossarySearch');if(gs)gs.oninput=()=>{$('#glossaryResults').innerHTML=glossaryRows(gs.value)}
 }
 function openFieldGuide(context=''){
  const d=fieldD();if(!db||!d)return;clearUsageTip();
- fieldView='quick';fieldQuery='';fieldQuizId='';fieldResponse=null;fieldLessonId=context?fieldContext(context):'';
- paintFieldGuide();d.oncancel=e=>{e.preventDefault();closeFieldGuide()};if(!d.open)d.showModal()
+ fieldStack=[];fieldResume=false;fieldView='quick';fieldQuery='';fieldQuizId='';fieldResponse=null;fieldLessonId=context?fieldContext(context):'';if(fieldLessonId)fieldRememberConsult(fieldLessonId);
+ paintFieldGuide();d.oncancel=e=>{e.preventDefault();fieldBack()};if(!d.open)d.showModal()
 }
-function closeFieldGuide(){const d=fieldD();if(!d?.open)return;d.close();d.innerHTML='';}
+function closeFieldGuide(){const d=fieldD();if(!d?.open)return;fieldRememberPosition();fieldStack=[];d.close();d.innerHTML='';}
 async function fieldOpenLesson(id){
- if(!fieldById(id))return;const s=fieldStudy();fieldView='lessons';fieldLessonId=id;
+ if(!fieldById(id))return;fieldPush();const s=fieldStudy();fieldView='lessons';fieldLessonId=id;fieldResume=true;
  const history=[{id,at:new Date().toISOString()},...s.history.filter(h=>h.id!==id)].slice(0,80);
  await fieldSave({last:id,history});paintFieldGuide()
 }
@@ -163,14 +217,16 @@ async function fieldAction(a,v){
  switch(a){
  case 'fgOpen':return openFieldGuide(v);
  case 'fgClose':return closeFieldGuide();
+ case 'fgBack':return fieldBack();
+ case 'fgGlossary':fieldPush();fieldView='glossary';fieldLessonId='';return paintFieldGuide();
  case 'fgTheme':{const y=$('#fieldBody').scrollTop;await fieldSave({theme:s.theme==='dark'?'light':'dark'});paintFieldGuide();$('#fieldBody').scrollTop=y;return}
- case 'fgTab':fieldView=v;fieldLessonId='';fieldQuery='';fieldQuizId='';fieldResponse=null;return paintFieldGuide();
- case 'fgQuick':if(!fieldById(v))return;fieldView='quick';fieldLessonId=v;fieldQuery='';return paintFieldGuide();
+ case 'fgTab':fieldRememberPosition();fieldStack=[];fieldView=v;fieldLessonId='';fieldQuery='';fieldQuizId='';fieldResponse=null;return paintFieldGuide();
+ case 'fgQuick':if(!fieldById(v))return;fieldPush();fieldRememberConsult(v);fieldView='quick';fieldLessonId=v;fieldQuery='';return paintFieldGuide();
  case 'fgLesson':return fieldOpenLesson(v);
- case 'fgNorm':if(!fieldNorm(v))return;fieldView='norms';fieldLessonId=v;return paintFieldGuide();
+ case 'fgNorm':if(!fieldNorm(v))return;fieldPush();fieldView='norms';fieldLessonId=v;return paintFieldGuide();
  case 'fgFavorite':if(!fieldById(v))return;await fieldSave({favorites:s.favorites.includes(v)?s.favorites.filter(x=>x!==v):[...s.favorites,v]});{const y=$('#fieldBody').scrollTop;paintFieldGuide();$('#fieldBody').scrollTop=y}return;
- case 'fgComplete':if(!fieldById(v))return;await fieldSave({completed:[...new Set([...s.completed,v])]});fieldView='study';return paintFieldGuide();
- case 'fgQuiz':if(!fieldQuizById(v))return;fieldView='quiz';fieldQuizId=v;fieldResponse=null;return paintFieldGuide();
+ case 'fgComplete':if(!fieldById(v))return;fieldRememberPosition();await fieldSave({completed:[...new Set([...s.completed,v])]});fieldView='study';return paintFieldGuide();
+ case 'fgQuiz':if(!fieldQuizById(v))return;fieldPush();fieldView='quiz';fieldQuizId=v;fieldResponse=null;return paintFieldGuide();
  case 'fgAnswer':{
   const q=fieldQuizById(fieldQuizId),n=Number(v);if(!q||fieldResponse!==null||!Number.isInteger(n)||n<0||n>=q.choices.length)return;
   const old=s.quiz[q.id]||{attempts:0,correct:0};await fieldSave({quiz:{...s.quiz,[q.id]:{attempts:old.attempts+1,correct:old.correct+(n===q.answer?1:0)}}});fieldResponse=n;paintFieldGuide();$('#fieldBody .field-quiz-options')?.nextElementSibling?.scrollIntoView?.({block:'start'});return

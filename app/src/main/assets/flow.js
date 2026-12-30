@@ -88,9 +88,11 @@ function validateMovements(t,f,extra,previous){
 }
 async function derivedIssue(inspection,records){
  if(inspection.t!=='INS'||!inspection.final||inspection.f.result!=='Com não conformidades')return null;
- if(latest().some(x=>x.t==='NC'&&x.f.sourceCode===inspection.code&&!x.archived&&!doneState(x)))return null;
+ const existing=relatedDeviations(inspection);
  const f=inspection.f,now=new Date(),issues=inspection.items.filter(x=>x.status==='Não conforme');
- const r={t:'NC',f:{date:f.date,time:f.time,site:f.site||'',sector:f.sector||'',owner:f.owner,title:'Desvios • '+f.equipment+' • '+f.tag,body:issues.map((a,i)=>(i+1)+'. '+a.text+(a.note?' — '+a.note:'')).join('\n'),action:issues.filter(a=>a.action?.trim()).map(a=>a.text+' — '+a.action.trim()).join('\n'),due:'',state:'Pendente',sourceCode:inspection.code},photos:[],signers:[],items:[],alerts:defaultAlerts(),cfg:{...db.cfg},final:false,issued:now.toLocaleString('pt-BR'),id:crypto.randomUUID(),code:db.cfg.prefix+'-NC-'+String(records.length+1).padStart(5,'0'),rev:1};
+ const body=issues.map((a,i)=>(i+1)+'. '+a.text+(a.note?' — '+a.note:'')).join('\n');
+ if(existing.some(x=>x.f.sourceId===inspection.id||x.f.body===body))return null;
+ const r={t:'NC',f:{date:f.date,time:f.time,site:f.site||'',sector:f.sector||'',owner:f.owner,title:'Desvios • '+f.equipment+' • '+f.tag,body,action:issues.filter(a=>a.action?.trim()).map(a=>a.text+' — '+a.action.trim()).join('\n'),due:'',state:'Em aberto',sourceCode:inspection.code,sourceId:inspection.id,assignee:''},photos:[],signers:[],items:[],alerts:defaultAlerts(),cfg:{...db.cfg},final:true,issued:now.toLocaleString('pt-BR'),id:crypto.randomUUID(),code:db.cfg.prefix+'-NC-'+String(records.length+1).padStart(5,'0'),rev:1};
  r.hash=await digest(JSON.stringify(r));return r
 }
 

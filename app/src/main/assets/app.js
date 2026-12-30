@@ -104,7 +104,7 @@ function page(name,kind=''){
   '<h2>Documentos e catálogos</h2><details><summary>'+art('DOC')+' Identidade dos PDFs</summary><form id="identity"><img id="brandImg" class="brand" src="'+(db.cfg.logo||'jmv.webp')+'">'+button('Trocar logo','logo','','light')+fields('brand! company! cnpj! address registry color:color prefix!',db.cfg)+'<button class="primary wide">Salvar identidade</button></form></details>'+
   button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Gerenciar equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')+
   '<h2>Ajuda</h2><details><summary>'+art('DOC')+' Ajuda e dicas de uso</summary>'+button('Rever tutorial completo','guide','','primary wide')+'<label class="switch-row">Mostrar dicas de uso<input id="usageTipsEnabled" type="checkbox" '+(prefs.tips!==false?'checked':'')+'></label><small>Uma dica por vez, com pelo menos 48 horas entre elas. Cada sugestão aparece automaticamente apenas uma vez. Desativar dicas não altera os avisos de vencimentos.</small></details>'+
-  '<div class="settings-footer"><small>SST Campo • 2.1.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
+  '<div class="settings-footer"><small>SST Campo • 2.2.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
   render(s);
   $('#preferences').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target),name=f.get('name').trim();if(!name)throw Error('Informe seu nome.');await persist({...db,name,cfg:{...db.cfg,site:f.get('site').trim()},prefs:{...prefs,motion:f.has('motion'),blur:f.has('blur'),banner:f.has('banner')}});applyPreferences();page('Conta');notice('Preferências salvas.')})};
   $('#reminderPrefs').onsubmit=e=>{e.preventDefault();run(async()=>{const days=new FormData(e.target).getAll('days').map(Number);await persist({...db,prefs:{...db.prefs,alertDays:days}});notice('Antecedência salva para novos registros.')})};
@@ -117,7 +117,7 @@ function page(name,kind=''){
 let results=[];
 function refresh(){
  const q=normalized($('#search').value),kind=$('#kind')?.value,date=$('#date')?.value;
- results=($('#all')?.checked?db.records:latest()).filter(r=>(tab!=='Equipe'||r.t==='COL')&&(!kind||r.t===kind)&&(!date||r.f.date===date)&&normalized([r.code,types[r.t],...Object.values(r.f),...(r.delivery||[]).map(x=>x.item+' '+x.ca),personName(r.f.person),...r.signers.map(s=>s.name)].join(' ')).includes(q));
+ results=($('#all')?.checked?db.records:latest()).filter(r=>(tab!=='Equipe'||r.t==='COL')&&(!kind||r.t===kind)&&(!date||r.f.date===date)&&recordSearch(r).includes(q));
  $('#results').innerHTML='<small>'+results.length+' registro(s)</small>'+rows(results)
 }
 // Os registros sem prazo entram na data em que foram feitos. Um prazo
@@ -166,17 +166,19 @@ function inventory(){
 function detail(id){
  const r=get(id);current=r;view='detail';draft=null;
  let next=db.records.find(x=>x.prev===id);
- let s=pageTitle(titleOf(r),types[r.t])+'<small>'+html(r.code)+' • Revisão '+r.rev+' • '+(r.final?'Finalizado':'Rascunho')+'</small><div class="flex">'+button('Visualizar PDF','preview','','primary')+button('Salvar PDF','pdf')+button('Compartilhar','share')+(next?button('Revisão seguinte','detail',next.id):canCreateType(r.t)?button(r.final?'Criar revisão':'Continuar','edit'):'')+(r.prev?button('Revisão anterior','detail',r.prev):'')+'</div>';
+ let s=pageTitle(titleOf(r),types[r.t])+'<small>'+html(r.code)+' • Revisão '+r.rev+' • '+(r.final?'Finalizado':'Rascunho')+'</small><div class="flex">'+button('Visualizar PDF','preview','','primary')+button('Salvar PDF','pdf')+button('Compartilhar','share')+(next?button('Revisão seguinte','detail',next.id):canCreateType(r.t)&&r.t!=='NC'?button(r.final?'Criar revisão':'Continuar','edit'):'')+(r.prev?button('Revisão anterior','detail',r.prev):'')+'</div>';
  if(!canCreateType(r.t))s+='<p>Registro antigo preservado para consulta e exportação. Não é possível editar ou criar novas permissões de trabalho.</p>';
  if(r.t==='EPI'&&r.final&&!next&&!r.archived)s+=button(icon('plus')+' Repetir itens para outro colaborador','repeatDelivery',r.id,'primary wide repeat-delivery');
  if(r.t==='AGE'&&r.final&&!next){s+='<div class="flex">'+(!doneState(r)?button('Concluir lembrete','completeDue','','primary'):'')+button('Renovar prazo','renewDue')+'</div>'}
  if(r.t==='COL'&&r.final){
-  const linked=latest().filter(x=>get(x.f.person)?.code===r.code||x.signers.some(a=>get(a.id)?.code===r.code));
+  const linked=relatedPeople(r);
   s+='<div class="flex">'+button('+ Prazo','linked','AGE')+button('+ Entrega','linked','EPI')+'</div><h2>Prazos do colaborador</h2>'+rows(linked.filter(x=>x.f.due&&!doneState(x)).sort((a,b)=>a.f.due.localeCompare(b.f.due)),'Nenhum prazo pendente.')+'<details><summary>Treinamentos, ASOs e integrações</summary>'+rows(linked.filter(x=>x.t==='AGE'||x.t==='DOC'))+'</details><details><summary>Entregas de EPIs</summary>'+rows(linked.filter(x=>x.t==='EPI'))+'</details><details><summary>Todos os registros relacionados</summary>'+rows(linked)+'</details>'
  }
+ if(r.t==='NC'){const src=originInspection(r);if(src)s+=button('Abrir inspeção original','detail',src.id,'wide')+button('Histórico do equipamento','assetHistory',src.id,'wide light')+button('DDS relacionado','ddsFromInspection',src.id,'wide light');s+=ncControls(r,next);if(!r.final&&!next)s+=button('Editar rascunho','edit','','wide')}
  s+='<section class="box">'+entries(r).map(([k,v])=>'<small>'+html(k)+'</small><div class="copy'+(r.t==='DDS'&&k===labels.body?' dds-saved-body':'')+'">'+html(v)+'</div>').join('')+'</section>';
  if(r.t==='EPI'&&r.delivery?.length)s+='<h2>EPIs adicionais</h2>'+r.delivery.map(l=>'<div class="box"><b>'+html(l.item)+'</b><p>CA '+html(l.ca)+' · '+html(l.qty)+' unidade(s) '+html(l.size)+'</p></div>').join('');
- if(r.t==='INS'){const issues=latest().filter(x=>x.t==='NC'&&x.f.sourceCode===r.code);if(issues.length)s+='<h2>Pendências vinculadas</h2>'+rows(issues)}
+ if(r.t==='INS'){const issues=relatedDeviations(r);s+=button('Histórico deste equipamento','assetHistory',r.id,'wide')+button('Guia desta atividade','fgOpen',fieldContext(r.f.equipment),'wide light')+(r.f.result==='Com não conformidades'?button('DDS sobre os riscos observados','ddsFromInspection',r.id,'wide'):'');if(issues.length)s+='<h2>Desvios vinculados</h2>'+issues.map(ncRow).join('')}
+ if(r.t==='EPI'&&r.f.person&&get(r.f.person))s+=button('Abrir ficha do colaborador','detail',active('COL').find(x=>samePerson(x.id,r.f.person))?.id||r.f.person,'wide light');
  s+=r.items.map(a=>'<div class="box">'+html(a.text)+'<p>'+html(a.status)+' • '+html(a.note)+(a.action?'<small>Ação corretiva: '+html(a.action)+'</small>':'')+'</p></div>').join('');
  s+=r.photos.map((p,i)=>'<div class="box">'+(p.pdf?button('Salvar '+html(p.name),'attachment',i):button('<img class="pic" src="'+p.data+'" alt="Ampliar evidência">','photo',i,'photo-button'))+'<small>'+html(p.caption)+' • '+html(p.at)+'</small></div>').join('');
  s+=r.signers.map(a=>'<div class="box">'+html(a.name)+' • '+html(a.job)+(a.sig?'<img class="sig" src="'+a.sig+'">':' • Pendente')+'</div>').join('');
@@ -184,7 +186,7 @@ function detail(id){
  s+='<details><summary>Conferir registro e QR Code</summary><small>'+html(r.hash)+'</small>'+button('Comparar conteúdo do QR','qr')+'</details>';render(s)
 }
 async function backPage(){
- if(fieldD()?.open)return closeFieldGuide();
+ if(fieldD()?.open)return fieldBack();
  if($('#guide')?.open)return closeGuide(false);
  if($('#ddsPresentation')?.open)return closePresentation();
  if(dismissGlass){dismissGlass();return}
@@ -200,7 +202,7 @@ async function backPage(){
  }
  page(view==='page'&&tab!=='Conta'?'Início':tab==='Conta'?'Início':tab,filter)
 }
-function nativeBack(){if(fieldD()?.open)return closeFieldGuide();if($('#guide')?.open)return closeGuide(false);if($('#ddsPresentation')?.open)return closePresentation();if(dismissGlass||$('#sheet').open||$('#inspection').open||$('#basic').open)return backPage();return run(backPage)}
+function nativeBack(){if(fieldD()?.open)return fieldBack();if($('#guide')?.open)return closeGuide(false);if($('#ddsPresentation')?.open)return closePresentation();if(dismissGlass||$('#sheet').open||$('#inspection').open||$('#basic').open)return backPage();return run(backPage)}
 async function act(a,v){
  if(a.startsWith('fg'))return db?fieldAction(a,v):undefined;
  if(a==='hideAlert'){const el=$('#sheet .alert-banner')||$('#banner .alert-banner');el?.remove();return}
@@ -268,7 +270,7 @@ async function act(a,v){
   if(!canCreateType(v))return notice('Este tipo de registro foi removido.');
   const id=current.id;if(!await allowNewForm())return;view='form';startForm(v);const el=$('#record').elements.person;el.value=id;el.dispatchEvent(new Event('change'));return
  }
- case 'edit':{const record=current;if(!record||!canCreateType(record.t))return notice('Registro antigo disponível somente para consulta.');if(!await allowNewForm())return;view='form';return startForm(record.t,record);}
+ case 'edit':{const record=current;if(!record||!canCreateType(record.t)||record.t==='NC'&&ncStage(record)==='Resolvido')return notice('Registro antigo disponível somente para consulta.');if(!await allowNewForm())return;view='form';return startForm(record.t,record);}
  case 'detail':return detail(v);
  case 'saveDraft':return saveRecord(false);
  case 'discardDraft':if(await ask('Descartar rascunho?','Somente a edição atual será descartada. Registros finalizados não serão apagados.','Descartar','DOC')){await clearWorking();page('Início')}return;
@@ -306,7 +308,12 @@ async function act(a,v){
   await persist({...db,templates:{...db.templates,[name]:value}});return notice('Modelo disponível nas próximas inspeções.')
  }
  case 'inventory':return inventory();
- case 'deviations':view='issues';return render(pageTitle('Inspeções com desvios')+rows(active('INS').filter(r=>r.f.result==='Com não conformidades')));
+ case 'deviations':return ncCenter(v||'all');
+ case 'ncAdvance':return ncAdvance(v);
+ case 'ncReturn':return ncAdvance(v,true);
+ case 'assetHistory':return equipmentHistory(v);
+ case 'assetNew':return assetNew(v);
+ case 'ddsFromInspection':return ddsFromInspection(v);
  case 'cal':calendar(v);return animateIn($('#cal'),16);
  case 'day':return calendar(v.slice(0,7),v);
  case 'agendaOptions':return showSheet('Agenda','<div class="group">'+

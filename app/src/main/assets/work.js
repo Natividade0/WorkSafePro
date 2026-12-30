@@ -7,7 +7,7 @@ const canCheckpoint=()=>!!(db&&uid&&key&&salt);
 function snapshotForm(){
  const form=$('#record');
  if(!draft||!form)return null;
- return JSON.parse(JSON.stringify({...draft,f:{...Object.fromEntries(Object.entries(draft.f).filter(([k])=>['sourceCode','completedAt'].includes(k))),...Object.fromEntries(new FormData(form))},alerts:Array.from(form.querySelectorAll('[data-day]:checked'),x=>Number(x.dataset.day))}))
+ return JSON.parse(JSON.stringify({...draft,f:{...Object.fromEntries(Object.entries(draft.f).filter(([k])=>['sourceCode','sourceId','completedAt','correction','verifiedBy','close'].includes(k))),...Object.fromEntries(new FormData(form))},alerts:Array.from(form.querySelectorAll('[data-day]:checked'),x=>Number(x.dataset.day))}))
 }
 function setWorkStatus(text){
  const el=$('#workStatus');if(el)el.textContent=text
@@ -88,7 +88,7 @@ function recoveryCard(){
 async function secureBackup(){
  // Inclui a cópia em edição, se houver, sem alterar o banco de registros.
  if(draft&&$('#record')&&!committingDraft)await flushCheckpoint();else await workWrites.catch(()=>{});
- return seal(working?{...db,working}:db,key,salt)
+ const data={...db,fieldStudy:fieldStudy()};return seal(working?{...data,working}:data,key,salt)
 }
 function nativePause(){flushCheckpoint().catch(()=>{})}
 async function nativeLock(){

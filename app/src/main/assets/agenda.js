@@ -1,13 +1,13 @@
 'use strict';
 const validDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(new Date(v+'T12:00:00').getTime())&&today(new Date(v+'T12:00:00'))===v;
-const doneState=r=>['Concluído','Não aplicável'].includes(r.f.state);
+const doneState=r=>['Concluído','Não aplicável','Resolvido'].includes(r.f.state);
 function dueGroups(date=today()){
  const groups={late:[],today:[],soon:[],later:[],unscheduled:[],done:[]};
  for(const r of latest()){
   if(r.archived)continue;
   if(r.f.state==='Não aplicável')continue;
   if(validDate(r.f.due)){
-   let k=r.f.state==='Concluído'?'done':r.f.due<date?'late':r.f.due===date?'today':r.f.due<=shift(date,30)?'soon':'later';
+   let k=doneState(r)?'done':r.f.due<date?'late':r.f.due===date?'today':r.f.due<=shift(date,30)?'soon':'later';
    groups[k].push(r)
   }else if(!doneState(r)&&(r.t==='NC'||r.t==='AGE'&&r.f.title))groups.unscheduled.push(r)
  }

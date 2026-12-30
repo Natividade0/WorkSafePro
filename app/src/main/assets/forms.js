@@ -26,9 +26,9 @@ const checks={
  'Área de caldeiraria':'Circulação e organização|Isolamento e sinalização|Ventilação|Proteção contra incêndio',
  'Personalizado':''
 };
-const labels={date:'Data',time:'Horário',site:'Obra / unidade',sector:'Setor',owner:'Responsável',name:'Nome completo',job:'Função',reg:'Matrícula',start:'Admissão',title:'Assunto',due:'Vencimento ou prazo',dueTime:'Horário do lembrete na agenda',state:'Situação',person:'Colaborador',duration:'Duração (min)',body:'Descrição',notes:'Observações',equipment:'Equipamento ou área',tag:'Patrimônio / identificação',item:'EPI',ca:'Certificado de Aprovação (CA)',qty:'Quantidade',reason:'Motivo',movement:'Movimento',min:'Estoque mínimo',action:'Ação corretiva',cause:'Causas e investigação',risk:'Perigos e riscos',control:'Medidas de prevenção',step:'Etapas de trabalho',permit:'Autorizações e responsáveis',end:'Fim previsto',category:'Tipo',month:'Competência',result:'Resultado',address:'Endereço',company:'Razão social',brand:'Marca',cnpj:'CNPJ',color:'Cor institucional',prefix:'Prefixo documental',registry:'Registro profissional',revision:'Motivo da revisão',completedAt:'Concluído em',sourceCode:'Inspeção vinculada',size:'Tamanho / modelo',trainer:'Instrutor ou entidade',close:'Evidência da correção',location:'Local específico'};
+const labels={date:'Data',time:'Horário',site:'Obra / unidade',sector:'Setor',owner:'Responsável',name:'Nome completo',job:'Função',reg:'Matrícula',start:'Admissão',title:'Assunto',due:'Vencimento ou prazo',dueTime:'Horário do lembrete na agenda',state:'Situação',person:'Colaborador',duration:'Duração (min)',body:'Descrição',notes:'Observações',equipment:'Equipamento ou área',tag:'Patrimônio / identificação',item:'EPI',ca:'Certificado de Aprovação (CA)',qty:'Quantidade',reason:'Motivo',movement:'Movimento',min:'Estoque mínimo',action:'Ação corretiva',cause:'Causas e investigação',risk:'Perigos e riscos',control:'Medidas de prevenção',step:'Etapas de trabalho',permit:'Autorizações e responsáveis',end:'Fim previsto',category:'Tipo',month:'Competência',result:'Resultado',address:'Endereço',company:'Razão social',brand:'Marca',cnpj:'CNPJ',color:'Cor institucional',prefix:'Prefixo documental',registry:'Registro profissional',revision:'Motivo da revisão',completedAt:'Concluído em',sourceCode:'Inspeção vinculada',size:'Tamanho / modelo',trainer:'Instrutor ou entidade',close:'Evidência da correção',location:'Local específico',assignee:'Responsável pela correção',correction:'Correção informada',verifiedBy:'Verificado por'};
 const schemas={
- COL:'name! job reg start:date',OBR:'title! address',AGE:'title:exams! person:people due:date! dueTime:time state:states! trainer',DDS:'title! duration:number! body:area!',INS:'equipment:equipment! tag!',EPI:'person:people! item:epi! ca! qty:number! size reason',EST:'movement:moves! item:epi! ca! qty:number! min:number',NC:'title! body:area! action:area! due:date! state:states! close:area',APR:'title! step:area! risk:area! control:area!',PT:'title! end:datetime-local! risk:area! control:area! permit:area!',OCO:'category:events! location! body:area! cause:area action:area',DIA:'title! body:area! action:area',DOC:'title! person:people due:date state:states body:area',REL:'month:month! body:area'
+ COL:'name! job reg start:date',OBR:'title! address',AGE:'title:exams! person:people due:date! dueTime:time state:states! trainer',DDS:'title! duration:number! body:area!',INS:'equipment:equipment! tag!',EPI:'person:people! item:epi! ca! qty:number! size reason',EST:'movement:moves! item:epi! ca! qty:number! min:number',NC:'title! body:area! action:area assignee due:date',APR:'title! step:area! risk:area! control:area!',PT:'title! end:datetime-local! risk:area! control:area! permit:area!',OCO:'category:events! location! body:area! cause:area action:area',DIA:'title! body:area! action:area',DOC:'title! person:people due:date state:states body:area',REL:'month:month! body:area'
 };
 const html=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const $=s=>document.querySelector(s);
@@ -37,7 +37,7 @@ const formControl=(form,name)=>form?.elements?.namedItem?.(name)??form?.elements
 const fmt=s=>s?s.split('-').reverse().join('/'):'—';
 const latest=()=>{const replaced=new Set(db.records.filter(r=>r.final&&r.prev).map(r=>r.prev));return db.records.filter(r=>!replaced.has(r.id))};
 const active=t=>latest().filter(r=>r.t===t&&r.final&&!r.archived);
-const pending=()=>latest().filter(r=>validDate(r.f.due)&&!r.archived&&!['Concluído','Não aplicável'].includes(r.f.state)).sort((a,b)=>a.f.due.localeCompare(b.f.due));
+const pending=()=>latest().filter(r=>validDate(r.f.due)&&!r.archived&&!doneState(r)).sort((a,b)=>a.f.due.localeCompare(b.f.due));
 const get=id=>db.records.find(r=>r.id===id);
 const personName=id=>{let r=get(id);return r?r.f.name+(r.f.reg?' • '+r.f.reg:''):id};
 const fieldValue=(k,v)=>k==='person'?personName(v):v;
@@ -76,7 +76,7 @@ function startForm(t,old,recover=false){
  let f=draft.f;
  if(t==='EPI'){f.qty ||= '1';f.reason ||= 'Entrega';f.stockMode ||= old?.final||old?.prev?'stock':'direct'}
  if(t==='DDS')f.duration ||= '10';
- const mainFields=t==='NC'?fields('title! body:area! action:area! due:date! state:states!',f)+'<div id="correctionEvidence">'+fields('close:area',f)+'</div>':t==='DDS'?fields('title! duration:number!',f)+'<details id="ddsText" '+(draft.ddsTopic?'':'open')+'><summary>Texto do DDS</summary>'+fields('body:area!',f)+'</details>':fields(schemas[t],f);
+ const mainFields=t==='NC'?'<p class="nc-form-state">Situação: '+html(ncStage(draft))+'</p>'+fields(schemas.NC,f)+'<input type="hidden" name="state" value="'+html(f.state||'Em aberto')+'">':t==='DDS'?fields('title! duration:number!',f)+'<details id="ddsText" '+(draft.ddsTopic?'':'open')+'><summary>Texto do DDS</summary>'+fields('body:area!',f)+'</details>':fields(schemas[t],f);
  render(pageTitle(types[t],draft.prev?'Nova revisão':'Registro de campo')+'<form id="record" class="'+(t==='EPI'?'epi-form':'')+'" novalidate><div class="work-status" id="workStatus" role="status">Salvamento automático ao editar</div><div id="formIssue" class="form-issue" role="alert" hidden></div>'+
  '<details class="box" '+(draft.prev?'open':'')+'><summary>Data, local e responsável</summary><div class="fields">'+fields('date:date! time:time!',f)+'</div>'+fields((t==='OBR'?'':'site:sites sector ')+'owner!'+(draft.prev?' revision!':''),f)+'</details><datalist id="knownSectors"></datalist>'+
  (['INS','PT','APR'].includes(t)?'<p>Modelo inicial. Valide os critérios com a empresa, o procedimento da atividade e o fabricante. O aplicativo não libera o serviço.</p>':'')+
@@ -205,10 +205,12 @@ async function saveRecord(final){
  const form=$('#record'),f=Object.fromEntries(new FormData(form));for(const k in f)f[k]=f[k].trim();
  const t=draft.t;
  if(!canCreateType(t))throw Error('Este tipo de registro não está mais disponível para edição.');
- for(const k of ['sourceCode','completedAt'])if(draft.f[k])f[k]=draft.f[k];
+ for(const k of ['sourceCode','sourceId','completedAt','correction','verifiedBy','close'])if(draft.f[k])f[k]=draft.f[k];
  if(t==='EPI'&&!f.stockMode)f.stockMode=draft.f.stockMode||'direct';
  if(final){
   formValidation(form,f,t);
+  if(t==='NC'&&draft.prev&&ncStage(get(draft.prev))==='Resolvido')throw Error('Desvio encerrado: preserve a verificação original.');
+  if(t==='NC'&&ncStage(draft)!=='Em aberto'&&(!f.action||!f.assignee||!validDate(f.due)))throw Error('Mantenha ação, responsável e prazo nesta etapa.');
   if(t==='AGE'&&f.state==='Concluído'&&!f.completedAt)f.completedAt=new Date().toLocaleString('pt-BR');
   if(t==='AGE'&&f.state!=='Concluído')delete f.completedAt;
   if(t==='INS'){
@@ -234,5 +236,5 @@ async function saveRecord(final){
  const records=[r,...db.records.filter(x=>x.id!==r.id)];linkedIssue=await derivedIssue(r,records);if(linkedIssue)records.unshift(linkedIssue);
  await persist({...db,updated:now,records},true)
  }finally{form.inert=false}
- draft=null;detail(r.id);notice(linkedIssue?'Inspeção finalizada. Pendência criada na Central de prazos.':final?'Registro finalizado.':'Rascunho salvo.');if(r.f.due&&final&&!localStorage.getItem('askedNotifications'+uid)){localStorage.setItem('askedNotifications'+uid,'1');window.Device?.permission()}
+ draft=null;detail(r.id);notice(linkedIssue?'Inspeção finalizada. Desvio vinculado criado em Minha rotina.':final?'Registro finalizado.':'Rascunho salvo.');if(r.f.due&&final&&!localStorage.getItem('askedNotifications'+uid)){localStorage.setItem('askedNotifications'+uid,'1');window.Device?.permission()}
 }

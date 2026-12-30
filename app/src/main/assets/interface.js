@@ -57,11 +57,11 @@ function padCount(n){return String(n).padStart(2,'0')}
 function homeInspections(){return latest().filter(r=>r.t==='INS'&&!r.final&&!r.archived)}
 function recentFieldRecords(){return latest().filter(r=>r.final&&!r.archived&&!['COL','OBR'].includes(r.t)).slice(0,4)}
 function homeWorkRow(r){
- return button(recordArt(r)+'<span><b>'+html(titleOf(r))+'</b><small>'+html(types[r.t]+' · '+fmt(r.f.date))+'</small></span><span class="home-record-status '+(!r.final?'warn':'')+'">'+(r.final?'Finalizado':'Rascunho')+'</span>'+icon('arrow'),r.final?'detail':'resumeInspectionRecord',r.id,'row home-record')
+ return button(recordArt(r)+'<span><b>'+html(titleOf(r))+'</b><small>'+html(types[r.t]+' · '+(r.f.person?personName(r.f.person)+' · ':'')+fmt(r.f.date))+'</small></span><span class="home-record-status '+(!r.final?'warn':'')+'">'+(r.final?'Finalizado':'Rascunho')+'</span>'+icon('arrow'),r.final?'detail':'resumeInspectionRecord',r.id,'row home-record')
 }
 function homeView(){
  const now=new Date(),salute=now.getHours()<12?'Bom dia':now.getHours()<18?'Boa tarde':'Boa noite';
- const {tasks,done,pct}=routine(),p=[...pending(),...dueGroups().unscheduled];
+ const {tasks,done,pct}=routine(),g=routineGroups();
  const shortcuts=[['INS','Inspeção'],['DDS','DDS'],['EPI','EPIs'],['Equipe','Equipe']];
  const summary='<span class="overview-title">'+art('REL')+'Visão do dia</span>'+
  '<span class="metrics"><span><strong>'+padCount(done)+'</strong><span><i class="ok">'+icon('check')+'</i>Concluídos</span></span>'+
@@ -71,8 +71,11 @@ function homeView(){
  return '<section class="greeting"><h1>'+salute+', '+html(db.name.trim().split(/\s+/)[0])+'.</h1><p>'+
  now.toLocaleDateString('pt-BR',{day:'numeric',month:'long'})+(site?' · '+html(site):'')+'</p></section>'+recoveryCard()+
  '<div class="home-grid">'+button(summary,'routine','','daily')+
- '<section class="deadlines"><div class="heading"><h2>Requer atenção</h2>'+button('Ver todos','allDue','','light')+'</div>'+
- '<div class="group">'+(p.length?p.slice(0,2).map(dueRow).join(''):button(art('AGE')+'<span>Nenhum prazo pendente<small>Adicionar lembrete</small></span>'+icon('plus'),'new','AGE','deadline'))+'</div></section>'+
+ '<section class="deadlines"><div class="heading"><h2>Minha rotina</h2>'+button('Ver prazos','allDue','','light')+'</div><div class="routine-grid">'+
+ [['deviations','Desvios abertos','deviations','all'],['late','Prazos vencidos','dueView','late'],['today','Compromissos de hoje','dueView','today'],['soon','Próximos vencimentos','dueView','soon']].map(([k,label,a,v])=>button('<b>'+padCount(g[k].length)+'</b><span>'+label+'</span>',a,v,'routine-stat '+k)).join('')+'</div>'+
+ '<div class="routine-section"><h3>Desvios abertos</h3>'+(g.deviations.length?g.deviations.slice(0,2).map(ncRow).join(''):empty('Nenhum desvio aberto.'))+'</div>'+
+ [['late','Prazos vencidos'],['today','Compromissos de hoje'],['soon','Próximos 30 dias'],['unscheduled','Sem prazo definido']].filter(([k])=>g[k].length).map(([k,label])=>'<div class="routine-section"><div class="heading"><h3>'+label+'</h3>'+button('Ver todos','dueView',k,'light')+'</div>'+g[k].slice(0,2).map(dueRow).join('')+'</div>').join('')+
+ '</section>'+
  '<section class="quick"><h2>Acesso rápido</h2><div>'+shortcuts.map(([k,title])=>button(art(k)+title,k==='Equipe'?'page':'new',k)).join('')+'</div>'+button(art('DOC')+'<span><b>Guia de Campo</b><small>Consulta offline e aprendizado</small></span>'+icon('arrow'),'fgOpen','','row field-entry')+'</section><section class="home-activity"><div class="heading"><h2>Inspeções pendentes</h2>'+button('Ver todas','inspectionDrafts','','light')+'</div>'+
  (homeInspections().length?homeInspections().slice(0,2).map(homeWorkRow).join(''):button(art('INS')+'<span>Nenhuma inspeção em rascunho<small>Iniciar checklist</small></span>'+icon('plus'),'new','INS','deadline'))+
  '<div class="heading"><h2>Registros recentes</h2>'+button('Histórico','searchAll','','light')+'</div>'+
@@ -117,10 +120,10 @@ function openCreate(){
  showSheet('Novo registro','<div class="group">'+items.map(([key,label])=>button(art(key)+'<span>'+label+'</span>'+icon('arrow'),'new',key,'sheet-link')).join('')+'</div>',upcoming?bannerFor(upcoming):'')
 }
 function openAlerts(){
- const list=alertsList(),issues=dueGroups().unscheduled;
+ const list=alertsList(),issues=openDeviations();
  const low=Object.values(stock()).filter(o=>o.total<=o.min).length;
  showSheet('Notificações',(list.length?'<div class="group">'+list.map(dueRow).join('')+'</div>':empty('Sem avisos de prazo para hoje.'))+
- (issues.length?button(art('NC')+'<span>'+issues.length+' pendência(s) sem prazo</span>'+icon('arrow'),'dueView','unscheduled','row'):'')+
+ (issues.length?button(art('NC')+'<span>'+issues.length+' desvio(s) aberto(s)</span>'+icon('arrow'),'deviations','all','row'):'')+
  (low?button(low+' itens no mínimo ou abaixo '+icon('arrow'),'inventory','','row'):'')+
  (!lastBackup()||lastBackup()<shift(today(),-7)?button('Fazer backup '+icon('arrow'),'page','Conta','row'):'')+
  button('Central de prazos','dueView','all','primary wide'))

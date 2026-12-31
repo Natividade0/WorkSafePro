@@ -143,7 +143,7 @@ function calendar(month,selected){
  const start=new Date(month+'-01T12:00:00'),days=new Date(start.getFullYear(),start.getMonth()+1,0).getDate();
  const current=today(),pickDate=selected||(current.startsWith(month)?current:month+'-01');
  const label=start.toLocaleDateString('pt-BR',{month:'long',...(current.slice(0,4)!==month.slice(0,4)?{year:'numeric'}:{})});
- const entries=agendaEntries(),marked=new Map();
+ const entries=agendaEntries(),marked=new Map(Object.keys(db.fieldPlans||{}).map(d=>[d,'event']));
  for(const {date,r} of entries){
   const urgent=r.f.due&&date<current&&!doneState(r);
   marked.set(date,urgent?'late':marked.get(date)==='late'?'late':doneState(r)?marked.get(date)||'complete':'event')
@@ -157,7 +157,7 @@ function calendar(month,selected){
  button(icon('arrow')+'<span class="sr">Próximo mês</span>','cal',shift(month+'-01',32).slice(0,7))+'</div><div class="calendar">'+
  ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(x=>'<small>'+x+'</small>').join('')+'<span></span>'.repeat(start.getDay())+dayCells+'</div></section>';
  const dayEntries=entries.filter(x=>x.date===pickDate);
- $('#dueList').innerHTML='<h2>'+(pickDate===current?'Hoje':fmt(pickDate))+'</h2>'+
+ $('#dueList').innerHTML='<h2>'+(pickDate===current?'Hoje':fmt(pickDate))+'</h2>'+dayLink(pickDate)+
  (dayEntries.length?'<div class="timeline">'+dayEntries.map(({r,time})=>
  '<div class="event-row"><time>'+(time?html(time):'Dia todo')+'</time>'+
  button(recordArt(r)+'<span>'+html(titleOf(r))+(r.f.person?'<small>'+html(personName(r.f.person))+'</small>':'')+'</span>'+icon('arrow'),'detail',r.id,'deadline')+'</div>').join('')+'</div>':

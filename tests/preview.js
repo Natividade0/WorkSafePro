@@ -12,3 +12,11 @@ if(location.search==='?5'){Object.assign(db.records[0].f,{body:'Proteção do di
 if(location.search==='?6')ddsHub(true)
 if(location.search==='?7')page('Registros')
 if(location.search==='?8')profileMenu()
+if(Number(location.search.slice(1))>=9){
+ db.fieldPlans={[today()]:['high','lift']};openFieldGuide('',true);
+ if(location.search==='?9'){planDate=today();fieldView='day'}
+ if(location.search==='?10'){fieldView='lessons'}
+ if(location.search==='?11'){fieldView='quiz';fieldQuizId='v-levels'}
+ if(location.search==='?12'){fieldView='quick';fieldLessonId='weld'}
+ paintFieldGuide()
+}

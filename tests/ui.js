@@ -174,6 +174,10 @@
    }
   }
   page('Ferramentas');const originalPersist=persist;persist=async next=>{db=next};
+  page('Início');await click('#homePlan [data-act=fgDay]');
+  await click('[name=planActivity][value=high]');await click('[name=planActivity][value=lift]');await click('[data-act=fgSaveDay]');
+  expect(planAt(today()).length===2&&$('#fieldBody').textContent.includes('Conferir em conjunto'),'planejamento cruzado');fits('meu dia');
+  await click('#fieldGuide [data-act=fgClose]');page('Agenda');expect($('#dueList').textContent.includes('Solda em altura'),'agenda integrada');page('Ferramentas');
   await click('nav [data-act=fgRootOpen]');expect($('#fieldGuide').open,'guia na navegação');expect($('#fieldGuide .field-shortcuts')&&$('#fieldGuide [data-act=fgGlossary]'),'consulta por atividade e glossário');fits('guia');await click('#fieldGuide [data-act=fgGlossary]');expect($('#glossarySearch'),'glossário aberto');await click('#fieldGuide [data-act=fgBack]');
   $('#fieldSearch').value='solda em altura';$('#fieldSearch').dispatchEvent(new Event('input'));expect($('#fieldResults [data-act=fgQuick]')?.dataset.v==='weld'&&$('#fieldResults [data-v=height]'),'busca composta: solda e altura');$('#fieldSearch').value='lixadeira';$('#fieldSearch').dispatchEvent(new Event('input'));expect($('#fieldResults').textContent.includes('Quando interromper')&&$('#fieldResults').textContent.includes('Corte e lixamento'),'consulta imediata');
   await click('#fieldGuide [data-act=fgFavorite]');expect(fieldStudy().favorites.includes('grinder'),'favorito');

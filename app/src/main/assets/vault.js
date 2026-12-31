@@ -132,6 +132,7 @@ async function validateBackup(d){
  if(d.ddsCustom&&(!Array.isArray(d.ddsCustom)||!d.ddsCustom.every(validDdsCustom)||new Set(d.ddsCustom.map(t=>t.id)).size!==d.ddsCustom.length))throw Error('Temas pessoais inválidos no backup.');
  if(d.prefs?.ddsFav&&(!Array.isArray(d.prefs.ddsFav)||!d.prefs.ddsFav.every(x=>typeof x==='string'&&x.length<=80)))throw Error('Favoritos inválidos no backup.');
  if(d.deviationTypes!==undefined&&(!Array.isArray(d.deviationTypes)||!d.deviationTypes.every(x=>typeof x==='string'&&x.trim()&&x.length<=120)))throw Error('Tipos de desvio inválidos.');
+ if(!validPlans(d.fieldPlans))throw Error('Planejamento inválido no backup.');
  if(!validTrash(d))throw Error('Lixeira inválida no backup.');
  if(d.fieldStudy&&!validFieldStudy(d.fieldStudy))throw Error('Histórico de estudos inválido no backup.');
  if(d.working&&!validWork(d.working))throw Error('Rascunho de recuperação inválido.');

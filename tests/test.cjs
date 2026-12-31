@@ -19,8 +19,8 @@ async function test(){
  db={name:'Teste',email:'teste@example.org',templates:{},records:[],cfg}
  applyPreferences();assert.equal(document.documentElement.dataset.theme,'dark');db.prefs={theme:'light'};applyPreferences();assert.equal(document.documentElement.dataset.theme,'light');db.prefs={};applyPreferences();
  assert.equal(formControl({elements:{item:()=>{},namedItem:()=>({value:'EPI'})}},'item').value,'EPI');
- assert.equal(fieldLessons.length,19);assert.equal(fieldNorms.length,18);assert.equal(fieldQuizItems.length,27);
- assert.equal(new Set(fieldLessons.map(x=>x.id)).size,19);assert.equal(new Set(fieldQuizItems.map(x=>x.id)).size,27);
+ assert.equal(fieldLessons.length,19);assert.equal(fieldNorms.length,18);assert.equal(fieldQuizItems.length,30);
+ assert.equal(new Set(fieldLessons.map(x=>x.id)).size,19);assert.equal(new Set(fieldQuizItems.map(x=>x.id)).size,30);
  assert(fieldLessons.every(l=>l.intro.length>100&&l.risks.length>=3&&l.prevention.length>=3&&l.inspection.length>=3&&l.limit&&l.stop&&l.orient&&l.ppe&&l.consequences&&l.correct&&l.incorrect&&ddsRef(l.artCode)&&l.nrs.every(n=>fieldNorm(n))));
  assert(fieldQuizItems.every(q=>q.choices.length===3&&q.answer>=0&&q.answer<q.choices.length&&q.feedback&&fieldById(q.lesson)));
  assert(fieldNorms.every(n=>n.url.startsWith('https://www.gov.br/')&&n.version&&n.requirements&&n.example));
@@ -29,6 +29,11 @@ async function test(){
  assert.equal(fieldContext('Lixadeira / esmerilhadeira'),'grinder');assert.equal(fieldContext('Máquina de solda'),'weld');assert.equal(fieldContext('Andaime'),'scaffold');
  assert(fieldVisualCases.every(q=>fieldScene(q.scene).includes('<svg')&&fieldScene(q.scene,true).includes('<svg')&&fieldScene(q.scene,true)!==fieldScene(q.scene)));
  assert(validFieldStudy(fieldDefault()));assert(!validFieldStudy({...fieldDefault(),quiz:{x:{attempts:1,correct:2}}}));
+ assert(dayCases.length===16&&dayCases.every(x=>x.ids.every(fieldById)&&caseSteps(x).includes('Depois')));
+ assert.equal(new Set(studyTracks.flatMap(t=>t[1].split(' '))).size,19);
+ db.fieldPlans={[today()]:['high','lift']};assert(dayWarnings(planAt(today())).length>=3);await validateBackup(db);
+ assert.deepEqual((await unseal(await seal(db,k,testSalt),k)).fieldPlans,db.fieldPlans);delete db.fieldPlans;
+ assert(!validPlans({'2026-02-31':['lift']}));assert(!validPlans({[today()]:['invalid']}));
  const study={...fieldDefault(),favorites:['height'],completed:['grinder'],last:'height',history:[{id:'height',at:new Date().toISOString()}],quiz:{'q-height':{attempts:1,correct:1}},theme:'dark'};
  db.fieldStudy=study;await validateBackup(db);assert.deepEqual((await unseal(await seal(db,k,testSalt),k)).fieldStudy,study);delete db.fieldStudy;
  console.log('Guia de Campo: conteúdos, referências, pesquisa, exercícios e histórico OK');

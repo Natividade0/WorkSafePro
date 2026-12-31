@@ -57,7 +57,7 @@ function homeView(){
  '<div class="home-layout"><section class="home-actions"><div class="quick-strip">'+
  [['INS','Inspeção'],['EPI','Entregar EPI'],['DDS','DDS'],['NC','Desvio']].map(([k,t])=>button('<i>'+icon(k)+'</i><span>'+t+'</span>','new',k,'quick-start')).join('')+'</div></section>'+
  recoveryCard()+'<section class="home-priorities"><h2>Precisa de atenção</h2><div class="focus-list">'+(pending||'<div class="quiet-state">'+icon('check')+'<span>Sem pendências urgentes</span></div>')+'</div></section>'+
- '<section class="home-activity">'+(homeInspections().length?'<div class="heading"><h2>Continuar inspeção</h2>'+button('Ver todas','inspectionDrafts','','light')+'</div>'+homeInspections().slice(0,1).map(homeWorkRow).join(''):'')+
+ '<section class="home-activity"><div id="homePlan">'+dayLink(today())+'</div>'+(homeInspections().length?'<div class="heading"><h2>Continuar inspeção</h2>'+button('Ver todas','inspectionDrafts','','light')+'</div>'+homeInspections().slice(0,1).map(homeWorkRow).join(''):'')+
  (upcoming.length?'<div class="heading"><h2>Próximos vencimentos</h2>'+button('Ver todos','routineDue','soon','light')+'</div>'+upcoming.slice(0,1).map(dueRow).join(''):'')+
  '<div class="heading"><h2>Últimos registros</h2>'+button('Ver todos','searchAll','','light')+'</div>'+
  (recentFieldRecords().length?recentFieldRecords().slice(0,3).map(homeWorkRow).join(''):empty('Seus registros aparecerão aqui.'))+'</section></div>'

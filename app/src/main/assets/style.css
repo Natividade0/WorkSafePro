@@ -1350,3 +1350,10 @@ button.delete-visible{display:inline-flex;align-items:center;justify-content:cen
 .manage-records{text-align:right}
 #record .record-actions #finishRecord{min-width:0;overflow-wrap:anywhere;font-size:15px}
 #record .record-actions #finishRecord svg{flex:none}
+#fieldGuide .plan-option{display:flex;align-items:center;gap:13px;min-height:56px;margin:0;padding:12px 0;border-bottom:1px solid var(--field-border);font-size:16px;color:var(--field-ink)}
+#fieldGuide .plan-option input{width:23px;height:23px;min-height:0;flex:none;margin:0;accent-color:var(--green)}
+#fieldGuide .plan-save{position:sticky;bottom:0;z-index:2}
+#fieldGuide .field-fold summary{line-height:1.4;min-height:48px}
+.day-link.row{display:flex;align-items:center;gap:13px;text-align:left;width:100%;padding:14px 0}
+.day-link>span{flex:1;min-width:0}.day-link small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.day-link>svg:first-child{color:var(--green);flex:none}

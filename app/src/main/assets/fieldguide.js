@@ -57,6 +57,7 @@ function fieldSearch(q){
   // The operation itself comes first for compound phrases, e.g. solda em altura.
   if(clean.startsWith('solda')&&l.id==='weld')score+=125;
   if(clean.includes('disco')&&l.id==='grinder')score+=125;
+  if(typeof dayCases!=='undefined'&&words.length&&dayCases.some(x=>x.ids[0]===l.id&&words.every(w=>fieldWords(x.title).includes(w))))score+=30;
   if(score)matches.push({l,score})
  }
  return matches.sort((a,b)=>b.score-a.score).map(x=>x.l)
@@ -71,6 +72,10 @@ function fieldDDSContext(t){
  const text=t?.title||'',found=fieldContext(text);return found!=='risk'?found:groups[t?.group]||'risk'
 }
 const fieldVisualCases=[
+ {id:'v-levels',lesson:'height',title:'Solda acima de outra equipe',scene:'levels',prompt:'A passagem inferior está em uso. O soldador diz que terminará em dois minutos. O que fazer?',choices:['Avisar os pedestres e aguardar o fim da solda','Pedir pausa e coordenar proteção e isolamento dos níveis expostos','Verificar apenas a conexão do cinturão'],answer:1,feedback:'O tempo curto não elimina a trajetória das partículas. A proteção contra queda do soldador não protege a equipe inferior. Reavaliem a interferência antes da retomada.'},
+ {id:'v-belt',lesson:'machines',title:'Transportador parado',scene:'belt',prompt:'A correia parou pelo comando. Ainda há material retido. Qual é a prioridade antes de intervir?',choices:['Confirmar com a equipe autorizada o controle de todas as energias e do material retido','Conferir somente o comando de parada','Pedir que um colega vigie o painel'],answer:0,feedback:'A correia pode ter tensão armazenada e o material pode se deslocar por gravidade. Vigiar o painel não substitui isolamento, controle e verificação conforme o procedimento.'},
+ {id:'v-branch',lesson:'pressure',title:'Derivação de tubulação',scene:'branch',prompt:'A equipe aponta o isolamento A. O destino da derivação B é desconhecido. Como tratar a dúvida?',choices:['Aceitar a identificação de A como suficiente','Confiar apenas na indicação local de pressão','Suspender a intervenção até a operação identificar e verificar todas as fontes'],answer:2,feedback:'A derivação pode permitir alimentação por outro trecho. A posição de um único dispositivo ou uma leitura isolada não demonstra a condição segura de toda a linha.'},
+
  {id:'v-grinder',lesson:'grinder',title:'Proteção retirada',scene:'grinder',prompt:'Observe a ferramenta do esquema. Qual condição precisa ser tratada?',choices:['Disco exposto sem a proteção prevista','Compatibilidade da rotação, que não está indicada na figura','Estado da isolação do cabo, que exigiria inspeção'],answer:0,feedback:'A guarda não está presente. A ferramenta não deve ser usada nessa condição; solicite correção e confira o fabricante.'},
  {id:'v-height',lesson:'height',title:'Exposição na borda',scene:'height',prompt:'Na cena esquemática, qual ponto exige intervenção?',choices:['Capacidade da estrutura, que precisaria de documentação','A abertura no guarda-corpo junto ao trabalhador','A distância livre de queda, que não está demonstrada'],answer:1,feedback:'A abertura deixa a borda exposta. Priorize impedir a exposição e encaminhar uma proteção avaliada.'},
  {id:'v-lifting',lesson:'lifting',title:'Carga suspensa',scene:'lifting',prompt:'Qual é a irregularidade mais urgente na cena?',choices:['Capacidade dos acessórios, não indicada no desenho','Distribuição de peso, não confirmada pela figura','Pessoa na zona abaixo da carga suspensa'],answer:2,feedback:'A área abaixo e ao redor da carga deve ser segregada conforme planejamento; a pessoa não deve permanecer ali.'},
@@ -98,6 +103,9 @@ function fieldScene(scene,safe=false){
  else if(scene==='confined')draw=rect(80,42,191,126,'#c6d7e5',16)+rect(119,42,70,17,'#496982')+line(131,25,131,100)+line(178,25,178,100)+[44,59,74,89].map(y=>line(131,y,178,y)).join('')+person(155,80)+line(20,179,318,179)+label(276,30,'Acesso')+label(250,155,'Tanque');
  else if(scene==='torch')draw=rect(132,46,59,103,'#83a9c6',24)+rect(151,29,21,22,'#7a95a9')+rect(146,17,31,15,'#8ca5b9')+label(170,166,'Cilindro')+line(30,180,310,180)+line(140,64,181,64,'#edf3f7',2);
  else if(scene==='weld')draw=rect(27,123,158,20)+person(91,91)+person(256,110)+line(102,83,137,115,'#4b6579',3)+circle(139,117,8,'#ffc259')+[[-16,-13],[15,-13],[21,1],[0,-21]].map(([dx,dy])=>line(139,117,139+dx,117+dy,'#e49a38',2)).join('')+label(145,158,'Arco')+label(256,158,'Passagem');
+ else if(scene==='levels')draw=rect(12,70,126,10)+rect(168,70,160,10)+rect(12,169,316,8)+circle(150,62,7,'#ff9a27')+line(150,62,179,130,'#eb8520',3)+line(151,62,128,148,'#eb8520',3)+person(191,150)+label(150,27,'Solda sobre abertura')+label(251,101,'Piso inferior');
+ else if(scene==='belt')draw=rect(27,95,284,35,'#8598aa',17)+circle(48,112,13)+circle(289,112,13)+rect(57,59,61,34,'#e3a15c')+line(134,73,191,73)+line(191,73,181,65)+line(191,73,181,81)+rect(241,130,13,37)+label(87,43,'Material retido')+label(235,184,'Ponto de intervenção');
+ else if(scene==='branch')draw=rect(18,89,304,22)+rect(191,31,22,61)+rect(78,79,13,42,'#e69b4c')+rect(248,79,10,42,'#e69b4c')+label(84,66,'Isolamento A')+label(202,21,'Derivação B')+label(251,147,'Manutenção');
  else if(scene==='traffic')draw=rect(30,100,280,66,'#aebed0')+line(35,133,305,133,'#f8fbff',3)+rect(65,112,83,40,'#d8a44c')+circle(82,155,9,'#476278')+circle(132,155,9,'#476278')+person(183,137)+label(107,91,'Veículo')+label(183,174,'Pedestre');
  else if(scene==='machine')draw=rect(39,78,194,80,'#9eb4c8')+circle(116,111,31,'#688ca8')+circle(166,111,22,'#5b7b97')+person(267,124)+line(250,105,216,108,'#2769a3',5)+label(136,62,'Partes móveis expostas');
  else if(scene==='pressure')draw=rect(28,76,285,40,'#829cb3')+rect(164,67,12,58,'#536d84')+line(174,75,204,36,'#cbdce8',8)+line(176,80,227,46,'#cbdce8',5)+person(246,129)+label(198,25,'Vazamento suspeito');
@@ -107,7 +115,10 @@ function fieldScene(scene,safe=false){
  if(safe){
   const green='#267d65',bar=(x1,y1,x2,y2)=>line(x1,y1,x2,y2,green,7);
   // These paired scenes isolate one control only, not the full set of required conditions.
-  if(scene==='grinder')draw=rect(31,131,277,15)+rect(110,84,93,32,'#2c79b8',9)+circle(218,100,34,'#a2aaba')+circle(218,100,7,'#465f76')+'<path d="M 184 100 A 34 34 0 0 1 252 100" fill="none" stroke="#267d65" stroke-width="12" stroke-linecap="round"/>'+line(110,100,58,103)+label(218,50,'Proteção prevista')+label(100,165,'Bancada');
+  if(scene==='levels')draw=rect(12,70,126,10)+rect(168,70,160,10)+rect(12,169,316,8)+bar(45,144,290,144)+label(167,47,'Atividade pausada')+label(167,117,'Sem circulação inferior');
+  else if(scene==='belt')draw=rect(27,95,284,35,'#8598aa',17)+circle(48,112,13)+circle(289,112,13)+label(170,48,'Verificar energias e material')+bar(25,151,311,151)+label(169,178,'Área segregada');
+  else if(scene==='branch')draw=rect(18,89,304,22)+rect(191,31,22,61)+label(165,18,'Confirmar todas as fontes')+bar(30,139,310,139)+label(170,171,'Intervenção suspensa');
+  else if(scene==='grinder')draw=rect(31,131,277,15)+rect(110,84,93,32,'#2c79b8',9)+circle(218,100,34,'#a2aaba')+circle(218,100,7,'#465f76')+'<path d="M 184 100 A 34 34 0 0 1 252 100" fill="none" stroke="#267d65" stroke-width="12" stroke-linecap="round"/>'+line(110,100,58,103)+label(218,50,'Proteção prevista')+label(100,165,'Bancada');
   else if(scene==='height')draw=rect(20,110,300,13)+person(192,94)+bar(25,110,25,62)+bar(25,62,315,62)+bar(142,62,142,110)+bar(240,62,240,110)+bar(315,62,315,110)+bar(25,85,315,85)+line(42,124,42,182)+line(297,124,297,182)+label(170,45,'Barreira contínua');
   else if(scene==='lifting')draw=line(40,25,300,25)+line(170,25,170,60)+line(170,60,108,82)+line(170,60,232,82)+rect(97,82,146,29,'#6a8da8')+bar(246,120,246,175)+person(292,151)+label(170,74,'Carga')+label(170,152,'Zona isolada')+line(25,179,315,179);
   else if(scene==='fire')draw=rect(118,28,104,128,'#d8e6ec')+rect(129,37,82,119,'#6c96b1')+rect(101,14,138,20,'#d0f1df')+label(170,28,'SAÍDA')+line(23,175,317,175)+label(170,170,'Rota livre');
@@ -131,12 +142,12 @@ function fieldHeader(){
 function fieldBottomNav(){
  return fieldRoot?'<nav class="field-bottom-nav" aria-label="Navegação principal">'+[['Início','Início'],['Registros','Registros'],['Agenda','Agenda'],['book','Guia']].map(([i,t])=>button(icon(i)+t,'fgRootNav',t,t==='Guia'?'active':'')).join('')+'</nav>':''
 }
-function fieldSnapshot(){return {view:fieldView,id:fieldLessonId,query:fieldQuery,quiz:fieldQuizId,response:fieldResponse,y:$('#fieldBody')?.scrollTop||0}}
+function fieldSnapshot(){return {day:planDate,picking:planPicking,view:fieldView,id:fieldLessonId,query:fieldQuery,quiz:fieldQuizId,response:fieldResponse,y:$('#fieldBody')?.scrollTop||0}}
 function fieldPush(){fieldRememberPosition();fieldStack.push(fieldSnapshot())}
 function fieldBack(){
  fieldRememberPosition();
  if(!fieldStack.length){if(fieldView==='quick'&&fieldQuery&&fieldLessonId){fieldLessonId='';fieldQuery='';return paintFieldGuide()}return closeFieldGuide()}
- const prev=fieldStack.pop();fieldView=prev.view;fieldLessonId=prev.id;fieldQuery=prev.query;fieldQuizId=prev.quiz;fieldResponse=prev.response;paintFieldGuide();$('#fieldBody').scrollTop=prev.y
+ const prev=fieldStack.pop();planDate=prev.day;planPicking=prev.picking;fieldView=prev.view;fieldLessonId=prev.id;fieldQuery=prev.query;fieldQuizId=prev.quiz;fieldResponse=prev.response;paintFieldGuide();$('#fieldBody').scrollTop=prev.y
 }
 function fieldNav(){
  return '<nav class="field-nav" aria-label="Seções do Guia">'+[['quick','Consulta'],['lessons','Aprender'],['norms','Normas']].map(([k,t])=>button(t,'fgTab',k,(fieldView===k||k==='lessons'&&['quiz','study'].includes(fieldView))?'selected':'')).join('')+'</nav>'
@@ -166,7 +177,7 @@ function fieldQuickHome(){
  const section=(name,ids)=>ids.length?'<h2>'+name+'</h2><div class="field-shortcuts">'+ids.map(id=>{const l=fieldById(id);return l?button(ddsPicture(l.artCode,'field-mini')+'<span>'+html(fieldCardName[id]||l.title)+'</span>'+icon('arrow'),'fgQuick',id,'field-shortcut'):''}).join('')+'</div>':'';
  const featuredCard=featured?button(icon('book')+'<div><small>'+html(recent.length?'Última consulta':featured.group)+'</small><b>'+html(featured.title)+'</b><small>Consultar ficha '+icon('arrow')+'</small></div>','fgQuick',featured.id,'field-feature'):'';
  const route=(i,t,sub,a,v='')=>button(icon(i)+'<span><b>'+t+'</b><small>'+sub+'</small></span>'+icon('arrow'),a,v,'row library-route');
- return featuredCard+'<h2>Biblioteca</h2><details class="library-list"><summary>'+icon('search')+' Consulta rápida</summary>'+section('Por atividade',fieldPrimary)+'</details>'+route('book','Aprender','Aulas e exercícios','fgTab','lessons')+route('Registros','Normas','Biblioteca de NRs','fgTab','norms')+'<details class="library-list"><summary>'+icon('check')+' Favoritos</summary>'+(section('Fichas salvas',s.favorites)||empty('Nenhuma ficha salva.'))+'</details>'+
+ return dayLink(today())+featuredCard+'<h2>Biblioteca</h2><details class="library-list"><summary>'+icon('search')+' Consulta rápida</summary>'+section('Por atividade',fieldPrimary)+'</details>'+route('book','Aprender','Aulas e exercícios','fgTab','lessons')+route('Registros','Normas','Biblioteca de NRs','fgTab','norms')+'<details class="library-list"><summary>'+icon('check')+' Favoritos</summary>'+(section('Fichas salvas',s.favorites)||empty('Nenhuma ficha salva.'))+'</details>'+
  '<details class="field-panel"><summary>Outras atividades e fundamentos</summary>'+fieldList(fieldLessons.filter(l=>!fieldPrimary.includes(l.id)))+'</details>'+
  button(icon('book')+'<span><b>Glossário industrial ilustrado</b><small>Equipamentos e termos de campo</small></span>'+icon('arrow'),'fgGlossary','','row field-list-row')
 }
@@ -196,25 +207,25 @@ function fieldQuick(l){
  return fieldTopicTop(l)+fieldBlock('Sinais de alerta · Quando interromper a exposição',fieldText(l.stop),'field-critical')+
  fieldFold('O que verificar antes da atividade',fieldBullets(l.inspection),true)+
  fieldFold('O que observar durante a execução',fieldBullets(l.prevention)+fieldText(l.orient))+
- fieldFold('Principais perigos e riscos',fieldBullets(l.risks))+
+ fieldFold('Após a tarefa',fieldText('Confira com a equipe o destino de ferramentas e resíduos, a recomposição das proteções aplicáveis e quem recebeu as pendências. Não presuma a liberação da área.'))+situationList(l)+fieldFold('Principais perigos e riscos',fieldBullets(l.risks))+
  
  fieldFold('EPIs e EPCs aplicáveis',fieldText(l.ppe))+
  fieldFold('Condição adequada e condição a corrigir','<div class="field-compare"><div class="field-panel field-good"><h2>'+icon('check')+' Condição adequada</h2>'+(fieldScene(l.visual,true)||ddsPicture(l.artCode,'field-compare-art'))+fieldText(l.correct)+'</div><div class="field-panel field-critical"><h2>'+icon('NC')+' Condição a corrigir</h2>'+(fieldScene(l.visual)||art('NC'))+fieldText(l.incorrect)+'</div></div><small>Ilustrações conceituais; confira o equipamento real e o procedimento.</small>')+
  fieldFold('Como abordar e orientar o trabalhador',fieldText(l.orient))+
  fieldFold('Minha responsabilidade como TST',fieldText(l.limit))+
  fieldFold('Normas relacionadas',fieldRefs(l))+
- button('Estudar o assunto completo '+icon('forward'),'fgLesson',l.id,'primary wide')
+ (!draft?button('Registrar desvio observado','fgReport',l.id,'wide light'):'')+button('Estudar o assunto completo '+icon('forward'),'fgLesson',l.id,'primary wide')
 }
 function fieldLessonBody(l){
  const done=fieldStudy().completed.includes(l.id);
- return fieldTopicTop(l)+fieldBlock('Entenda a atividade',fieldText(l.intro))+
+ return fieldTopicTop(l)+fieldBlock('Entenda a atividade',fieldText(l.intro))+lookCloser(l)+
  (l.id==='height'?ddsPendulum()+ddsClearance():'')+
  fieldBlock('Perigos e consequências',fieldBullets(l.risks)+fieldText(l.consequences))+
  fieldBlock('Como prevenir',fieldBullets(l.prevention))+
  fieldBlock('Inspeção em campo',fieldBullets(l.inspection))+
  '<section class="field-compare"><div class="field-panel field-good"><h2>'+icon('check')+' Condição adequada</h2>'+(fieldScene(l.visual,true)||ddsPicture(l.artCode,'field-compare-art'))+fieldText(l.correct)+'</div><div class="field-panel field-critical"><h2>'+icon('NC')+' Condição a corrigir</h2>'+(fieldScene(l.visual)||'<div class="field-symbol">'+art('NC')+'</div>')+fieldText(l.incorrect)+'</div></section><small>Ilustrações conceituais: as imagens não certificam conformidade e não substituem avaliação local.</small>'+
  fieldBlock('EPIs e EPCs',fieldText(l.ppe))+fieldBlock('Quando interromper a exposição',fieldText(l.stop),'field-critical')+
- fieldBlock('Como orientar o trabalhador',fieldText(l.orient))+
+ situationList(l,true)+fieldBlock('Como orientar o trabalhador',fieldText(l.orient)+fieldFold('Se houver resistência',fieldText('“Entendo a urgência. Vamos conferir juntos o que pode atingir a equipe e quem consegue resolver isso agora?” Descreva o fato sem julgamento. Se o risco persistir, mantenha a orientação de afastamento, acione a liderança e siga a resposta prevista para o local.')))+
  fieldBlock('Limites da competência',fieldText(l.limit))+
  fieldBlock('Exemplo de campo — situação hipotética',fieldText(l.scenario)+button('Praticar decisão','fgQuiz','q-'+l.id,'primary wide'))+
  fieldBlock('Normas relacionadas',fieldRefs(l)+'<small>Resumo educativo · consulte versão e aplicação na biblioteca.</small>')+
@@ -248,22 +259,23 @@ function fieldStudyBody(){
  (fieldById(s.last)?button('Continuar última aula: '+html(fieldById(s.last).title),'fgLesson',s.last,'primary wide'):'')+
  '<h2>Favoritos</h2>'+fieldList(s.favorites.map(fieldById).filter(Boolean))+
  '<h2>Histórico de estudo</h2>'+(s.history.length?s.history.map(h=>{const l=fieldById(h.id);return l?button('<span><b>'+html(l.title)+'</b><small>'+html(new Date(h.at).toLocaleString('pt-BR'))+'</small></span>'+icon('arrow'),'fgLesson',l.id,'row field-list-row'):''}).join(''):empty('As aulas abertas aparecem aqui.'))+
- '<h2>Resultados dos exercícios</h2>'+fieldBlock('Desempenho pessoal',fieldText(Object.values(s.quiz).reduce((n,q)=>n+q.correct,0)+' acertos de '+Object.values(s.quiz).reduce((n,q)=>n+q.attempts,0)+' respostas. Refaça os exercícios quando desejar.'))
+ reviewErrors()+'<h2>Resultados dos exercícios</h2>'+fieldBlock('Desempenho pessoal',fieldText(Object.values(s.quiz).reduce((n,q)=>n+q.correct,0)+' acertos de '+Object.values(s.quiz).reduce((n,q)=>n+q.attempts,0)+' respostas. Refaça os exercícios quando desejar.'))
 }
 function paintFieldGuide(){
  const d=fieldD(),s=fieldStudy();d.dataset.theme=s.theme;
  let body='';
- if(fieldView==='quick'){
+ if(fieldView==='day')body=dayBody();else if(fieldView==='quick'){
   body='<div class="field-search"><label for="fieldSearch">Buscar atividade</label><input id="fieldSearch" type="search" placeholder="Buscar atividade, equipamento ou NR" value="'+html(fieldQuery)+'"></div><div id="fieldResults">'+(fieldLessonId?fieldQuick(fieldById(fieldLessonId)):(fieldQuery.trim()?fieldList(fieldSearch(fieldQuery)):fieldQuickHome()))+'</div>'
  }else if(fieldView==='lessons'){
   const l=fieldById(fieldLessonId);body=l?fieldLessonBody(l):'<div class="field-dashboard"><div><b>'+s.completed.filter(fieldById).length+'/'+fieldLessons.length+'</b><small>Aulas concluídas</small></div><div><b>'+fieldNorms.length+'</b><small>Normas de referência</small></div></div>'+
    (fieldById(s.last)?button('Continuar: '+html(fieldById(s.last).title),'fgLesson',s.last,'primary wide'):'')+
-   fieldGroups.map(g=>'<h2>'+html(g)+'</h2>'+fieldLessons.filter(l=>l.group===g).map(l=>button(ddsPicture(l.artCode,'field-thumb')+'<span><b>'+html(l.title)+'</b><small>'+(s.completed.includes(l.id)?'✓ Concluída':'Aula e exercícios')+'</small></span>'+icon('arrow'),'fgLesson',l.id,'row field-list-row')).join('')).join('')
+   dayStudy()+reviewErrors()+tracks(s);
  }else if(fieldView==='norms'){
   const n=fieldNorm(fieldLessonId);body=n?fieldNormBody(n):'<p class="field-lead">Resumos para consulta offline, com versões e fontes oficiais verificadas em 30/12/2026. Não são cópia integral das NRs.</p>'+fieldNorms.map(n=>button('<span class="field-nr">'+String(n.num).padStart(2,'0')+'</span><span><b>'+html(n.title)+'</b><small>'+html(n.version)+'</small></span>'+icon('arrow'),'fgNorm',n.num,'row field-list-row')).join('')
  }else if(fieldView==='quiz'){body=fieldQuizId?fieldQuizBody(fieldQuizById(fieldQuizId)):fieldQuizList()}
  else if(fieldView==='glossary')body=fieldGlossary();else body=fieldStudyBody();
  d.innerHTML=fieldHeader()+(fieldView==='quick'&&!fieldLessonId?'':fieldNav())+'<div class="field-body" id="fieldBody">'+(['lessons','study','quiz'].includes(fieldView)&&!fieldLessonId&&!fieldQuizId?fieldLearningNav():'')+body+'<p class="field-footer-note">Conteúdo educativo offline · edição 30/12/2026. Não substitui capacitação, procedimentos, análise local, autorizações ou profissionais qualificados. Não use o aparelho em local que proíba dispositivos eletrônicos.</p></div>'+fieldBottomNav();
+ const dateInput=$('#planDate');if(dateInput)dateInput.onchange=()=>{if(validDate(dateInput.value)){planDate=dateInput.value;planPicking=false;paintFieldGuide()}};
  const input=$('#fieldSearch');if(input)input.oninput=e=>{fieldQuery=e.target.value;const matches=fieldSearch(fieldQuery);fieldLessonId=fieldQuery.trim()&&matches.length===1?matches[0].id:'';if(fieldLessonId)fieldRememberConsult(fieldLessonId);$('#fieldResults').innerHTML=fieldLessonId?fieldQuick(matches[0]):fieldQuery.trim()?fieldList(matches):fieldQuickHome()};
  d.scrollTop=0;const scroller=$('#fieldBody');scroller.scrollTop=0;if(fieldResume&&fieldView==='lessons'){scroller.scrollTop=fieldStudy().positions?.[fieldLessonId]||0;fieldResume=false}scroller.onscroll=fieldRememberPosition;const gs=$('#glossarySearch');if(gs)gs.oninput=()=>{$('#glossaryResults').innerHTML=glossaryRows(gs.value)}
 }
@@ -281,6 +293,32 @@ async function fieldOpenLesson(id){
 async function fieldAction(a,v){
  const s=fieldStudy();
  switch(a){
+ case 'fgDay':{
+  if(!validDate(v))return;
+  if(!fieldD().open)openFieldGuide('',true);
+  fieldPush();planDate=v;planPicking=false;fieldView='day';fieldLessonId='';fieldQuery='';fieldQuizId='';return paintFieldGuide()
+ }
+ case 'fgEditDay':planPicking=true;return paintFieldGuide();
+ case 'fgSaveDay':{
+  if(fieldView!=='day'||!validDate(planDate))return;
+  const ids=Array.from(fieldD().querySelectorAll('[name=planActivity]:checked'),el=>el.value);
+  const plans={...db.fieldPlans};if(ids.length)plans[planDate]=ids;else delete plans[planDate];
+  if(!validPlans(plans))throw Error('Confira as atividades.');
+  await persist({...db,fieldPlans:plans});planPicking=false;
+  if(!draft&&view==='page'&&tab==='Agenda')calendar(planDate.slice(0,7),planDate);
+  if(!draft&&view==='page'&&tab==='Início'){const slot=$('#homePlan');if(slot)slot.innerHTML=dayLink(today())}
+  if(!ids.length)return fieldBack();return paintFieldGuide()
+ }
+ case 'fgDayDDS':{
+  const x=caseById(v);if(!x||draft)return;
+  const group=({height:'height',weld:'hot',grinder:'tools',torch:'hot',lifting:'lift',machines:'tools',mill:'usina',pressure:'usina',health:'health'})[x.ids[0]]||'behavior';
+  closeFieldGuide();ddsFilter={q:'',group,status:'',month:'',limit:24};return ddsHub()
+ }
+ case 'fgReport':{
+  const l=fieldById(v);if(!l||draft)return;
+  closeFieldGuide();await navigateAction('new','NC');
+  if(draft?.t==='NC'){const note=$('#record').elements.notes;note.value='Atividade consultada: '+l.title;note.dispatchEvent(new Event('input',{bubbles:true}))}return
+ }
  case 'fgOpen':return openFieldGuide(v);
  case 'fgRootOpen':return openFieldGuide('',true);
  case 'fgRootNav':if(v==='Guia'){fieldStack=[];fieldView='quick';fieldLessonId='';fieldQuery='';fieldQuizId='';return paintFieldGuide()}closeFieldGuide();resetNavigation();return page(v);
@@ -297,7 +335,7 @@ async function fieldAction(a,v){
  case 'fgQuiz':if(!fieldQuizById(v))return;fieldPush();fieldView='quiz';fieldQuizId=v;fieldResponse=null;return paintFieldGuide();
  case 'fgAnswer':{
   const q=fieldQuizById(fieldQuizId),n=Number(v);if(!q||fieldResponse!==null||!Number.isInteger(n)||n<0||n>=q.choices.length)return;
-  const old=s.quiz[q.id]||{attempts:0,correct:0};await fieldSave({quiz:{...s.quiz,[q.id]:{attempts:old.attempts+1,correct:old.correct+(n===q.answer?1:0)}}});fieldResponse=n;paintFieldGuide();$('#fieldBody .field-quiz-options')?.nextElementSibling?.scrollIntoView?.({block:'start'});return
+  const old=s.quiz[q.id]||{attempts:0,correct:0};await fieldSave({quiz:{...s.quiz,[q.id]:{lastWrong:n!==q.answer,attempts:old.attempts+1,correct:old.correct+(n===q.answer?1:0)}}});fieldResponse=n;paintFieldGuide();$('#fieldBody .field-quiz-options')?.nextElementSibling?.scrollIntoView?.({block:'start'});return
  }
  case 'fgNext':{const index=fieldQuizItems.findIndex(q=>q.id===fieldQuizId);fieldQuizId=fieldQuizItems[(index+1)%fieldQuizItems.length].id;fieldResponse=null;return paintFieldGuide()}
  case 'fgCopy':if(typeof v==='string'&&v.startsWith('https://www.gov.br/trabalho-e-emprego/')){
@@ -306,4 +344,87 @@ async function fieldAction(a,v){
   const input=document.createElement('textarea');input.value=v;input.readOnly=true;input.setAttribute('aria-label','Endereço oficial');$('#fieldBody').append(input);input.select();input.scrollIntoView({block:'center'});try{if(document.execCommand('copy')){input.remove();notice('Endereço oficial copiado.');return}}catch(e){}notice('Selecione e copie o endereço oficial.');return;
  }
  }
+}
+
+// Each situation joins existing lessons. A plan is personal, never a release or an inspection.
+const dayCases=[
+ ['bench','Solda na oficina','weld fire','Há gente do outro lado da bancada? Verifique a linha de visão do arco, respingos pelas frestas e materiais atrás do anteparo.','Mudou a posição da peça? Confira se a barreira ainda protege os vizinhos.','Verifique os dois lados da bancada e a vigilância pós-serviço prevista na análise.'],
+ ['high','Solda em altura','weld height fire','Siga mentalmente o caminho de uma fagulha pelo piso vazado. Compare a área isolada embaixo com os níveis intermediários e a passagem de pessoas.','Observe se o reposicionamento expõe o sistema contra quedas a calor ou arestas. Se houver exposição, peça pausa e revisão antes de continuar.','Confira a retirada de materiais soltos e quem acompanha os níveis inferiores durante a vigilância definida.'],
+ ['tank','Solda dentro de tanque','weld confined fire loto','Confirme a caracterização do local. Se for espaço confinado, confira PET, vigia, controle atmosférico, isolamento e resgate. A autorização de solda não substitui a PET.','Observe de fora a comunicação com o vigia. Diante de alarme ou perda de controle, acione o procedimento de abandono e emergência. Não entre para resgatar.','Com o supervisor, confira a saída de todos, retirada de ferramentas e encerramento da PET quando aplicável.'],
+ ['pipe','Solda em tubulação','weld pressure loto','Peça ao responsável que identifique o trecho no campo e na documentação. Confira conteúdo anterior, derivações e evidência da condição segura.','Se a identificação divergir ou surgir calor, ruído de escape ou vazamento, afaste-se e acione operação. Não teste pelo toque.','Registre quem recebeu o trecho. A validação técnica e o retorno à operação cabem aos responsáveis autorizados.'],
+ ['frame','Montagem de estrutura metálica','lifting height weld','Localize o ponto de montagem, a trajetória da peça e os acessos. Pergunte quem confirma a estabilidade antes da retirada do içamento.','Observe se alguém tenta alinhar a peça colocando as mãos entre superfícies. Solicite pausa se houver exposição a esmagamento.','Confira com a montagem se a estabilização prevista foi verificada antes de alterar os isolamentos.'],
+ ['ethanol','Trabalho a quente perto de etanol','mill fire weld','Identifique com operação áreas classificadas, respiros, drenagens e transferências próximas. Confira análise, controles de ignição e permissões aplicáveis. Não leve aparelho não autorizado.','Uma transferência ou vazamento pode mudar o cenário. Peça suspensão, afaste-se e siga o plano de emergência diante de suspeita de liberação.','Confirme a vigilância definida e comunique qualquer alteração à operação em local permitido.'],
+ ['disc','Troca de disco e lixamento','grinder loto','Peça que a equipe identifique na marcação o tipo de disco, dimensões e rotação admissível. Compare com máquina, tarefa e fabricante. Confira prevenção de partida inesperada.','Observe a direção das partículas e quem se aproximou. Vibração anormal ou proteção removida exigem pausa e avaliação.','Confira se o item rejeitado foi segregado para não voltar à bancada.'],
+ ['cut','Corte com maçarico','torch fire','Observe o percurso das mangueiras até a peça. Há tráfego, superfícies quentes ou cantos que possam danificá-las?','Se houver indício de fuga, acione o procedimento da área. Não improvise teste de vazamento nem tente reparar conexões.','Confira com o operador a condição final do conjunto e a inspeção das áreas atingidas por partículas.'],
+ ['lift','Içamento de peças','lifting','Percorra visualmente a rota da carga até o destino. Inclua curvas, pontos cegos e a área onde a peça será apoiada.','Se alguém entrar na zona de risco ou o operador perder comunicação com o sinaleiro, solicite parada pelo canal combinado.','Verifique se a peça está estável e se acessórios danificados foram identificados e retirados de uso.'],
+ ['belt','Manutenção de transportador','machines loto mill','Verifique com manutenção se o bloqueio cobre alimentação por outros equipamentos, comandos remotos, tensão da correia e material acumulado.','Se outra equipe iniciar teste ou remover proteção sem coordenação, mantenha distância e solicite interrupção.','Antes da devolução, confirme com o responsável a recomposição das proteções e a retirada de pessoas e ferramentas.'],
+ ['millstop','Entressafra e manutenção de moenda','mill machines loto','Compare a programação de manutenção com testes de operação. Verifique com os responsáveis energias elétricas, hidráulicas, movimento por gravidade e equipes terceiras.','Na troca de turno, confira quem assumiu cada isolamento. Se a equipe seguinte desconhecer o bloqueio, peça revisão conjunta.','Registre pendências por equipamento e equipe. Não considere o fim do turno uma liberação para partida.'],
+ ['steam','Intervenção em linha de vapor','pressure loto','Confirme com operação o trecho, isolamento, pressão residual, condensado e temperatura. Uma indicação isolada no painel não comprova ausência de energia.','Observe de posição protegida. Diante de escape ou indício de pressão, afaste as pessoas e comunique operação.','Acompanhe a entrega formal do trecho e identifique quem coordena os testes. Não manobre válvulas por conta própria.'],
+ ['platform','Acesso por andaime ou plataforma','scaffold height','Identifique o tipo de acesso previsto. Verifique documentação aplicável, apoio, piso, proteções e como ocorrerá o resgate.','Observe se a equipe improvisa extensão de alcance ou retira guarda-corpo. Mudou o acesso? Solicite reavaliação.','Confira se não ficaram peças soltas e se acessos incompletos permanecem impedidos.'],
+ ['edge','Trabalho junto a abertura','height','Olhe o trajeto inteiro até o posto. Uma proteção no destino não elimina a exposição na chegada. Confira análise de risco e resgate.','Pergunte em local seguro como ocorre a transição entre pontos. Não peça demonstração na borda.','Confira a recomposição das barreiras e comunique aberturas que permanecem isoladas.'],
+ ['third','Integração de equipes terceiras','apr approach posture','Peça a cada liderança que descreva sua frente e o que pode atingir a outra. Compare horários, circulação e emergência.','Se a tarefa real for diferente da combinada, reúna as lideranças fora da área de exposição para rever a análise.','Registre o que ficou pendente e diferencie solicitação feita de resposta comprovada.'],
+ ['heat','Calor e esforço físico na usina','health mill','Identifique fontes radiantes, esforço, vestimentas e condições de recuperação. Consulte a avaliação de exposição e as medidas definidas para a equipe.','Observe mudanças no ritmo e queixas. Havendo mal-estar, interrompa a exposição e acione o atendimento previsto.','Comunique as condições observadas sem registrar diagnósticos ou dados clínicos desnecessários.']
+].map(([id,title,ids,before,during,after])=>({id,title,ids:ids.split(' '),before,during,after}));
+const caseById=id=>dayCases.find(x=>x.id===id);
+const planAt=date=>(db?.fieldPlans?.[date]||[]).map(caseById).filter(Boolean);
+const validPlans=p=>p===undefined||!!p&&typeof p==='object'&&!Array.isArray(p)&&Object.entries(p).every(([date,ids])=>validDate(date)&&Array.isArray(ids)&&new Set(ids).size===ids.length&&ids.every(caseById));
+let planDate='',planPicking=false;
+function dayLink(date){
+ const list=planAt(date);
+ return button(icon('Agenda')+'<span><b>'+(list.length?'Meu dia · '+list.length+' atividade'+(list.length===1?'':'s'):'Planejar atividades')+'</b><small>'+html(list.length?list.map(x=>x.title).join(' · '):'Escolher o que acompanhar')+'</small></span>'+icon('arrow'),'fgDay',date,'row day-link')
+}
+function dayWarnings(list){
+ const has=id=>list.some(x=>x.ids.includes(id)),out=[];
+ if(list.length>1)out.push('As frentes coincidem no tempo ou no espaço? Compare horários e áreas antes de combinar os serviços.');
+ if(has('lifting')&&list.length>1)out.push('Içamento e outras equipes: confronte o trajeto da carga com acessos e postos. Combine a sequência com os responsáveis antes de expor pessoas.');
+ if(has('height')&&['weld','grinder','torch'].some(has))out.push('Calor e altura: confira níveis inferiores, queda de materiais e proteção dos componentes contra fagulhas.');
+ if(has('loto')&&list.length>1)out.push('Manutenção e testes: identifique quem ainda depende de cada bloqueio antes de qualquer mudança.');
+ if(has('confined')&&has('weld'))out.push('Trabalho a quente em espaço confinado: confira a compatibilidade da PET com a atividade, a atmosfera e o resgate.');
+ if(has('mill')&&['weld','torch','grinder'].some(has))out.push('Confirme com operação se há vapores inflamáveis ou poeira combustível na área de influência das fontes de ignição.');
+ return out
+}
+const dayDocs={height:'NR-35 · Análise de risco, autorização, capacitação, aptidão e resgate. Para atividade não rotineira, confira também a PT.',confined:'NR-33 · Confira caracterização e, para entrada em espaço confinado, a PET e os procedimentos de emergência.',loto:'Procedimento de controle de energias e registro dos isolamentos aplicáveis ao equipamento.',lifting:'Planejamento da movimentação, condições dos acessórios e plano de içamento quando exigido.',pressure:'Identificação do sistema, procedimento e requisitos da NR-13 quando o equipamento estiver no seu campo de aplicação.',fire:'Confira os requisitos locais para trabalho a quente e controle de ignição. Verifique a aplicação da NR-20 em instalações com inflamáveis.',scaffold:'Identificação do acesso, inspeção, projeto e liberação conforme o tipo e requisitos aplicáveis.'};
+function caseDrawing(x){
+ const key=({high:'levels',belt:'belt',pipe:'branch',steam:'branch'})[x.id];
+ return key?fieldScene(key)+button('Praticar com este desenho','fgQuiz','v-'+key,'wide light'):''
+}
+function caseSteps(x){
+ const lessons=x.ids.map(fieldById);
+ return fieldFold('Antes · Documentos e inspeção',caseDrawing(x)+fieldBullets(['Análise da tarefa e procedimentos aplicáveis à frente real.',...x.ids.map(id=>dayDocs[id]).filter(Boolean)])+lessons.map(l=>'<b>'+html(l.title)+'</b>'+fieldBullets(l.inspection)).join(''))+
+ fieldFold('Durante · Mudanças e interferências',fieldText(x.during)+fieldBullets(lessons.map(l=>l.prevention[0])))+
+ fieldFold('Intervir · Quando pedir pausa',lessons.map(l=>fieldText(l.stop)).join('')+fieldText('“Vamos pausar em segurança. O que mudou e quem pode verificar o controle antes de retomar?” Se houver resistência, mantenha-se fora da exposição e acione a liderança conforme o procedimento. Registre o fato e o retorno separadamente.'))+
+ fieldFold('Depois · O que conferir',fieldText(x.after)+fieldText('O que foi verificado? O que ainda depende de retorno? Registre apenas o que ocorreu.'))
+}
+function dayBody(){
+ const list=planAt(planDate),warnings=dayWarnings(list);
+ const head='<h2>Meu dia</h2><label>Data do planejamento<input id="planDate" type="date" value="'+planDate+'"></label>';
+ if(planPicking||!list.length)return head+'<p>Marque as atividades previstas. Salvar uma lista vazia remove o plano desse dia.</p>'+dayCases.map(x=>'<label class="plan-option"><input type="checkbox" name="planActivity" value="'+x.id+'" '+(list.includes(x)?'checked':'')+'>'+html(x.title)+'</label>').join('')+button('Salvar planejamento','fgSaveDay','','primary wide plan-save');
+ return head+button('Editar atividades','fgEditDay','','wide light')+(warnings.length?fieldBlock('Conferir em conjunto',fieldBullets(warnings),'field-critical'):'')+
+ list.map(x=>fieldBlock(x.title,fieldText(x.before)+caseSteps(x)+button('Ficha rápida','fgQuick',x.ids[0],'wide')+button('Estudar esta atividade','fgLesson',x.ids[0],'wide light')+(!draft?button('Sugestões de DDS','fgDayDDS',x.id,'wide light'):''))).join('')
+}
+function dayStudy(){
+ const ids=[...new Set(planAt(today()).flatMap(x=>x.ids))];
+ return ids.length?'<h2>Para hoje</h2>'+ids.map(id=>button(html(fieldById(id).title)+icon('arrow'),'fgLesson',id,'wide')).join(''):''
+}
+function reviewErrors(){
+ const q=fieldStudy().quiz,missed=fieldQuizItems.filter(x=>q[x.id]&&(q[x.id].lastWrong??(q[x.id].correct<q[x.id].attempts)));
+ return missed.length?'<h2>Revisar erros</h2>'+missed.map(x=>button(html(x.title)+icon('arrow'),'fgQuiz',x.id,'wide')).join(''):''
+}
+const studyTracks=[
+ ['Fundamentos','risk apr permit'],['Caldeiraria e montagem','weld grinder lifting'],['Altura e acessos','height scaffold'],['Solda, corte e incêndio','weld torch grinder fire'],['Máquinas e bloqueio','machines loto'],['Usinas e manutenção','mill pressure health'],['Movimentação de cargas','lifting risk'],['Espaços confinados','confined loto'],['Atuação do TST','posture approach ppe']
+];
+function tracks(s){
+ return studyTracks.map(([title,keys])=>{
+ const ids=keys.split(' '),n=ids.filter(id=>s.completed.includes(id)).length;
+ return fieldFold(title+' · '+n+'/'+ids.length,ids.map(id=>{const l=fieldById(id);return button(ddsPicture(l.artCode,'field-thumb')+'<span><b>'+html(l.title)+'</b><small>'+(s.completed.includes(id)?'Concluída':'Estudar')+'</small></span>'+icon('arrow'),'fgLesson',id,'row field-list-row')}).join(''))
+ }).join('')
+}
+function situationList(l,study=false){
+ const cases=dayCases.filter(x=>x.ids.includes(l.id));
+ if(!cases.length)return fieldFold('Prática · O que perguntar à equipe?',fieldText(l.scenario)+fieldText(l.orient)+fieldText('Peça um exemplo de mudança que exigiria revisar o trabalho. Registre a condição observada e confirme com o responsável como ela será verificada.'));
+ return '<h2>Situações de campo</h2>'+cases.map(x=>fieldFold(x.title,caseDrawing(x)+fieldText(x.before)+fieldText(x.during)+fieldText(x.after)+(study?fieldText('Exercício: identifique quem pode ser atingido e explique que evidência falta para confirmar o controle.'):'')+x.ids.filter(id=>id!==l.id).map(id=>button(html(fieldById(id).title),'fgQuick',id,'wide light')).join(''))).join('')
+}
+function lookCloser(l){
+ const scene=fieldScene(l.visual);
+ return fieldBlock('Leia o desenho', (scene||ddsPicture(l.artCode,'field-compare-art'))+fieldText('Onde está a fonte de perigo? Quem pode ser atingido, inclusive fora da equipe?')+fieldFold('Conferir a análise',fieldText(l.incorrect)+fieldText(l.correct)+fieldScene(l.visual,true)))
 }

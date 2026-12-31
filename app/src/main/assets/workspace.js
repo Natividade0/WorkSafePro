@@ -8,7 +8,8 @@ function captureRoute(){
  const controls={};
  for(const id of snapshotControls){const el=$('#'+id);if(el)controls[id]=el.type==='checkbox'?el.checked:el.value}
  const selected=$('.calendar .picked')?.dataset.v;
- return {view,tab,filter,id:current?.id,route:navigationRoute,controls,selected,y:window.scrollY||0,
+ return {pages:Array.from(document.querySelectorAll?.('main [data-list]')||[],el=>el.dataset.list+':'+el.dataset.index),
+  folds:Array.from(document.querySelectorAll?.('main details')||[],el=>el.open),view,tab,filter,id:current?.id,route:navigationRoute,controls,selected,y:window.scrollY||0,
   openFilters:$('#recordFilters')?.open||false};
 }
 function resetNavigation(){navigationStack.length=0;navigationRoute=null}
@@ -39,6 +40,9 @@ async function restoreRoute(){
   }else page(s.tab||'Início',s.filter);
   if(s.selected&&s.tab==='Agenda'&&$('#cal'))calendar(s.selected.slice(0,7),s.selected);
   for(const [id,value] of Object.entries(s.controls)){const el=$('#'+id);if(!el)continue;if(el.type==='checkbox')el.checked=value;else el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
+  if($('#results'))refresh();
+  for(const entry of s.pages)turnPage(entry,true);
+  document.querySelectorAll?.('main details').forEach((el,i)=>el.open=!!s.folds[i]);
   if($('#recordFilters'))$('#recordFilters').open=s.openFilters;
   navigationRoute=s.route;window.scrollTo(0,s.y);
   return true;

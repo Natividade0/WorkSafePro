@@ -41,3 +41,6 @@ with tempfile.TemporaryDirectory() as tmp:
             '--force-prefers-reduced-motion','--virtual-time-budget=3100','--screenshot=preview.png',
             f'http://127.0.0.1:{server.server_port}/review.html'],check=True,timeout=45)
         server.shutdown()
+
+if __name__=="__main__" and pathlib.Path(".git").exists():
+    subprocess.run(["python3","tests/load.py"],check=True)

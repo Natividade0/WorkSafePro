@@ -13,9 +13,9 @@ if(location.search==='?6')ddsHub(true)
 if(location.search==='?7')page('Registros')
 if(location.search==='?8')profileMenu()
 if(Number(location.search.slice(1))>=9){
- db.fieldPlans={[today()]:['high','lift']};openFieldGuide('',true);
+ db.fieldPlans={[today()]:['high','lift','belt']};openFieldGuide('',true);
  if(location.search==='?9'){planDate=today();fieldView='day'}
- if(location.search==='?10'){fieldView='lessons'}
+ if(location.search==='?10'){fieldView='lessons';fieldLessonId='grinder';chapter=2}
  if(location.search==='?11'){fieldView='quiz';fieldQuizId='v-levels'}
  if(location.search==='?12'){fieldView='quick';fieldLessonId='weld'}
  paintFieldGuide()

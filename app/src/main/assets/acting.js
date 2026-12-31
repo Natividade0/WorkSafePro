@@ -46,8 +46,8 @@ function diaryPage(){
  draft=null;current=null;view='diary';
  render(pageTitle('Diário do TST','Histórico de atuação')+button('+ Anotação rápida','actQuick','','primary wide')+
  '<p>Fatos e registros profissionais pessoais. As revisões finalizadas permanecem no histórico.</p><input id="actSearch" type="search" placeholder="Buscar orientação, desvio ou equipamento"><div class="fields"><select id="actFilter" aria-label="Filtrar histórico">'+options([['all','Toda minha atuação'],['DIA','Anotações e comunicações'],['NC','Desvios e verificações'],['INS','Inspeções'],['DDS','DDS'],['EPI','Entregas']],'all')+'</select><input id="actDate" aria-label="Data do fato" type="date"></div><div id="actResults"></div>');
- const draw=()=>{const q=normalized($('#actSearch').value),k=$('#actFilter').value,date=$('#actDate').value;const list=diaryRecords().filter(r=>(k==='all'||k===r.t)&&(!date||(r.f.stageDate||r.f.date)===date)&&recordSearch(r).includes(q));$('#actResults').innerHTML=diaryRows(list)};
- $('#actSearch').oninput=draw;$('#actFilter').onchange=draw;$('#actDate').onchange=draw;draw()
+ const draw=()=>{const q=normalized($('#actSearch').value),k=$('#actFilter').value,date=$('#actDate').value;const list=diaryRecords().filter(r=>(k==='all'||k===r.t)&&(!date||(r.f.stageDate||r.f.date)===date)&&recordSearch(r).includes(q));$('#actResults').innerHTML=paged('diary',list,diaryRows)};
+ $('#actSearch').oninput=filterInput(draw);$('#actFilter').onchange=draw;$('#actDate').onchange=draw;draw()
 }
 function actHistory(r){
  const acts=linkedActs(r),family=recordFamily(r).filter(x=>x.final).sort((a,b)=>factOrder(b).localeCompare(factOrder(a)));

@@ -1,6 +1,6 @@
 'use strict';
 const enc=new TextEncoder(),dec=new TextDecoder(),sub=crypto.subtle,random=n=>crypto.getRandomValues(new Uint8Array(n));
-const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function bytes(s){const raw=atob(s),out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out}
 function b64(v){let a=new Uint8Array(v),s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));return btoa(s)}
 async function digest(v){return [...new Uint8Array(await sub.digest('SHA-256',typeof v==='string'?enc.encode(v):v))].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const importAES=k=>sub.importKey('raw',k,'AES-GCM',false,['encrypt','decrypt']);
@@ -13,7 +13,7 @@ async function seal(obj,key,salt){
  return {format:'SST1',salt,iv:b64(iv),data:b64(await sub.encrypt({name:'AES-GCM',iv},await importAES(key),enc.encode(JSON.stringify(obj))))}
 }
 async function unseal(pack,key){
- if(pack.format!=='SST1')throw Error('Formato incompatível.');
+ if(!pack||!['SST1','SST2'].includes(pack.format))throw Error('Formato incompatível.');
  try{return JSON.parse(dec.decode(await sub.decrypt({name:'AES-GCM',iv:bytes(pack.iv)},await importAES(key),bytes(pack.data))))}
  catch{throw Error('Senha incorreta ou arquivo inválido.')}
 }
@@ -32,10 +32,73 @@ async function removeAccount(id){
 }
 async function storePair(id,pack,workPack){
  const tx=(await storage).transaction('accounts','readwrite'),table=tx.objectStore('accounts');
- table.put(pack,id);if(workPack)table.put(workPack,workKey(id));else table.delete(workKey(id));
+ table.delete(pageRange(id));table.put(pack,id);if(workPack)table.put(workPack,workKey(id));else table.delete(workKey(id));
  return new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(Error('Não foi possível atualizar a conta e o rascunho.'))})
 }
 let db,key,salt,uid;
+// Local pages are immutable encrypted envelopes. Only the encrypted root lists
+// their order. SST1 backups remain self-contained, including the recovery copy.
+let localPages=null;
+const pageRange=id=>IDBKeyRange.bound([id],[id,[]]);
+function transactionDone(tx){
+ return new Promise((resolve,reject)=>{
+  tx.oncomplete=()=>resolve();
+  tx.onabort=()=>reject(Error('Falha ao gravar. A versão anterior foi mantida.'))
+ })
+}
+async function readLocal(id,pack,k){
+ const root=await unseal(pack,k);
+ if(pack.format!=='SST2')return {data:root,pages:null};
+ const {blocks,...data}=root;
+ if(!Array.isArray(blocks)||new Set(blocks).size!==blocks.length)throw Error('Índice local inválido.');
+ const pages=[],store=await storage;
+ data.records=[];
+ // Bounded reads prevent retaining a second encrypted copy of every image.
+ for(let i=0;i<blocks.length;i+=4){
+  const tx=store.transaction('accounts'),done=transactionDone(tx);
+  const requests=blocks.slice(i,i+4).map(token=>tx.objectStore('accounts').get([id,token]));
+  await done;
+  for(const q of requests){
+   const block=await unseal(q.result,k);
+   if(block.token!==blocks[pages.length]||block.owner!==id||!Array.isArray(block.rows))throw Error('Bloco local inválido.');
+   pages.push(block);data.records.push(...block.rows)
+  }
+ }
+ return {data,pages:{id,k,pages}}
+}
+async function writeLocal(next,finish){
+ const id=uid,k=key,s=salt;
+ const previous=localPages?.id===id&&localPages.k===k?localPages.pages:[];
+ const lookup=new Map(previous.map(b=>[b.rows[0],b])),unused=new Set(previous);
+ const pages=[],writes=[],records=next.records;
+ // Forms replace records on edit. Match by object identity, never just id.
+ const match=i=>{
+  const b=lookup.get(records[i]);
+  return b&&unused.has(b)&&b.rows.every((r,j)=>records[i+j]===r)?b:null
+ };
+ for(let i=0;i<records.length;){
+  const old=match(i);
+  if(old){pages.push(old);unused.delete(old);i+=old.rows.length;continue}
+  const rows=[records[i++]];
+  while(i<records.length&&rows.length<48&&!rows.at(-1).photos?.length&&!match(i)&&!records[i].photos?.length)rows.push(records[i++]);
+  const token=b64(random(18)),block={token,owner:id,rows};
+  pages.push(block);writes.push([token,await seal(block,k,s)])
+ }
+ const {records:ignored,...meta}=next;
+ const pack=await seal({...meta,blocks:pages.map(b=>b.token)},k,s);
+ pack.format='SST2';
+ const tx=(await storage).transaction('accounts','readwrite'),table=tx.objectStore('accounts'),done=transactionDone(tx);
+ try{
+  if(!previous.length)table.delete(pageRange(id));
+  for(const b of unused)table.delete([id,b.token]);
+  for(const [token,value] of writes)table.add(value,[id,token]);
+  table.put(pack,id);
+  if(finish)table.delete(workKey(id))
+ }catch(e){tx.abort();await done.catch(()=>{});throw e}
+ await done;
+ localPages={id,k,pages}
+}
+
 const today=(date=new Date())=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
 function shift(value,n){let date=new Date(value+'T12:00:00');date.setDate(date.getDate()+n);return today(date)}
 function sendFile(name,data,action='save'){
@@ -55,7 +118,7 @@ function schedule(){
 }
 async function automatic(pack){
  if(window.Device?.hasFolder(uid)&&lastBackup()!==today()){
-  sendFile('SST-'+Date.now()+'.sst',enc.encode(JSON.stringify(working?await secureBackup():pack)),'auto');saved('auto.sst')
+  sendFile('SST-'+Date.now()+'.sst',enc.encode(JSON.stringify(working||!pack||pack.format!=='SST1'?await secureBackup():pack)),'auto');saved('auto.sst')
  }
 }
 async function persist(next=db,finishDraft=false,skipAuto=false){
@@ -64,8 +127,7 @@ async function persist(next=db,finishDraft=false,skipAuto=false){
  if(finishDraft){committingDraft=true;clearTimeout(workTimer);await workWrites.catch(()=>{});}
  let pack;
  try{
-  pack=await seal(next,key,salt);
-  if(finishDraft)await storePair(uid,pack,null);else await account(uid,pack);
+  await writeLocal(next,finishDraft);
   db=next;
   if(finishDraft){working=null;lastWorkText='';workGeneration++}
   try{if(!skipAuto)await automatic(pack);schedule()}catch(e){notice('Dados locais salvos. '+e.message)}
@@ -74,8 +136,8 @@ async function persist(next=db,finishDraft=false,skipAuto=false){
 }
 async function folderReady(id){if(id===uid){localStorage.removeItem('backup'+uid);await persist();page('Conta')}}
 async function enter(id,k,p){
- const data=await unseal(p,k);if(await digest(data.email)!==id)throw Error('Conta inválida.');
- uid=id;key=k;salt=p.salt;db=data;await loadWorking();applyPreferences();startSessionHome();
+ const {data,pages}=await readLocal(id,p,k);if(await digest(data.email)!==id)throw Error('Conta inválida.');
+ localPages=pages;uid=id;key=k;salt=p.salt;db=data;await loadWorking();applyPreferences();startSessionHome();
  try{await automatic(p);schedule()}catch(e){notice(e.message)}
 }
 async function unlocked(value,remember=typeof sessionRememberBio!=='undefined'&&sessionRememberBio){
@@ -95,7 +157,7 @@ async function authenticate(mode,form){
  const data=new FormData(form),pass=data.get('pass'),email=data.get('email')?.trim().toLowerCase();
  if(mode==='restore'){
   const p=JSON.parse(await data.get('file').text()),k=await derive(pass,p.salt),d=await unseal(p,k);
-  await validateBackup(d);
+  if(p.format!=='SST1')throw Error('Use um backup completo.');await validateBackup(d);
   const id=await digest(d.email),existing=await account(id);
   if(existing){
    const current=await localPassword();
@@ -122,7 +184,7 @@ async function changePass(form){
  if(pass!==data.get('repeat'))throw Error('Senhas diferentes.');
  await unseal(await account(uid),await derive(data.get('old'),salt));
  const s=b64(random(16)),k=await derive(pass,s),p=await seal(db,k,s);
- await workWrites.catch(()=>{});await storePair(uid,p,working?await seal(working,k,s):null);key=k;salt=s;window.Device?.forgetSession?.();window.Device?.disable(uid);
+ await workWrites.catch(()=>{});await storePair(uid,p,working?await seal(working,k,s):null);localPages=null;key=k;salt=s;window.Device?.forgetSession?.();window.Device?.disable(uid);
  localStorage.removeItem('backup'+uid);page('Conta');notice('Senha alterada. Reative a biometria e gere outro backup.')
 }
 async function validateBackup(d){

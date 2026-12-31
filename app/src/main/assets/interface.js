@@ -6,7 +6,7 @@ function animateIn(el,dx=0){
  if(!reduced()&&el?.animate)el.animate([
   {opacity:.25,transform:'translate('+dx+'px,'+(dx?0:9)+'px) scale(.989)'},
   {opacity:1,transform:'translate(0) scale(1)'}
- ],{duration:260,easing:'cubic-bezier(.2,.75,.2,1)'})
+ ],{duration:185,easing:'cubic-bezier(.2,.75,.2,1)'})
 }
 
 // Ícones de interface seguem o mesmo conjunto de traços em todas as telas.
@@ -51,21 +51,22 @@ function homeView(){
  const now=new Date(),g=routineGroups(),site=(db.cfg.site||'').trim();
  const issue=g.deviations[0],seen=new Set(g.deviations.map(r=>r.id));
  const urgent=[...g.late,...g.today].filter(r=>!seen.has(r.id)), upcoming=[...g.soon,...g.later].filter(r=>!seen.has(r.id));
+ const inspections=homeInspections(),recent=recentFieldRecords().filter(r=>r!==issue&&!urgent.slice(0,2).includes(r)&&r!==upcoming[0]);
  const first=issue?'<div class="priority-block">'+button(icon('NC')+'<span><b>'+html(titleOf(issue))+'</b><small>'+html(ncStage(issue))+'</small></span><em>'+html(issue.f.due?dueText(issue.f.due):'Sem prazo')+'</em>','detail',issue.id,'priority-action')+'</div>':'';
  const pending=first+(g.deviations.length>1?button('Ver mais desvios ('+(g.deviations.length-1)+') '+icon('arrow'),'deviations','all','text-row'):'')+urgent.slice(0,2).map(dueRow).join('')+(urgent.length>2?button('Todos os vencimentos '+icon('arrow'),'allDue','','text-row'):'');
  return '<section class="greeting home-greeting"><h1>Olá, '+html(db.name.trim().split(/\s+/)[0])+'</h1><p>'+html(now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))+(site?' · '+html(site):'')+'</p></section>'+
  '<div class="home-layout"><section class="home-actions"><div class="quick-strip">'+
  [['INS','Inspeção'],['EPI','Entregar EPI'],['DDS','DDS'],['NC','Desvio']].map(([k,t])=>button('<i>'+icon(k)+'</i><span>'+t+'</span>','new',k,'quick-start')).join('')+'</div></section>'+
  recoveryCard()+'<section class="home-priorities"><h2>Precisa de atenção</h2><div class="focus-list">'+(pending||'<div class="quiet-state">'+icon('check')+'<span>Sem pendências urgentes</span></div>')+'</div></section>'+
- '<section class="home-activity"><div id="homePlan">'+dayLink(today())+'</div>'+(homeInspections().length?'<div class="heading"><h2>Continuar inspeção</h2>'+button('Ver todas','inspectionDrafts','','light')+'</div>'+homeInspections().slice(0,1).map(homeWorkRow).join(''):'')+
+ '<section class="home-activity"><div id="homePlan">'+dayLink(today())+'</div>'+(inspections.length?'<div class="heading"><h2>Continuar inspeção</h2>'+button('Ver todas','inspectionDrafts','','light')+'</div>'+inspections.slice(0,1).map(homeWorkRow).join(''):'')+
  (upcoming.length?'<div class="heading"><h2>Próximos vencimentos</h2>'+button('Ver todos','routineDue','soon','light')+'</div>'+upcoming.slice(0,1).map(dueRow).join(''):'')+
  '<div class="heading"><h2>Últimos registros</h2>'+button('Ver todos','searchAll','','light')+'</div>'+
- (recentFieldRecords().length?recentFieldRecords().slice(0,3).map(homeWorkRow).join(''):empty('Seus registros aparecerão aqui.'))+'</section></div>'
+ (recent.length?recent.slice(0,3).map(homeWorkRow).join(''):empty('Seus registros aparecerão aqui.'))+'</section></div>'
 }
 function timelineRecords(list){
  if(!list.length)return empty('Nenhum registro encontrado.');
  const groups=new Map();
- for(const r of list.slice().sort((a,b)=>factOrder(b).localeCompare(factOrder(a)))){const date=r.f.stageDate||r.f.date||'';if(!groups.has(date))groups.set(date,[]);groups.get(date).push(r)}
+ for(const r of list){const date=r.f.stageDate||r.f.date||'';if(!groups.has(date))groups.set(date,[]);groups.get(date).push(r)}
  return [...groups].map(([d,rs])=>'<section class="history-date"><h2>'+html(d===today()?'Hoje':d===shift(today(),-1)?'Ontem':fmt(d)||'Sem data')+'</h2>'+rows(rs)+'</section>').join('')
 }
 

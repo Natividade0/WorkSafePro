@@ -1,5 +1,6 @@
 'use strict';
 const icons={
+ theme:'M21 13A9 9 0 1 1 11 3A8 8 0 0 0 21 13Z',
  search:'M11 3A8 8 0 1 0 11 19A8 8 0 1 0 11 3M17 17L22 22',book:'M12 6Q7 2 2 4V20Q8 18 12 22Q16 18 22 20V4Q17 2 12 6V22',more:'M5 12H5.1M12 12H12.1M19 12H19.1',trash:'M4 6H20M8 6V3H16V6M6 6L7 21H17L18 6M10 10V17M14 10V17',download:'M12 3V16M7 11L12 16L17 11M4 17V21H20V17',share:'M12 16V3M7 8L12 3L17 8M5 12H3V21H21V12H19',edit:'M4 16L16 4L20 8L8 20H4V16M13 7L17 11',restore:'M4 10A8 8 0 1 1 5 18M4 3V10H11',settings:'M12 2V5M12 19V22M2 12H5M19 12H22M5 5L7 7M17 17L19 19M19 5L17 7M7 17L5 19M12 7A5 5 0 1 0 12 17A5 5 0 1 0 12 7',
  forward:'M3 12H21M14 5L21 12L14 19',
  'Início':'M3 10L12 3L21 10V21H15V14H9V21H3Z',
@@ -58,12 +59,16 @@ let sessionRememberBio=false;
 async function run(fn){if(running)return;running=true;try{await fn()}catch(e){if(e instanceof FormIssue){revealFormIssue(e);return}console.error(e);await glassDialog({title:'Não foi possível concluir',message:e.message||'Erro no processamento.',actions:[['cancel','Entendi','primary']]})}finally{running=false;if(draft)queueCheckpoint()}}
 function render(body,hide=false){
  if(lastRemoval){lastRemoval=null;$('#toast').textContent='';$('#toast').classList?.remove('undo-toast')}
+ const transition=$('main').dataset?.view!==view||$('main').dataset?.tab!==tab;
  $('main').oninput=null;$('main').innerHTML=body;window.scrollTo(0,0);
  $('nav').hidden=hide;
- $('nav').innerHTML=hide?'':menuBar();
+ const menu=hide?'':menuBar();
+ if($('nav').innerHTML!==menu)$('nav').innerHTML=menu;
+ for(const id of lists.keys())if(!$('[data-list="'+id+'"]'))lists.delete(id);
+ if($('main').dataset)$('main').dataset.tab=tab;
  $('#banner').innerHTML='';
  if($('main').dataset)$('main').dataset.view=view;
- if($('#record'))$('main').getAnimations?.().forEach(a=>a.cancel());else animateIn($('main'));scheduleUsageTip()
+ if($('#record'))$('main').getAnimations?.().forEach(a=>a.cancel());else if(transition)animateIn($('main'));scheduleUsageTip()
 }
 function login(mode='login'){applyPreferences();
  const reg=mode==='register',restore=mode==='restore';
@@ -97,7 +102,7 @@ function page(name,kind=''){
   s=(team?pageTitle('Equipe','Minha área'):s)+'<div class="bar records-heading">'+(team?'':'<b>Histórico</b>')+button(team?'+ Colaborador':icon('plus')+' Novo',team?'new':'create',team?'COL':'','primary compact')+'</div>'+(!team?recoveryCard():'')+'<div class="search-shell">'+icon('search')+'<input type="search" id="search" placeholder="Buscar pessoa, equipamento ou assunto" aria-label="Buscar registros"></div>'+
   (team?'':'<div class="manage-records">'+button(icon('trash')+' Apagar registros','cleanup','','delete-visible')+'</div><details id="recordFilters"><summary>Filtros e opções</summary><div class="record-filter-line"><select id="kind" aria-label="Categoria"><option value="">Todas as categorias</option>'+options(recordTypes(),kind)+'</select>'+button(icon('more')+' Opções','recordsMenu','','light')+'</div><label>Data do fato<input type="date" id="date"></label><label><input id="all" type="checkbox">Incluir revisões anteriores</label></details>')+'<div id="results"></div>';
 
-  render(s);$('main').oninput=()=>{if($('#results'))refresh()};refresh();return
+  render(s);$('main').oninput=filterInput(()=>{if($('#results')&&!restoringRoute)refresh()});refresh();return
  }else if(name==='Conta'){
   const auto=window.Device?.hasFolder(uid),prefs=db.prefs||{};
   s= pageTitle('Configurações','Minha área')+'<section class="settings-profile"><span class="avatar">'+html(db.name.trim()[0].toUpperCase())+'</span><div><b>'+html(db.name)+'</b><small>'+html(db.email)+'</small></div></section>'+
@@ -120,11 +125,49 @@ function page(name,kind=''){
  }
  render(s)
 }
-let results=[];
+// The complete selection remains available to PDF export; only one page
+// per visible group owns DOM nodes. Drop closures when their screen leaves.
+const lists=new Map(),pageSize=30;
+function paged(id,items,draw){
+ lists.delete(id);
+ if(items.length<=pageSize)return draw(items);
+ const paint=page=>{
+  const start=page*pageSize,end=Math.min(items.length,start+pageSize);
+  return draw(items.slice(start,end))+'<div class="page-step">'+
+   (page?button(icon('back')+' Anterior','turn',id+':'+(page-1)):'<span></span>')+
+   '<small aria-live="polite">'+(start+1)+'–'+end+' de '+items.length+'</small>'+
+   (end<items.length?button('Próxima '+icon('forward'),'turn',id+':'+(page+1)):'<span></span>')+'</div>'
+ };
+ lists.set(id,paint);
+ return '<div data-list="'+id+'" data-index="0">'+paint(0)+'</div>'
+}
+function turnPage(value,restore=false){
+ const [id,index]=value.split(':'),box=$('[data-list="'+id+'"]');
+ if(!box||!lists.has(id))return;
+ box.innerHTML=lists.get(id)(Number(index));box.dataset.index=index;
+ if(!restore){box.scrollIntoView({block:'start'});animateIn(box,6)}
+}
+function filterInput(draw){
+ let timer;
+ return e=>{
+  clearTimeout(timer);
+  if(restoringRoute||e.target.type!=='search'||!e.target.value)return draw();
+  const target=e.target;
+  timer=setTimeout(()=>{if(target.isConnected)draw()},125)
+ }
+}
+let results=[],searchSource,searchKeys=new WeakMap();
 function refresh(){
  const q=normalized($('#search').value),kind=$('#kind')?.value,date=$('#date')?.value;
- results=activeHistory($('#all')?.checked?db.records:latest()).filter(r=>(tab!=='Equipe'||r.t==='COL')&&(!kind||r.t===kind)&&(!date||r.f.date===date)&&recordSearch(r).includes(q));
- $('#results').innerHTML='<small class="result-count">'+results.length+' registro(s)</small>'+timelineRecords(results)
+ if(db.records!==searchSource){searchSource=db.records;searchKeys=new WeakMap()}
+ const matches=r=>{
+  if(!q)return true;
+  if(!searchKeys.has(r))searchKeys.set(r,recordSearch(r));
+  return searchKeys.get(r).includes(q)
+ };
+ results=activeHistory($('#all')?.checked?db.records:latest()).filter(r=>(tab!=='Equipe'||r.t==='COL')&&(!kind||r.t===kind)&&(!date||r.f.date===date)&&matches(r));
+ const sorted=results.slice().sort((a,b)=>factOrder(b).localeCompare(factOrder(a)));
+ $('#results').innerHTML='<small class="result-count">'+results.length+' registro(s)</small>'+paged('history',sorted,timelineRecords)
 }
 // Os registros sem prazo entram na data em que foram feitos. Um prazo
 // sem hora própria não deve herdar a hora em que o lembrete foi cadastrado.
@@ -158,9 +201,9 @@ function calendar(month,selected){
  ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(x=>'<small>'+x+'</small>').join('')+'<span></span>'.repeat(start.getDay())+dayCells+'</div></section>';
  const dayEntries=entries.filter(x=>x.date===pickDate);
  $('#dueList').innerHTML='<h2>'+(pickDate===current?'Hoje':fmt(pickDate))+'</h2>'+dayLink(pickDate)+
- (dayEntries.length?'<div class="timeline">'+dayEntries.map(({r,time})=>
+ (dayEntries.length?'<div class="timeline">'+paged('calendar',dayEntries,part=>part.map(({r,time})=>
  '<div class="event-row"><time>'+(time?html(time):'Dia todo')+'</time>'+
- button(recordArt(r)+'<span>'+html(titleOf(r))+(r.f.person?'<small>'+html(personName(r.f.person))+'</small>':'')+'</span>'+icon('arrow'),'detail',r.id,'deadline')+'</div>').join('')+'</div>':
+ button(recordArt(r)+'<span>'+html(titleOf(r))+(r.f.person?'<small>'+html(personName(r.f.person))+'</small>':'')+'</span>'+icon('arrow'),'detail',r.id,'deadline')+'</div>').join(''))+'</div>':
  button(art('AGE')+'<span>Adicionar lembrete</span>'+icon('plus'),'scheduleDay',pickDate,'deadline'));
  animateIn($('#dueList'))
 }
@@ -193,9 +236,9 @@ function detail(id){
  if(!isTrashed(r)&&r.t==='INS'){const issues=relatedDeviations(r);s+=button('Histórico deste equipamento','assetHistory',r.id,'wide')+button('Guia desta atividade','fgOpen',fieldContext(r.f.equipment),'wide light')+(r.f.result==='Com não conformidades'?button('DDS sobre os riscos observados','ddsFromInspection',r.id,'wide'):'');if(issues.length)s+='<h2>Desvios vinculados</h2>'+issues.map(ncRow).join('')}
  if(r.t==='EPI'&&r.f.person&&get(r.f.person))s+=button('Abrir ficha do colaborador','detail',active('COL').find(x=>samePerson(x.id,r.f.person))?.id||r.f.person,'wide light');
  s+=r.items.map(a=>'<div class="box">'+html(a.text)+'<p>'+html(a.status)+' • '+html(a.note)+(a.action?'<small>Ação corretiva: '+html(a.action)+'</small>':'')+'</p></div>').join('');
- s+=r.photos.map((p,i)=>'<div class="box">'+(p.pdf?button('Salvar '+html(p.name),'attachment',i):button('<img class="pic" src="'+p.data+'" alt="Ampliar evidência">','photo',i,'photo-button'))+'<small>'+html(p.caption)+' • '+html(p.at)+'</small></div>').join('');
- s+=r.signers.map(a=>'<div class="box">'+html(a.name)+' • '+html(a.job)+(a.sig?'<img class="sig" src="'+a.sig+'">':' • Pendente')+'</div>').join('');
- if(r.signature)s+='<small>Responsável</small><img class="sig" src="'+r.signature+'">';
+ s+=r.photos.map((p,i)=>'<div class="box">'+(p.pdf?button('Salvar '+html(p.name),'attachment',i):button('<img loading="lazy" decoding="async" class="pic" src="'+p.data+'" alt="Ampliar evidência">','photo',i,'photo-button'))+'<small>'+html(p.caption)+' • '+html(p.at)+'</small></div>').join('');
+ s+=r.signers.map(a=>'<div class="box">'+html(a.name)+' • '+html(a.job)+(a.sig?'<img loading="lazy" decoding="async" class="sig" src="'+a.sig+'">':' • Pendente')+'</div>').join('');
+ if(r.signature)s+='<small>Responsável</small><img loading="lazy" decoding="async" class="sig" src="'+r.signature+'">';
  s+='<details><summary>Conferir integridade local (não certifica autoria ou data)</summary><small>'+html(r.hash)+'</small>'+button('Comparar conteúdo do QR','qr')+'</details>';render(s)
 }
 async function backPage(){
@@ -218,6 +261,7 @@ async function backPage(){
 }
 function nativeBack(){if(fieldD()?.open)return fieldBack();if($('#guide')?.open)return closeGuide(false);if($('#ddsPresentation')?.open)return closePresentation();if(dismissGlass||$('#sheet').open||$('#inspection').open||$('#basic').open)return backPage();return run(backPage)}
 async function act(a,v){
+ if(a==='turn')return turnPage(v);
  if(a.startsWith('fg'))return db?fieldAction(a,v):undefined;
  if(a==='hideAlert'){const el=$('#sheet .alert-banner')||$('#banner .alert-banner');el?.remove();return}
  if(a==='evidence'){const el=$('#sources');el.hidden=!el.hidden;return}
@@ -245,7 +289,7 @@ async function act(a,v){
  case 'restoreTrash':return restoreTrash(v);
  case 'eraseDraft':return eraseDraft(v);
  case 'recordOptions':return recordOptions(get(v));
- case 'recordsMenu':return showSheet('Registros',button('Selecionar para apagar','cleanup','','sheet-link')+button('PDF dos resultados','batch','','sheet-link')+button('Verificar PDF / ZIP','verify','','sheet-link')+button('Lixeira e arquivados','trashPage','','sheet-link')+button('Diário do TST','diary','','sheet-link'));
+ case 'recordsMenu':return showSheet('Registros',button('PDF dos resultados','batch','','sheet-link')+button('Verificar PDF / ZIP','verify','','sheet-link')+button('Lixeira e arquivados','trashPage','','sheet-link')+button('Diário do TST','diary','','sheet-link'));
  case 'quantity':return changeQuantity(v);
  case 'removeFirstDelivery':return removeFirstDelivery();
  case 'undoFirstDelivery':return undoFirstDelivery();
@@ -366,7 +410,7 @@ async function act(a,v){
  case 'scheduleDay':if(!await allowNewForm())return;view='form';startForm('AGE');$('#record').elements.due.value=v;syncConditionalFields();return;
  case 'pdf':case 'share':case 'preview':return report([current],a==='pdf'?'save':a);
  case 'dailyPdf':{const list=latest().filter(r=>r.final&&!r.archived&&!['COL','OBR'].includes(r.t)&&r.f.date===today());if(!list.length)throw Error('Não há registros finalizados para hoje.');return report(list,v==='save'?'save':'preview',{daily:today()})}
- case 'batch':if(!results.length)throw Error('Sem resultados.');return report(results,'save');
+ case 'batch':refresh();if(!results.length)throw Error('Sem resultados.');return report(results,'save');
  case 'attachment':return sendFile('Anexo-'+Date.now()+'.pdf',bytes(current.photos[+v].data));
  case 'verify':{const file=document.createElement('input');file.type='file';file.accept='application/pdf,application/zip,.zip';file.onchange=()=>run(async()=>{const f=file.files[0];if(!f)return;const signature=new Uint8Array(await f.slice(0,4).arrayBuffer());return signature[0]===80&&signature[1]===75?verifyEvidenceZip(f):verify(f)});file.click();return}
  case 'qr':{

@@ -211,6 +211,8 @@ async function test(){
  detail(legacy.id);assert(!nodes.main.innerHTML.includes('data-act="edit"'));const savedShowSheet=showSheet;let opts='';showSheet=(title,body)=>{opts=body};recordOptions(legacy);showSheet=savedShowSheet;assert(opts.includes('data-act="preview"'));
  if(process.env.LOGO){await report([legacy]);assert(captured.at(-1).length>1000)}
  // Save and clear the autosave within one transaction. Simulate transaction failure.
+ // Node mock has no IndexedDB. The real paged adapter runs in tests/load.js.
+ writeLocal=async(next,finish)=>{const p=await seal(next,key,salt);if(finish)await storePair(uid,p,null);else await account(uid,p)};
  persist=originalPersist;
  let fail=false;storePair=async(id,p,w)=>{if(fail)throw Error('disco indisponível');memory.set(id,p);if(w)memory.set(workKey(id),w);else memory.delete(workKey(id))};
  startForm('DDS');fill({title:'Antes',body:'Texto',duration:'10'});await flushCheckpoint();

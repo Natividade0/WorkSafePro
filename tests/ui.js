@@ -181,14 +181,16 @@
   }
   page('Ferramentas');const originalPersist=persist;persist=async next=>{db=next};
   page('Início');await click('#homePlan [data-act=fgDay]');
-  await click('[name=planActivity][value=high]');await click('[name=planActivity][value=lift]');await click('[data-act=fgSaveDay]');
-  expect(planAt(today()).length===2&&$('#fieldBody').textContent.includes('Conferir em conjunto'),'planejamento cruzado');fits('meu dia');
+  await click('[name=planActivity][value=high]');await click('[name=planActivity][value=lift]');await click('[name=planActivity][value=belt]');await click('[data-act=fgSaveDay]');
+  expect(planAt(today()).length===3&&$('#fieldBody').textContent.includes('Conferir em conjunto'),'planejamento cruzado');fits('meu dia');
+  expect($('#fieldBody').scrollHeight<innerHeight*1.5,'resumo compacto');
+  await click('#fieldBody .field-fold summary');await click('.plan-links [data-act=fgQuick]');await click('#fieldGuide .norm-back');expect($('#fieldBody .field-fold').open,'preserva atividade expandida');
   await click('#fieldGuide [data-act=fgClose]');page('Agenda');expect($('#dueList').textContent.includes('Solda em altura'),'agenda integrada');page('Ferramentas');
   await click('nav [data-act=fgRootOpen]');expect($('#fieldGuide').open,'guia na navegação');expect($('#fieldGuide .field-shortcuts')&&$('#fieldGuide [data-act=fgGlossary]'),'consulta por atividade e glossário');fits('guia');await click('#fieldGuide [data-act=fgGlossary]');expect($('#glossarySearch'),'glossário aberto');await click('#fieldGuide [data-act=fgBack]');
   $('#fieldSearch').value='solda em altura';$('#fieldSearch').dispatchEvent(new Event('input'));expect($('#fieldResults [data-act=fgQuick]')?.dataset.v==='weld'&&$('#fieldResults [data-v=height]'),'busca composta: solda e altura');$('#fieldSearch').value='lixadeira';$('#fieldSearch').dispatchEvent(new Event('input'));expect($('#fieldResults').textContent.includes('Quando interromper')&&$('#fieldResults').textContent.includes('Corte e lixamento'),'consulta imediata');
   await click('#fieldGuide [data-act=fgFavorite]');expect(fieldStudy().favorites.includes('grinder'),'favorito');
-  await click('#fieldGuide [data-act=fgLesson]');expect(fieldStudy().last==='grinder'&&$('#fieldBody').textContent.includes('Limites da competência'),'aula e histórico');$('#fieldBody').scrollTop=240;fieldRememberPosition();const savedY=fieldStudy().positions.grinder;expect(savedY>0,'posição de leitura registrada');await click('#fieldGuide [data-act=fgBack]');await click('#fieldGuide [data-act=fgLesson]');expect(Math.abs($('#fieldBody').scrollTop-savedY)<3,'retoma ponto de leitura');
-  await click('#fieldGuide [data-act=fgComplete]');expect(fieldStudy().completed.includes('grinder'),'conclusão');
+  await click('#fieldGuide [data-act=fgLesson]');await click('[data-act=fgChapter]');changeChapter(4);expect(fieldStudy().last==='grinder'&&$('#fieldBody').textContent.includes('Limites da competência'),'aula e histórico');$('#fieldBody').scrollTop=240;fieldRememberPosition();const savedY=fieldStudy().positions.grinder;expect(savedY>0,'posição de leitura registrada');await click('#fieldGuide [data-act=fgBack]');await click('#fieldGuide [data-act=fgLesson]');expect(Math.abs($('#fieldBody').scrollTop-savedY)<3,'retoma ponto de leitura');
+  expect(chapter===4,'retoma capítulo');await click('[data-act=fgChapter]');await click('#fieldGuide [data-act=fgComplete]');expect(fieldStudy().completed.includes('grinder'),'conclusão');
   await click('#fieldGuide [data-act=fgTheme]');expect($('#fieldGuide').dataset.theme==='dark'&&document.documentElement.dataset.theme==='light','tema de leitura escuro isolado');
   await click('#fieldGuide [data-act=fgTab][data-v=norms]');await click('#fieldGuide [data-act=fgNorm][data-v="10"]');expect($('#fieldBody').textContent.includes('31/05/2027'),'versão e transição NR10');await click('#fieldGuide [data-act=fgBack]');expect($('#fieldGuide [data-act=fgNorm][data-v="10"]'),'botão voltar da NR');
   $('#fieldBody').scrollTop=190;const listY=$('#fieldBody').scrollTop;

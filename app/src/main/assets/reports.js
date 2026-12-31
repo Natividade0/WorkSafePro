@@ -22,6 +22,11 @@ async function report(records,action,context={}){
  const {PDFDocument,StandardFonts,rgb}=PDFLib;
  const pdf=await PDFDocument.create(),plain=await pdf.embedFont(StandardFonts.Helvetica),bold=await pdf.embedFont(StandardFonts.HelveticaBold);
  pdf.setTitle(context.daily?'Relatório diário de atividades • SST Campo':records.length===1?types[records[0].t]:'Central de documentos • SST Campo');
+ const embedded=new Map();
+ async function picture(data){
+  if(!embedded.has(data))embedded.set(data,await (data.startsWith('data:image/png')?pdf.embedPng(data):pdf.embedJpg(data)));
+  return embedded.get(data)
+ }
  const ink=rgb(.075,.125,.2),muted=rgb(.28,.34,.42),pale=rgb(.94,.96,.98),white=rgb(1,1,1);
  let pg,y,pageNo=0;const logos=new Map(),annexes=[],annexNames=new Map();
  const clean=s=>String(s).replace(/\t/g,'    ').replace(/[^\x20-\x7e\xa0-\xff•—–“”’…]/gu,'?');
@@ -33,7 +38,7 @@ async function report(records,action,context={}){
    let row='';
    for(let word of clean(para).split(' ')){
     if(font.widthOfTextAtSize(row+' '+word,size)>width&&row){result.push(row);row=''}
-    for(let char of word){if(font.widthOfTextAtSize(row+char,size)>width){result.push(row);row=''}row+=char}
+    if(font.widthOfTextAtSize(word,size)<=width)row+=word;else for(let char of word){if(font.widthOfTextAtSize(row+char,size)>width){result.push(row);row=''}row+=char}
     row+=(row?' ':'')
    }
    result.push(row.trim())
@@ -149,7 +154,7 @@ async function report(records,action,context={}){
     if(height>540)throw Error('Revise os dados do participante.');
     if(y+height>735){next();head()}
     cols.forEach((col,i)=>col.forEach((v,j)=>line(v,[42,223,344][i],y+10+12*j,9)));
-    if(s.sig)place(await pdf.embedPng(s.sig),433,y+3,113,48);else line('Pendente',440,y+12,9);
+    if(s.sig)place(await picture(s.sig),433,y+3,113,48);else line('Pendente',440,y+12,9);
     y+=height;box(36,y,523,1,pale)
    }
   }
@@ -157,12 +162,12 @@ async function report(records,action,context={}){
    y+=15;space(r.photos[0].pdf?65:298);band('EVIDÊNCIAS    /    FOTOS E ANEXOS');
    for(const [i,p] of r.photos.entries()){
     let attachedName='';
-    if(!p.pdf){space(265);box(36,y,523,220,pale);place(await (p.data.startsWith('data:image/png')?pdf.embedPng(p.data):pdf.embedJpg(p.data)),40,y+4,515,212);y+=223}else{const raw=bytes(p.data),sha=await digest(raw);attachedName=annexNames.get(sha)||'';if(!attachedName){attachedName=pdfSegment(r.code)+'-R'+r.rev+'-Anexo-'+(i+1)+'.pdf';await pdf.attach(raw,attachedName,{mimeType:'application/pdf',description:'Anexo original recebido: '+String(p.name||'PDF')});annexes.push({raw,name:attachedName});annexNames.set(sha,attachedName)}}
+    if(!p.pdf){space(265);box(36,y,523,220,pale);place(await picture(p.data),40,y+4,515,212);y+=223}else{const raw=bytes(p.data),sha=await digest(raw);attachedName=annexNames.get(sha)||'';if(!attachedName){attachedName=pdfSegment(r.code)+'-R'+r.rev+'-Anexo-'+(i+1)+'.pdf';await pdf.attach(raw,attachedName,{mimeType:'application/pdf',description:'Anexo original recebido: '+String(p.name||'PDF')});annexes.push({raw,name:attachedName});annexNames.set(sha,attachedName)}}
     field((p.pdf?'Anexo ':'Foto ')+(i+1),[p.pdf?p.name+' (arquivo incorporado: '+attachedName+'; cópia visual ao final quando legível)':'',p.caption,'Inclusão em '+p.at].filter(Boolean).join('\n'));y+=10
    }
   }
   space(110);y+=10;band('RESPONSÁVEL PELO REGISTRO');
-  if(r.signature)place(await pdf.embedPng(r.signature),37,y,113,48);else fit('Sem assinatura',37,y+20,118,8,plain,muted);
+  if(r.signature)place(await picture(r.signature),37,y,113,48);else fit('Sem assinatura',37,y+20,118,8,plain,muted);
   fit(r.f.owner,165,y+7,380,11,bold);fit(cfg.registry||'Registro interno',165,y+25,370,9,plain,muted);
   pages.forEach((p,i)=>{pg=p;line('Página '+(i+1)+' de '+pages.length+'    •    '+(r.final?'Controle documental':'RASCUNHO • NÃO FINALIZADO'),36,807,8,bold,muted)})
  }

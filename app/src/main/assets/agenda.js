@@ -24,13 +24,13 @@ let dueFilter='all';
 function dueCenter(kind='all'){
  view='due';tab='Agenda';dueFilter=kind;
  render(pageTitle('Central de prazos')+dueSummary()+'<label>Filtrar prazos<select id="dueFilter"><option value="all">Todos</option>'+options(Object.entries(dueGroupLabels),kind)+'</select></label><input type="search" id="dueSearch" placeholder="Buscar prazo ou colaborador"><div id="dueResults"></div>');
- $('#dueFilter').value=kind;$('#dueFilter').onchange=()=>{dueFilter=$('#dueFilter').value;drawDueCenter()};$('#dueSearch').oninput=drawDueCenter;drawDueCenter()
+ $('#dueFilter').value=kind;$('#dueFilter').onchange=()=>{dueFilter=$('#dueFilter').value;drawDueCenter()};$('#dueSearch').oninput=filterInput(drawDueCenter);drawDueCenter()
 }
 function drawDueCenter(){
  const g=dueGroups(),q=normalized($('#dueSearch').value);
  $('#dueResults').innerHTML=Object.keys(g).filter(k=>dueFilter==='all'||dueFilter===k).map(k=>{
   const list=g[k].filter(r=>normalized(titleOf(r)+' '+(r.f.person?personName(r.f.person):'')+' '+r.code).includes(q));
-  return '<h2>'+dueGroupLabels[k]+' <small class="count-label">'+list.length+'</small></h2>'+(list.length?list.map(r=>r.t==='NC'?ncRow(r):k==='unscheduled'||k==='done'?row(r):dueRow(r)).join(''):empty('Nenhum registro.'))
+  return '<h2>'+dueGroupLabels[k]+' <small class="count-label">'+list.length+'</small></h2>'+(list.length?paged('due'+k,list,part=>part.map(r=>r.t==='NC'?ncRow(r):k==='unscheduled'||k==='done'?row(r):dueRow(r)).join('')):empty('Nenhum registro.'))
  }).join('')
 }
 const normalized=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();

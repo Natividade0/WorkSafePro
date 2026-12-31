@@ -38,7 +38,7 @@ const fmt=s=>s?s.split('-').reverse().join('/'):'—';
 const latest=()=>{const replaced=new Set(db.records.filter(r=>r.final&&r.prev).map(r=>r.prev));return activeHistory(db.records.filter(r=>!replaced.has(r.id)))};
 const active=t=>latest().filter(r=>r.t===t&&r.final&&!r.archived);
 const pending=()=>deadlineRecords().filter(r=>validDate(r.f.due)&&!r.archived&&!doneState(r)).sort((a,b)=>a.f.due.localeCompare(b.f.due));
-const get=id=>db.records.find(r=>r.id===id);
+const get=id=>id?db.records.find(r=>r.id===id):undefined;
 const personName=id=>{let r=get(id);return r?r.f.name+(r.f.reg?' • '+r.f.reg:''):id};
 const fieldValue=(k,v)=>k==='person'?personName(v):v;
 const stockKey=f=>f.item.trim().toLowerCase()+' • '+f.ca.trim();

@@ -11,12 +11,12 @@ const fieldLocalKey=()=>String(uid||'local')+':field-navigation';
 function fieldLocal(){try{return JSON.parse(localStorage.getItem(fieldLocalKey())||'{}')||{}}catch(e){return {}}}
 function fieldStudy(){
  const base=validFieldStudy(db?.fieldStudy)?db.fieldStudy:fieldDefault(),local=fieldLocal();
- const merged={...base,positions:{...(base.positions||{}),...(local.positions||{})},recent:local.recent||base.recent||[]};
+ const merged={...base,positions:{...(base.positions||{}),...(local.positions||{})},chapters:local.chapters||base.chapters||{},recent:local.recent||base.recent||[]};
  return validFieldStudy(merged)?merged:base
 }
 function fieldLocalUpdate(next){try{localStorage.setItem(fieldLocalKey(),JSON.stringify({...fieldLocal(),...next}))}catch(e){}}
 function fieldRememberConsult(id){if(!fieldById(id))return;fieldLocalUpdate({recent:[id,...(fieldStudy().recent||[]).filter(x=>x!==id)].slice(0,19)})}
-function fieldRememberPosition(){if(fieldView==='lessons'&&fieldById(fieldLessonId)&&$('#fieldBody'))fieldLocalUpdate({positions:{...fieldStudy().positions,[fieldLessonId]:Math.max(0,Math.round($('#fieldBody').scrollTop))}})}
+function fieldRememberPosition(){if(fieldView==='lessons'&&fieldById(fieldLessonId)&&$('#fieldBody'))fieldLocalUpdate({chapters:{...fieldLocal().chapters,[fieldLessonId]:chapter},positions:{...fieldStudy().positions,[fieldLessonId]:Math.max(0,Math.round($('#fieldBody').scrollTop))}})}
 async function fieldSave(changes){const next={...fieldStudy(),...changes};if(!validFieldStudy(next))throw Error('Não foi possível atualizar o estudo.');await persist({...db,fieldStudy:next})}
 const fieldAliases={
  grinder:['troca de disco','trocar disco','disco de corte','disco de desbaste','esmeril','lixamento','esmerilhadeira','lixadeira'],
@@ -137,24 +137,21 @@ function fieldScene(scene,safe=false){
 let fieldView='quick',fieldLessonId='',fieldQuery='',fieldQuizId='',fieldResponse=null,fieldStack=[],fieldResume=false,fieldRoot=false;
 const fieldD=()=>$('#fieldGuide');
 function fieldHeader(){
- if(fieldView==='norms'){
-  const label=fieldLessonId?'NR-'+String(fieldLessonId).padStart(2,'0'):'Normas';
-  return '<header class="field-head norm-head">'+button(icon('back')+' Voltar','fgBack','','norm-back')+'<div><h1>'+html(label)+'</h1></div>'+button((fieldStudy().theme==='dark'?'☀':'◐')+'<span class="sr">Alternar tema</span>','fgTheme','','icon-control')+button(icon('x')+'<span class="sr">Fechar guia</span>','fgClose','','icon-control')+'</header>'
- }
- return '<header class="field-head">'+button(icon('back')+'<span class="sr">Voltar</span>','fgBack','','close')+'<div><h1>Guia de Campo</h1></div>'+button(fieldStudy().theme==='dark'?'☀':'◐','fgTheme','','icon-control')+button(icon('x')+'<span class="sr">Fechar guia e retornar</span>','fgClose','','close')+'</header>'
+ const label=fieldView==='norms'?(fieldLessonId?'NR-'+String(fieldLessonId).padStart(2,'0'):'Normas'):fieldView==='day'?'Meu dia':'Guia de Campo';
+ return '<header class="field-head norm-head">'+button(icon('back')+' Voltar','fgBack','','norm-back')+'<div><h1>'+html(label)+'</h1></div>'+button(icon('theme')+'<span class="sr">Alternar tema</span>','fgTheme','','icon-control')+button(icon('x')+'<span class="sr">Fechar guia</span>','fgClose','','icon-control')+'</header>'
 }
 function fieldBottomNav(){
  return fieldRoot?'<nav class="field-bottom-nav" aria-label="Navegação principal">'+[['Início','Início'],['Registros','Registros'],['Agenda','Agenda'],['book','Guia']].map(([i,t])=>button(icon(i)+t,'fgRootNav',t,t==='Guia'?'active':'')).join('')+'</nav>':''
 }
-function fieldSnapshot(){return {expanded:Array.from($('#fieldBody')?.querySelectorAll?.('details')||[],el=>el.open),day:planDate,picking:planPicking,view:fieldView,id:fieldLessonId,query:fieldQuery,quiz:fieldQuizId,response:fieldResponse,y:$('#fieldBody')?.scrollTop||0}}
+function fieldSnapshot(){return {chapter,choices:Array.from(fieldD()?.querySelectorAll?.('[name=planActivity]:checked')||[],el=>el.value),expanded:Array.from($('#fieldBody')?.querySelectorAll?.('details')||[],el=>el.open),day:planDate,picking:planPicking,view:fieldView,id:fieldLessonId,query:fieldQuery,quiz:fieldQuizId,response:fieldResponse,y:$('#fieldBody')?.scrollTop||0}}
 function fieldPush(){fieldRememberPosition();fieldStack.push(fieldSnapshot())}
 function fieldBack(){
  fieldRememberPosition();
  if(!fieldStack.length){if(fieldView==='quick'&&fieldQuery&&fieldLessonId){fieldLessonId='';fieldQuery='';return paintFieldGuide()}return closeFieldGuide()}
- const prev=fieldStack.pop();planDate=prev.day;planPicking=prev.picking;fieldView=prev.view;fieldLessonId=prev.id;fieldQuery=prev.query;fieldQuizId=prev.quiz;fieldResponse=prev.response;paintFieldGuide();$('#fieldBody').querySelectorAll?.('details').forEach((el,i)=>el.open=!!prev.expanded[i]);$('#fieldBody').scrollTop=prev.y
+ const prev=fieldStack.pop();chapter=prev.chapter;planDate=prev.day;planPicking=prev.picking;fieldView=prev.view;fieldLessonId=prev.id;fieldQuery=prev.query;fieldQuizId=prev.quiz;fieldResponse=prev.response;paintFieldGuide();fieldD().querySelectorAll?.('[name=planActivity]').forEach(el=>el.checked=prev.choices.includes(el.value));$('#fieldBody').querySelectorAll?.('details').forEach((el,i)=>el.open=!!prev.expanded[i]);$('#fieldBody').scrollTop=prev.y
 }
 function fieldNav(){
- return '<nav class="field-nav" aria-label="Seções do Guia">'+[['quick','Consulta'],['lessons','Aprender'],['norms','Normas']].map(([k,t])=>button(t,'fgTab',k,(fieldView===k||k==='lessons'&&['quiz','study'].includes(fieldView))?'selected':'')).join('')+'</nav>'
+ return '<nav class="field-nav" aria-label="Seções do Guia">'+[['quick','Consultar'],['day','Planejar'],['lessons','Estudar'],['norms','Normas']].map(([k,t])=>button(t,k==='day'?'fgDay':'fgTab',k==='day'?today():k,(fieldView===k||k==='lessons'&&['quiz','study'].includes(fieldView))?'selected':'')).join('')+'</nav>'
 }
 function fieldLearningNav(){
  return '<div class="field-extra-nav">'+button('Aulas','fgTab','lessons',fieldView==='lessons'?'primary':'')+button('Simulações','fgTab','quiz',fieldView==='quiz'?'primary':'')+button('Meu estudo','fgTab','study',fieldView==='study'?'primary':'')+'</div>'
@@ -178,10 +175,9 @@ const fieldCardName={height:'Trabalho em altura',weld:'Soldagem',grinder:'Corte 
 function fieldQuickHome(){
  const s=fieldStudy();
  const recent=(s.recent||[]).filter(fieldById),featured=recent.length?fieldById(recent[0]):null;
- const section=(name,ids)=>ids.length?'<h2>'+name+'</h2><div class="field-shortcuts">'+ids.map(id=>{const l=fieldById(id);return l?button(ddsPicture(l.artCode,'field-mini')+'<span>'+html(fieldCardName[id]||l.title)+'</span>'+icon('arrow'),'fgQuick',id,'field-shortcut'):''}).join('')+'</div>':'';
+ const section=(name,ids)=>ids.length?(name?'<h2>'+name+'</h2>':'')+'<div class="field-shortcuts">'+ids.map(id=>{const l=fieldById(id);return l?button(ddsPicture(l.artCode,'field-mini')+'<span>'+html(fieldCardName[id]||l.title)+'</span>'+icon('arrow'),'fgQuick',id,'field-shortcut'):''}).join('')+'</div>':'';
  const featuredCard=featured?button(icon('book')+'<div><small>'+html(recent.length?'Última consulta':featured.group)+'</small><b>'+html(featured.title)+'</b><small>Consultar ficha '+icon('arrow')+'</small></div>','fgQuick',featured.id,'field-feature'):'';
- const route=(i,t,sub,a,v='')=>button(icon(i)+'<span><b>'+t+'</b><small>'+sub+'</small></span>'+icon('arrow'),a,v,'row library-route');
- return dayLink(today())+featuredCard+'<h2>Biblioteca</h2><details class="library-list"><summary>'+icon('search')+' Consulta rápida</summary>'+section('Por atividade',fieldPrimary)+'</details>'+route('book','Aprender','Aulas e exercícios','fgTab','lessons')+route('Registros','Normas','Biblioteca de NRs','fgTab','norms')+'<details class="library-list"><summary>'+icon('check')+' Favoritos</summary>'+(section('Fichas salvas',s.favorites)||empty('Nenhuma ficha salva.'))+'</details>'+
+ return featuredCard+'<details class="library-list" '+(!featured?'open':'')+'><summary>'+icon('search')+' Por atividade</summary>'+section('',fieldPrimary)+'</details>'+'<details class="library-list"><summary>'+icon('check')+' Favoritos</summary>'+(section('Fichas salvas',s.favorites)||empty('Nenhuma ficha salva.'))+'</details>'+
  '<details class="field-panel"><summary>Outras atividades e fundamentos</summary>'+fieldList(fieldLessons.filter(l=>!fieldPrimary.includes(l.id)))+'</details>'+
  button(icon('book')+'<span><b>Glossário industrial ilustrado</b><small>Equipamentos e termos de campo</small></span>'+icon('arrow'),'fgGlossary','','row field-list-row')
 }
@@ -220,22 +216,34 @@ function fieldQuick(l){
  fieldFold('Normas relacionadas',fieldRefs(l))+
  (!draft?button('Registrar desvio observado','fgReport',l.id,'wide light'):'')+button('Estudar o assunto completo '+icon('forward'),'fgLesson',l.id,'primary wide')
 }
-function fieldLessonBody(l){
+let chapter=0;
+const chapterNames=['Atividade','Riscos e prevenção','Inspeção visual','Proteção e intervenção','Orientação e limites','Exemplo e normas'];
+function chapterContent(l){
  const done=fieldStudy().completed.includes(l.id);
- return fieldTopicTop(l)+fieldBlock('Entenda a atividade',fieldText(l.intro))+lookCloser(l)+
- (l.id==='height'?ddsPendulum()+ddsClearance():'')+
- fieldBlock('Perigos e consequências',fieldBullets(l.risks)+fieldText(l.consequences))+
- fieldBlock('Como prevenir',fieldBullets(l.prevention))+
- fieldBlock('Inspeção em campo',fieldBullets(l.inspection))+
- '<section class="field-compare"><div class="field-panel field-good"><h2>'+icon('check')+' Condição adequada</h2>'+(fieldScene(l.visual,true)||ddsPicture(l.artCode,'field-compare-art'))+fieldText(l.correct)+'</div><div class="field-panel field-critical"><h2>'+icon('NC')+' Condição a corrigir</h2>'+(fieldScene(l.visual)||'<div class="field-symbol">'+art('NC')+'</div>')+fieldText(l.incorrect)+'</div></section><small>Ilustrações conceituais: as imagens não certificam conformidade e não substituem avaliação local.</small>'+
- fieldBlock('EPIs e EPCs',fieldText(l.ppe))+fieldBlock('Quando interromper a exposição',fieldText(l.stop),'field-critical')+
- situationList(l,true)+fieldBlock('Como orientar o trabalhador',fieldText(l.orient)+fieldFold('Se houver resistência',fieldText('“Entendo a urgência. Vamos conferir juntos o que pode atingir a equipe e quem consegue resolver isso agora?” Descreva o fato sem julgamento. Se o risco persistir, mantenha a orientação de afastamento, acione a liderança e siga a resposta prevista para o local.')))+
- fieldBlock('Limites da competência',fieldText(l.limit))+
- fieldBlock('Exemplo de campo — situação hipotética',fieldText(l.scenario)+button('Praticar decisão','fgQuiz','q-'+l.id,'primary wide'))+
+ return [()=>fieldBlock('Entenda a atividade',fieldText(l.intro))+lookCloser(l)+
+ (l.id==='height'?ddsPendulum()+ddsClearance():''),
+ ()=>fieldBlock('Perigos e consequências',fieldBullets(l.risks)+fieldText(l.consequences))+
+ fieldBlock('Como prevenir',fieldBullets(l.prevention)),
+ ()=>fieldBlock('Inspeção em campo',fieldBullets(l.inspection))+
+ '<section class="field-compare"><div class="field-panel field-good"><h2>'+icon('check')+' Condição adequada</h2>'+(fieldScene(l.visual,true)||ddsPicture(l.artCode,'field-compare-art'))+fieldText(l.correct)+'</div><div class="field-panel field-critical"><h2>'+icon('NC')+' Condição a corrigir</h2>'+(fieldScene(l.visual)||'<div class="field-symbol">'+art('NC')+'</div>')+fieldText(l.incorrect)+'</div></section><small>Ilustrações conceituais: as imagens não certificam conformidade e não substituem avaliação local.</small>',
+ ()=>fieldBlock('EPIs e EPCs',fieldText(l.ppe))+fieldBlock('Quando interromper a exposição',fieldText(l.stop),'field-critical'),
+ ()=>situationList(l,true)+fieldBlock('Como orientar o trabalhador',fieldText(l.orient)+fieldFold('Se houver resistência',fieldText('“Entendo a urgência. Vamos conferir juntos o que pode atingir a equipe e quem consegue resolver isso agora?” Descreva o fato sem julgamento. Se o risco persistir, mantenha a orientação de afastamento, acione a liderança e siga a resposta prevista para o local.')))+
+ fieldBlock('Limites da competência',fieldText(l.limit)),
+ ()=>fieldBlock('Exemplo de campo — situação hipotética',fieldText(l.scenario)+button('Praticar decisão','fgQuiz','q-'+l.id,'wide light'))+
  fieldBlock('Normas relacionadas',fieldRefs(l)+'<small>Resumo educativo · consulte versão e aplicação na biblioteca.</small>')+
  (['posture','approach'].includes(l.id)?fieldBlock('Fonte sobre as atribuições',fieldText('Portaria MTP 671/2021, arts. 129 e 130; compilação oficial de 08/12/2026.')+button('Copiar referência','fgCopy',fieldTSTSource,'light')):'')+
- button(done?'✓ Aula concluída':'Marcar aula como concluída','fgComplete',l.id,'primary wide')+
- button('Voltar às aulas','fgTab','lessons','wide light')
+ button(done?'✓ Aula concluída':'Marcar aula como concluída','fgComplete',l.id,'primary wide')
+ ][chapter]()+ (chapter<chapterNames.length-1?button('Próximo capítulo '+icon('forward'),'fgChapter',chapter+1,'wide primary'):'')
+}
+function fieldLessonBody(l){
+ return fieldTopicTop(l)+'<div class="chapter-bar"><select aria-label="Capítulo da aula" id="chapterSelect">'+options(chapterNames.map((name,i)=>[String(i),(i+1)+'/'+chapterNames.length+' · '+name]),String(chapter))+'</select><div class="field-rail"><i style="width:'+100*(chapter+1)/chapterNames.length+'%"></i></div></div><article id="chapterText">'+chapterContent(l)+'</article>'
+}
+function changeChapter(i){
+ if(!Number.isInteger(i)||!chapterNames[i]||!$('#chapterText'))return;
+ chapter=i;$('#chapterSelect').value=String(i);
+ $('.chapter-bar i').style.width=100*(i+1)/chapterNames.length+'%';
+ $('#chapterText').innerHTML=chapterContent(fieldById(fieldLessonId));
+ $('#fieldBody').scrollTop=0;fieldRememberPosition();animateIn($('#chapterText'),8)
 }
 function fieldNormBody(n){
  return '<section class="field-hero"><div><em>Biblioteca normativa</em><h2>NR-'+String(n.num).padStart(2,'0')+' · '+html(n.title)+'</h2><small>'+html(n.version)+'</small></div>'+art('DOC')+'</section>'+
@@ -278,10 +286,11 @@ function paintFieldGuide(){
   const n=fieldNorm(fieldLessonId);body=n?fieldNormBody(n):'<p class="field-lead">Resumos para consulta offline, com versões e fontes oficiais verificadas em 30/12/2026. Não são cópia integral das NRs.</p>'+fieldNorms.map(n=>button('<span class="field-nr">'+String(n.num).padStart(2,'0')+'</span><span><b>'+html(n.title)+'</b><small>'+html(n.version)+'</small></span>'+icon('arrow'),'fgNorm',n.num,'row field-list-row')).join('')
  }else if(fieldView==='quiz'){body=fieldQuizId?fieldQuizBody(fieldQuizById(fieldQuizId)):fieldQuizList()}
  else if(fieldView==='glossary')body=fieldGlossary();else body=fieldStudyBody();
- d.innerHTML=fieldHeader()+(fieldView==='quick'&&!fieldLessonId?'':fieldNav())+'<div class="field-body" id="fieldBody">'+(['lessons','study','quiz'].includes(fieldView)&&!fieldLessonId&&!fieldQuizId?fieldLearningNav():'')+body+'<p class="field-footer-note">Conteúdo educativo offline · edição 30/12/2026. Não substitui capacitação, procedimentos, análise local, autorizações ou profissionais qualificados. Não use o aparelho em local que proíba dispositivos eletrônicos.</p></div>'+fieldBottomNav();
+ d.innerHTML=fieldHeader()+fieldNav()+'<div class="field-body" id="fieldBody">'+(['lessons','study','quiz'].includes(fieldView)&&!fieldLessonId&&!fieldQuizId?fieldLearningNav():'')+body+'<p class="field-footer-note">Conteúdo educativo offline · edição 30/12/2026. Não substitui capacitação, procedimentos, análise local, autorizações ou profissionais qualificados. Não use o aparelho em local que proíba dispositivos eletrônicos.</p></div>'+fieldBottomNav();
+ if($('#chapterSelect'))$('#chapterSelect').onchange=e=>changeChapter(Number(e.target.value));
  const dateInput=$('#planDate');if(dateInput)dateInput.onchange=()=>{if(validDate(dateInput.value)){planDate=dateInput.value;planPicking=false;paintFieldGuide()}};
  const input=$('#fieldSearch');if(input)input.oninput=e=>{fieldQuery=e.target.value;const matches=fieldSearch(fieldQuery);fieldLessonId=fieldQuery.trim()&&matches.length===1?matches[0].id:'';if(fieldLessonId)fieldRememberConsult(fieldLessonId);$('#fieldResults').innerHTML=fieldLessonId?fieldQuick(matches[0]):fieldQuery.trim()?fieldList(matches):fieldQuickHome()};
- d.scrollTop=0;const scroller=$('#fieldBody');scroller.scrollTop=0;if(fieldResume&&fieldView==='lessons'){scroller.scrollTop=fieldStudy().positions?.[fieldLessonId]||0;fieldResume=false}scroller.onscroll=fieldRememberPosition;const gs=$('#glossarySearch');if(gs)gs.oninput=()=>{$('#glossaryResults').innerHTML=glossaryRows(gs.value)}
+ d.scrollTop=0;const scroller=$('#fieldBody');scroller.scrollTop=0;if(fieldResume&&fieldView==='lessons'){scroller.scrollTop=fieldStudy().positions?.[fieldLessonId]||0;fieldResume=false}let delay;scroller.onscroll=()=>{clearTimeout(delay);delay=setTimeout(()=>{if(scroller.isConnected&&d.open)fieldRememberPosition()},120)};const gs=$('#glossarySearch');if(gs)gs.oninput=()=>{$('#glossaryResults').innerHTML=glossaryRows(gs.value)}
 }
 function openFieldGuide(context='',root=false){
  const d=fieldD();if(!db||!d)return;clearUsageTip();
@@ -291,14 +300,16 @@ function openFieldGuide(context='',root=false){
 function closeFieldGuide(){const d=fieldD();if(!d?.open)return;fieldRememberPosition();fieldStack=[];d.close();d.innerHTML='';}
 async function fieldOpenLesson(id){
  if(!fieldById(id))return;fieldPush();const s=fieldStudy();fieldView='lessons';fieldLessonId=id;fieldResume=true;
+ const saved=s.chapters?.[id];chapter=Number.isInteger(saved)&&chapterNames[saved]?saved:0;
  const history=[{id,at:new Date().toISOString()},...s.history.filter(h=>h.id!==id)].slice(0,80);
  await fieldSave({last:id,history});paintFieldGuide()
 }
 async function fieldAction(a,v){
  const s=fieldStudy();
  switch(a){
+ case 'fgChapter':return changeChapter(Number(v));
  case 'fgDay':{
-  if(!validDate(v))return;
+  if(!validDate(v)||fieldD().open&&fieldView==='day')return;
   if(!fieldD().open)openFieldGuide('',true);
   fieldPush();planDate=v;planPicking=false;fieldView='day';fieldLessonId='';fieldQuery='';fieldQuizId='';return paintFieldGuide()
  }
@@ -329,7 +340,7 @@ async function fieldAction(a,v){
  case 'fgClose':return closeFieldGuide();
  case 'fgBack':return fieldBack();
  case 'fgGlossary':fieldPush();fieldView='glossary';fieldLessonId='';return paintFieldGuide();
- case 'fgTheme':{const y=$('#fieldBody').scrollTop;await fieldSave({theme:s.theme==='dark'?'light':'dark'});paintFieldGuide();$('#fieldBody').scrollTop=y;return}
+ case 'fgTheme':await fieldSave({theme:s.theme==='dark'?'light':'dark'});fieldD().dataset.theme=fieldStudy().theme;return;
  case 'fgTab':if(v==='norms'&&fieldView==='norms'&&fieldLessonId){
   const prior=fieldStack.at(-1);
   if(prior?.view==='norms'&&!prior.id)return fieldBack();
@@ -338,7 +349,7 @@ async function fieldAction(a,v){
  case 'fgQuick':if(!fieldById(v))return;fieldPush();fieldRememberConsult(v);fieldView='quick';fieldLessonId=v;fieldQuery='';return paintFieldGuide();
  case 'fgLesson':return fieldOpenLesson(v);
  case 'fgNorm':if(!fieldNorm(v))return;fieldPush();fieldView='norms';fieldLessonId=v;return paintFieldGuide();
- case 'fgFavorite':if(!fieldById(v))return;await fieldSave({favorites:s.favorites.includes(v)?s.favorites.filter(x=>x!==v):[...s.favorites,v]});{const y=$('#fieldBody').scrollTop;paintFieldGuide();$('#fieldBody').scrollTop=y}return;
+ case 'fgFavorite':if(!fieldById(v))return;await fieldSave({favorites:s.favorites.includes(v)?s.favorites.filter(x=>x!==v):[...s.favorites,v]});{const b=$('#fieldGuide [data-act=fgFavorite]');if(b)b.textContent=fieldStudy().favorites.includes(v)?'★ Salvo':'☆ Favoritar'}return;
  case 'fgComplete':if(!fieldById(v))return;fieldRememberPosition();await fieldSave({completed:[...new Set([...s.completed,v])]});fieldView='study';return paintFieldGuide();
  case 'fgQuiz':if(!fieldQuizById(v))return;fieldPush();fieldView='quiz';fieldQuizId=v;fieldResponse=null;return paintFieldGuide();
  case 'fgAnswer':{
@@ -405,10 +416,11 @@ function caseSteps(x){
 }
 function dayBody(){
  const list=planAt(planDate),warnings=dayWarnings(list);
- const head='<h2>Meu dia</h2><label>Data do planejamento<input id="planDate" type="date" value="'+planDate+'"></label>';
+ const head='<div class="plan-bar"><input aria-label="Data do planejamento"  id="planDate" type="date" value="'+planDate+'">'+(list.length&&!planPicking?button(icon('edit')+' Editar','fgEditDay'):'')+'</div>';
  if(planPicking||!list.length)return head+'<p>Marque as atividades previstas. Salvar uma lista vazia remove o plano desse dia.</p>'+dayCases.map(x=>'<label class="plan-option"><input type="checkbox" name="planActivity" value="'+x.id+'" '+(list.includes(x)?'checked':'')+'>'+html(x.title)+'</label>').join('')+button('Salvar planejamento','fgSaveDay','','primary wide plan-save');
- return head+button('Editar atividades','fgEditDay','','wide light')+(warnings.length?fieldBlock('Conferir em conjunto',fieldBullets(warnings),'field-critical'):'')+
- list.map(x=>fieldBlock(x.title,fieldText(x.before)+caseSteps(x)+button('Ficha rápida','fgQuick',x.ids[0],'wide')+button('Estudar esta atividade','fgLesson',x.ids[0],'wide light')+(!draft?button('Sugestões de DDS','fgDayDDS',x.id,'wide light'):''))).join('')
+ return head+(warnings.length?'<details class="day-alert"><summary>'+icon('NC')+' Conferir em conjunto · '+warnings.length+'</summary>'+fieldBullets(warnings)+'</details>':'')+
+ '<h2>'+list.length+(list.length===1?' atividade':' atividades')+'</h2>'+
+ list.map(x=>fieldFold(x.title,fieldText(x.before)+caseSteps(x)+'<div class="plan-links">'+button('Ficha rápida','fgQuick',x.ids[0],'primary')+button('Estudar','fgLesson',x.ids[0])+(!draft?button('DDS','fgDayDDS',x.id):'')+'</div>')).join('')
 }
 function dayStudy(){
  const ids=[...new Set(planAt(today()).flatMap(x=>x.ids))];

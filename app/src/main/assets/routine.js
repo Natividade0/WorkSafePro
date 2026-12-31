@@ -24,7 +24,7 @@ function routineGroups(date=today()){
 function routineDue(k){
  const labels={late:'Prazos vencidos',today:'Compromissos de hoje',soon:'Próximos vencimentos',unscheduled:'Sem prazo definido'};
  const list=routineGroups()[k]||[];view='routineDue';draft=null;current=null;
- render(pageTitle(labels[k]||'Minha rotina')+(list.length?list.map(r=>r.t==='NC'?ncRow(r):validDate(r.f.due)?dueRow(r):row(r)).join(''):empty('Nenhuma pendência neste grupo.'))+button('Agenda completa','allDue','','wide light'))
+ render(pageTitle(labels[k]||'Minha rotina')+(list.length?paged('routine',list,part=>part.map(r=>r.t==='NC'?ncRow(r):validDate(r.f.due)?dueRow(r):row(r)).join('')):empty('Nenhuma pendência neste grupo.'))+button('Agenda completa','allDue','','wide light'))
 }
 function assetIdentity(r){
  const f=r?.f||{};
@@ -52,8 +52,8 @@ function ncRow(r){
 function ncCenter(stage='all'){
  view='ncCenter';draft=null;current=null;
  render(pageTitle('Acompanhamento de desvios')+'<input type="search" id="ncSearch" placeholder="Buscar equipamento, desvio ou responsável"><select id="ncStage" aria-label="Situação">'+options([['all','Todos os desvios'],...ncStages.map(x=>[x,x])],stage)+'</select><div id="ncResults"></div>'+button('+ Registrar desvio','new','NC','primary wide'));
- const draw=()=>{const q=normalized($('#ncSearch').value),k=$('#ncStage').value;$('#ncResults').innerHTML=ncStages.filter(s=>k==='all'||s===k).map(s=>{const list=ncRecords().filter(r=>ncStage(r)===s&&recordSearch(r).includes(q));return '<h2>'+s+' <small>'+list.length+'</small></h2>'+ (list.length?list.map(ncRow).join(''):empty('Nenhum desvio nesta etapa.'))}).join('')};
- $('#ncSearch').oninput=draw;$('#ncStage').onchange=draw;draw()
+ const draw=()=>{const q=normalized($('#ncSearch').value),k=$('#ncStage').value;$('#ncResults').innerHTML=ncStages.filter(s=>k==='all'||s===k).map(s=>{const list=ncRecords().filter(r=>ncStage(r)===s&&recordSearch(r).includes(q));return '<h2>'+s+' <small>'+list.length+'</small></h2>'+ (list.length?paged('nc'+ncStages.indexOf(s),list,part=>part.map(ncRow).join('')):empty('Nenhum desvio nesta etapa.'))}).join('')};
+ $('#ncSearch').oninput=filterInput(draw);$('#ncStage').onchange=draw;draw()
 }
 function equipmentHistory(id){
  const r=get(id);if(!r||r.t!=='INS')return;

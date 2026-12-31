@@ -87,7 +87,13 @@
   expect($('#inspection').open&&$('#inspection').scrollWidth<=$('#inspection').clientWidth+1,'inspeção');
   await click('.choice[data-v="1"]');
   expect(!$('#reason').hidden&&!$('#correctiveAction').hidden,'observação e ação corretiva');
-  const beforeGuide=draft,idxBefore=inspectionIndex;await click('#inspection [data-act=fgOpen]');expect($('#fieldGuide').open&&$('#inspection').open&&$('#fieldResults').textContent.includes('Corte e lixamento'),'consulta contextual em inspeção');nativeBack();expect(!$('#fieldGuide').open&&$('#inspection').open&&draft===beforeGuide&&inspectionIndex===idxBefore,'retorna ao mesmo item');
+  const beforeGuide=draft,idxBefore=inspectionIndex;await click('#inspection [data-act=fgOpen]');expect($('#fieldGuide').open&&$('#inspection').open&&$('#fieldResults').textContent.includes('Corte e lixamento'),'consulta contextual em inspeção');
+  await click('#fieldGuide [data-act=fgTab][data-v=norms]');
+  await click('#fieldGuide [data-act=fgNorm][data-v="35"]');
+  $('#fieldBody').scrollTop=280;
+  const backNR=$('#fieldGuide .norm-back');expect(backNR.innerText.includes('Voltar')&&backNR.getBoundingClientRect().height>=44&&backNR.getBoundingClientRect().top>=0,'voltar visível na leitura');
+  await click('#fieldGuide .norm-back');expect(!fieldLessonId&&fieldView==='norms','volta à lista');
+  await click('#fieldGuide .norm-back');expect($('#fieldResults').textContent.includes('Corte e lixamento'),'volta à ficha contextual');nativeBack();expect(!$('#fieldGuide').open&&$('#inspection').open&&draft===beforeGuide&&inspectionIndex===idxBefore,'retorna ao mesmo item');
   $('#correctiveAction textarea').value='Encaminhar';$('#correctiveAction textarea').dispatchEvent(new Event('input'));
   await click('.evidence');expect(!$('#sources').hidden,'opções de evidência');await click('.evidence');
   $('#reason textarea').value='Teste';$('#reason textarea').dispatchEvent(new Event('input'));
@@ -185,6 +191,10 @@
   await click('#fieldGuide [data-act=fgComplete]');expect(fieldStudy().completed.includes('grinder'),'conclusão');
   await click('#fieldGuide [data-act=fgTheme]');expect($('#fieldGuide').dataset.theme==='dark'&&document.documentElement.dataset.theme==='light','tema de leitura escuro isolado');
   await click('#fieldGuide [data-act=fgTab][data-v=norms]');await click('#fieldGuide [data-act=fgNorm][data-v="10"]');expect($('#fieldBody').textContent.includes('31/05/2027'),'versão e transição NR10');await click('#fieldGuide [data-act=fgBack]');expect($('#fieldGuide [data-act=fgNorm][data-v="10"]'),'botão voltar da NR');
+  $('#fieldBody').scrollTop=190;const listY=$('#fieldBody').scrollTop;
+  await click('#fieldGuide [data-act=fgNorm][data-v="35"]');await click('#fieldBody [data-act=fgTab][data-v=norms]');
+  expect($('#fieldBody').scrollTop===listY,'preserva posição ao retornar à lista');
+  nativeBack();expect(fieldView==='study','não reabre a norma depois de voltar à lista');
   await click('#fieldGuide [data-act=fgTab][data-v=lessons]');await click('#fieldGuide [data-act=fgTab][data-v=quiz]');await click('#fieldGuide [data-act=fgQuiz][data-v=v-grinder]');expect($('#fieldGuide .field-scene svg'),'exercício ilustrado');await click('#fieldGuide [data-act=fgAnswer][data-v="0"]');expect(fieldStudy().quiz['v-grinder'].correct===1&&$('#fieldBody').textContent.includes('Resposta correta'),'feedback de exercício');
   fits('guia escuro');nativeBack();expect($('#fieldGuide').open&&$('#fieldBody').textContent.includes('Decisões em campo'),'voltar da simulação');await click('#fieldGuide [data-act=fgClose]');expect(!$('#fieldGuide').open&&document.querySelector('[data-act=fgRootOpen]'),'retorno às ferramentas');
   // Exercise real modal actions across all stages, without using permanent user data.

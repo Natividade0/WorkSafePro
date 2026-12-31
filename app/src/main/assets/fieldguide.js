@@ -137,17 +137,21 @@ function fieldScene(scene,safe=false){
 let fieldView='quick',fieldLessonId='',fieldQuery='',fieldQuizId='',fieldResponse=null,fieldStack=[],fieldResume=false,fieldRoot=false;
 const fieldD=()=>$('#fieldGuide');
 function fieldHeader(){
+ if(fieldView==='norms'){
+  const label=fieldLessonId?'NR-'+String(fieldLessonId).padStart(2,'0'):'Normas';
+  return '<header class="field-head norm-head">'+button(icon('back')+' Voltar','fgBack','','norm-back')+'<div><h1>'+html(label)+'</h1></div>'+button((fieldStudy().theme==='dark'?'☀':'◐')+'<span class="sr">Alternar tema</span>','fgTheme','','icon-control')+button(icon('x')+'<span class="sr">Fechar guia</span>','fgClose','','icon-control')+'</header>'
+ }
  return '<header class="field-head">'+button(icon('back')+'<span class="sr">Voltar</span>','fgBack','','close')+'<div><h1>Guia de Campo</h1></div>'+button(fieldStudy().theme==='dark'?'☀':'◐','fgTheme','','icon-control')+button(icon('x')+'<span class="sr">Fechar guia e retornar</span>','fgClose','','close')+'</header>'
 }
 function fieldBottomNav(){
  return fieldRoot?'<nav class="field-bottom-nav" aria-label="Navegação principal">'+[['Início','Início'],['Registros','Registros'],['Agenda','Agenda'],['book','Guia']].map(([i,t])=>button(icon(i)+t,'fgRootNav',t,t==='Guia'?'active':'')).join('')+'</nav>':''
 }
-function fieldSnapshot(){return {day:planDate,picking:planPicking,view:fieldView,id:fieldLessonId,query:fieldQuery,quiz:fieldQuizId,response:fieldResponse,y:$('#fieldBody')?.scrollTop||0}}
+function fieldSnapshot(){return {expanded:Array.from($('#fieldBody')?.querySelectorAll?.('details')||[],el=>el.open),day:planDate,picking:planPicking,view:fieldView,id:fieldLessonId,query:fieldQuery,quiz:fieldQuizId,response:fieldResponse,y:$('#fieldBody')?.scrollTop||0}}
 function fieldPush(){fieldRememberPosition();fieldStack.push(fieldSnapshot())}
 function fieldBack(){
  fieldRememberPosition();
  if(!fieldStack.length){if(fieldView==='quick'&&fieldQuery&&fieldLessonId){fieldLessonId='';fieldQuery='';return paintFieldGuide()}return closeFieldGuide()}
- const prev=fieldStack.pop();planDate=prev.day;planPicking=prev.picking;fieldView=prev.view;fieldLessonId=prev.id;fieldQuery=prev.query;fieldQuizId=prev.quiz;fieldResponse=prev.response;paintFieldGuide();$('#fieldBody').scrollTop=prev.y
+ const prev=fieldStack.pop();planDate=prev.day;planPicking=prev.picking;fieldView=prev.view;fieldLessonId=prev.id;fieldQuery=prev.query;fieldQuizId=prev.quiz;fieldResponse=prev.response;paintFieldGuide();$('#fieldBody').querySelectorAll?.('details').forEach((el,i)=>el.open=!!prev.expanded[i]);$('#fieldBody').scrollTop=prev.y
 }
 function fieldNav(){
  return '<nav class="field-nav" aria-label="Seções do Guia">'+[['quick','Consulta'],['lessons','Aprender'],['norms','Normas']].map(([k,t])=>button(t,'fgTab',k,(fieldView===k||k==='lessons'&&['quiz','study'].includes(fieldView))?'selected':'')).join('')+'</nav>'
@@ -326,7 +330,11 @@ async function fieldAction(a,v){
  case 'fgBack':return fieldBack();
  case 'fgGlossary':fieldPush();fieldView='glossary';fieldLessonId='';return paintFieldGuide();
  case 'fgTheme':{const y=$('#fieldBody').scrollTop;await fieldSave({theme:s.theme==='dark'?'light':'dark'});paintFieldGuide();$('#fieldBody').scrollTop=y;return}
- case 'fgTab':if(fieldView!==v||fieldLessonId||fieldQuizId)fieldPush();fieldView=v;fieldLessonId='';fieldQuery='';fieldQuizId='';fieldResponse=null;return paintFieldGuide();
+ case 'fgTab':if(v==='norms'&&fieldView==='norms'&&fieldLessonId){
+  const prior=fieldStack.at(-1);
+  if(prior?.view==='norms'&&!prior.id)return fieldBack();
+  fieldLessonId='';return paintFieldGuide()
+ }if(fieldView!==v||fieldLessonId||fieldQuizId)fieldPush();fieldView=v;fieldLessonId='';fieldQuery='';fieldQuizId='';fieldResponse=null;return paintFieldGuide();
  case 'fgQuick':if(!fieldById(v))return;fieldPush();fieldRememberConsult(v);fieldView='quick';fieldLessonId=v;fieldQuery='';return paintFieldGuide();
  case 'fgLesson':return fieldOpenLesson(v);
  case 'fgNorm':if(!fieldNorm(v))return;fieldPush();fieldView='norms';fieldLessonId=v;return paintFieldGuide();

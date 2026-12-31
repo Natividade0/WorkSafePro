@@ -12,7 +12,7 @@ function captureRoute(){
   openFilters:$('#recordFilters')?.open||false};
 }
 function resetNavigation(){navigationStack.length=0;navigationRoute=null}
-const forwardActions=new Set(['page','detail','new','history','searchAll','catalog','inventory','diary','assetHistory','deviations','routineDue','allDue','dueView','inspectionDrafts','resumeInspectionRecord','resumeWorking','repeatDelivery','linked','edit','assetNew','ddsTopic','ddsCustom','ddsUse','ddsBlank','scheduleDay','renewDue','trashPage']);
+const forwardActions=new Set(['cleanup','page','detail','new','history','searchAll','catalog','inventory','diary','assetHistory','deviations','routineDue','allDue','dueView','inspectionDrafts','resumeInspectionRecord','resumeWorking','repeatDelivery','linked','edit','assetNew','ddsTopic','ddsCustom','ddsUse','ddsBlank','scheduleDay','renewDue','trashPage']);
 function navigateAction(a,v,root=false){
  if(!forwardActions.has(a)||restoringRoute)return act(a,v);
  return (async()=>{
@@ -189,4 +189,57 @@ function compactDelivery(){
   trigger.innerHTML=productArt('epi',value.item)+'<span><b>'+html(value.item||'Escolher EPI')+'</b><small>CA '+html(value.ca||'pendente')+'</small><strong>Quantidade · '+html(value.qty||1)+'</strong></span>'+icon('arrow');
   trigger.setAttribute('aria-expanded',String(!line.classList.contains('collapsed')))
  })
+}
+
+// All changes happen only after explicit confirmation, scoped to this account.
+function cleanupPage(){
+ if(!db||draft)return;
+ view='cleanup';current=null;
+ const group=(title,items)=>items.length?'<h2>'+title+'</h2>'+items.map(({r,key,sub})=>'<label class="clean-row"><input type="checkbox" value="'+html(key)+'"><span><b>'+html(titleOf(r))+'</b><small>'+html([types[r.t],fmt(r.f.date),sub].filter(Boolean).join(' · '))+'</small></span></label>').join(''):'';
+ const list=db.records.map((r,i)=>({r,key:String(i),sub:[r.code,'R'+r.rev,r.final?'Finalizado':'Rascunho'].join(' · ')}));
+ render(pageTitle('Dados salvos')+'<p>Marque apenas o que quer apagar. Registros vinculados precisam ser selecionados juntos.</p>'+
+ button('Exportar backup antes de apagar','backup','','wide light')+
+ '<section id="cleanList">'+group('Rascunhos',[...(working?[{r:working.draft,key:'auto',sub:'Salvamento automático'}]:[]),...list.filter(x=>!x.r.final&&!isTrashed(x.r))])+
+ group('Registros e revisões',list.filter(x=>x.r.final&&!isTrashed(x.r)))+group('Lixeira e arquivados',list.filter(x=>isTrashed(x.r)))+
+ (!list.length&&!working?empty('Nenhum registro ou rascunho salvo.'):'')+'</section>'+
+ '<details><summary>Recomeçar do zero</summary><p>Limpar todos os dados locais desta conta e abrir o tutorial. Seu acesso será mantido.</p>'+button('Apagar todos os dados locais','resetLocal','','danger-button wide')+'</details>'+
+ button('Apagar selecionados','deleteSelection','','fixed-action danger-button'),true);
+ const b=$('[data-act=deleteSelection]');
+ const update=()=>{const n=$('#cleanList').querySelectorAll('input:checked').length;b.disabled=!n;b.textContent='Apagar selecionados ('+n+')'};
+ $('#cleanList').onchange=update;update()
+}
+function afterDeletion(data,ids,work){
+ const removed=data.records.filter(x=>ids.has(x.id)),records=data.records.filter(x=>!ids.has(x.id));
+ const codes=new Set(removed.map(x=>x.code).filter(Boolean));for(const x of records)codes.delete(x.code);
+ const references=x=>ids.has(x.prev)||ids.has(x.f.sourceId)||ids.has(x.f.linkedId)||ids.has(x.f.person)||codes.has(x.f.linkedCode)||codes.has(x.f.sourceCode)||x.signers.some(s=>ids.has(s.id));
+ if(work&&(ids.has(work.id)||references(work)))throw Error('Selecione também o rascunho automático vinculado ou conclua a edição.');
+ const linked=records.find(references);
+ if(linked)throw Error('Selecione também o registro vinculado: '+titleOf(linked)+' · '+linked.code);
+ const trash=(data.trash||[]).filter(x=>!ids.has(x.id));
+ if(trash.some(x=>ids.has(x.group)))throw Error('Selecione todas as revisões deste grupo arquivado.');
+ return {...data,records,trash,erasedCodes:[...new Set([...(data.erasedCodes||[]),...codes])],updated:new Date().toLocaleString('pt-BR')}
+}
+async function cleanSelected(){
+ if(view!=='cleanup'||draft)return;
+ const keys=[...document.querySelectorAll('#cleanList input:checked')].map(x=>x.value);
+ if(!keys.length)return;
+ const clear=keys.includes('auto'),base=db,id=uid,w=working;
+ const ids=new Set(keys.filter(k=>k!=='auto').map(k=>db.records[Number(k)].id));
+ const next=afterDeletion(db,ids,clear?null:working?.draft);
+ if(!await ask('Apagar '+keys.length+' item(ns)?','Exclusão definitiva, sem lixeira. Os anexos e assinaturas dos itens marcados também serão removidos. O histórico, os prazos e o estoque podem mudar. Backups externos permanecem intactos.','Apagar selecionados','trash'))return;
+ if(base!==db||id!==uid||w!==working||view!=='cleanup')return;
+ await persist(next,clear,true);resetNavigation();results=[];cleanupPage();notice('Seleção apagada.')
+}
+async function resetLocal(){
+ if(!uid||view!=='cleanup'||draft)return;
+ const id=uid,base=db;
+ const answer=await glassDialog({title:'Apagar tudo e recomeçar?',image:'trash',message:'Conta '+db.email+'. Serão apagados registros, revisões, rascunhos, equipe, evidências, lixeira, estudos, modelos e preferências. Sem desfazer. Nome, login e arquivos externos permanecem.',inputs:[{name:'password',type:'password',label:'Senha atual',required:true}],actions:[['cancel','Cancelar'],['ok','Apagar tudo','danger-button']]});
+ if(!answer||id!==uid||base!==db)return;
+ const pack=await account(id);
+ try{await unseal(pack,await derive(answer.password,pack.salt))}catch{throw Error('Não foi possível validar a senha. Nada foi apagado.')}
+ if(id!==uid||base!==db||view!=='cleanup')return;
+ await persist({email:db.email,name:db.name,cfg:initialConfig(),records:[],templates:{},updated:new Date().toLocaleString('pt-BR')},true,true);
+ for(const k of [guideKey(),fieldLocalKey(),inspectionPreferenceKey(),'first'+id,'backup'+id])try{localStorage.removeItem(k)}catch{}
+ guideMemory.delete(guideKey());guideIndex=0;fieldStack=[];fieldQuery='';autoInspectionAdvance=false;results=[];firstDeliveryUndo=null;lastRemoval=null;ddsFilter={q:'',group:'',status:'',month:'',limit:24};
+ clearUsageTip();notice('');applyPreferences();startSessionHome();try{schedule()}catch{}
 }

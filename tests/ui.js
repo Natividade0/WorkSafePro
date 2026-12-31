@@ -206,6 +206,17 @@
   page('Ferramentas');expect(!document.querySelector('[data-act=new][data-v=PT]'),'PT não aparece nas ferramentas');
   page('Registros');expect(!Array.from($('#kind').options).some(x=>x.value==='PT'),'PT sem registro antigo não aparece no filtro');
   for(const t of creatableTypes()){startForm(t);fits(t)}
+  page('Conta');uid='cleanup-test';const realAccount=account,realUnseal=unseal,realDerive=derive;
+  persist=async (next,clear)=>{db=next;if(clear)working=null};
+  working={draft:{t:'DDS',id:'auto-test',f:{title:'Automático'},signers:[],items:[]}};
+  const remaining=db.records.length;await click('[data-act=cleanup]');fits('limpeza');
+  const selected=document.querySelectorAll('#cleanList input');selected[0].click();selected[1].click();
+  await click('[data-act=deleteSelection]');await click('#basic [data-modal=cancel]');expect(db.records.length===remaining&&working,'cancelar multiseleção');
+  await click('[data-act=deleteSelection]');await click('#basic [data-modal=ok]');expect(db.records.length===remaining-1&&!working,'limpeza seletiva');
+  account=async()=>({salt:'mock'});derive=async v=>v;unseal=async(p,v)=>{if(v!=='mock')throw Error()};
+  const reset=resetLocal();$('#basic input').value='mock';$('#basic [data-modal=ok]').click();await reset;
+  expect(!db.records.length&&db.name==='Teste'&&$('#guide').open,'recomeçar com tutorial');
+  account=realAccount;derive=realDerive;unseal=realUnseal;persist=originalPersist;
   document.body.textContent='UI_PASS'
  }catch(e){document.body.textContent='UI_FAIL '+e.stack}
 })()

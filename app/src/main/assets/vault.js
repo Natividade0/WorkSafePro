@@ -58,7 +58,7 @@ async function automatic(pack){
   sendFile('SST-'+Date.now()+'.sst',enc.encode(JSON.stringify(working?await secureBackup():pack)),'auto');saved('auto.sst')
  }
 }
-async function persist(next=db,finishDraft=false){
+async function persist(next=db,finishDraft=false,skipAuto=false){
  // Atomically store the record and clear its recovery copy. If the transaction
  // fails, the previous database and encrypted recovery copy stay untouched.
  if(finishDraft){committingDraft=true;clearTimeout(workTimer);await workWrites.catch(()=>{});}
@@ -68,7 +68,7 @@ async function persist(next=db,finishDraft=false){
   if(finishDraft)await storePair(uid,pack,null);else await account(uid,pack);
   db=next;
   if(finishDraft){working=null;lastWorkText='';workGeneration++}
-  try{await automatic(pack);schedule()}catch(e){notice('Dados locais salvos. '+e.message)}
+  try{if(!skipAuto)await automatic(pack);schedule()}catch(e){notice('Dados locais salvos. '+e.message)}
  }catch(e){if(finishDraft)lastWorkText='';throw e}
  finally{if(finishDraft)committingDraft=false}
 }
@@ -110,7 +110,7 @@ async function authenticate(mode,form){
   if(p)throw Error('Essa conta já existe neste aparelho.');
   if(!data.get('name').trim()||pass!==data.get('repeat'))throw Error('Confira o nome e a confirmação de senha.');
   uid=id;salt=b64(random(16));key=await derive(pass,salt);working=null;
-  await persist({email,name:data.get('name').trim(),cfg:{brand:'JMV Soluções Industriais',company:'JMV Serviços Industriais Ltda.',cnpj:'15.568.755/0001-64',address:'Av. Vinte e Oito de Agosto, 2100 • Matão, SP',color:'#304e79',prefix:'SST',site:'',registry:''},records:[],templates:{},updated:new Date().toLocaleString('pt-BR')});applyPreferences();startSessionHome()
+  await persist({email,name:data.get('name').trim(),cfg:initialConfig(),records:[],templates:{},updated:new Date().toLocaleString('pt-BR')});applyPreferences();startSessionHome()
  }else{
   if(!p)throw Error('Conta não encontrada neste aparelho.');
   await enter(id,await derive(pass,p.salt),p)
@@ -142,3 +142,5 @@ async function localPassword(){
  const result=await glassDialog({title:'Validar conta local',message:'Informe a senha atual para autorizar a substituição dos dados.',image:'settings',inputs:[{name:'password',label:'Senha atual',type:'password',required:true}],actions:[['cancel','Cancelar'],['ok','Conferir','primary']]});
  return result?.password
 }
+
+function initialConfig(){return {brand:'JMV Soluções Industriais',company:'JMV Serviços Industriais Ltda.',cnpj:'15.568.755/0001-64',address:'Av. Vinte e Oito de Agosto, 2100 • Matão, SP',color:'#304e79',prefix:'SST',site:'',registry:''}}

@@ -239,6 +239,11 @@ async function test(){
  db.trash=db.trash.filter(x=>x.id!==standalone.id);assert(latest().some(r=>r.id===standalone.id));assert(await checkHash(standalone));
  db.records=db.records.filter(r=>r.id!==deletable.id);db.trash=[];db.erasedCodes=[deletable.code];assert(validTrash(db));assert.notEqual(nextRecordCode('DDS'),deletable.code);
  assert(!validTrash({...db,trash:[{id:'missing',group:'missing',at:stamp}]}));
+ const sampleCleanup={records:[standalone,deletable],trash:[]};
+ assert.deepEqual(afterDeletion(sampleCleanup,new Set([deletable.id])).records,[standalone]);
+ assert.throws(()=>afterDeletion(sampleCleanup,new Set([standalone.id]),{...deletable,prev:standalone.id}));
+ assert.throws(()=>afterDeletion({records:[standalone,{...deletable,prev:standalone.id}]},new Set([standalone.id])));
+ assert.equal(sampleCleanup.records.length,2);
  console.log('Lixeira: arquivamento reversível, vínculos preservados, backup e integridade OK');
  
 }

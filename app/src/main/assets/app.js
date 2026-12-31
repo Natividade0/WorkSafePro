@@ -109,6 +109,7 @@ function page(name,kind=''){
   button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Gerenciar equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')+
   '<h2>Ajuda</h2><details><summary>'+art('DOC')+' Ajuda e dicas de uso</summary>'+button('Rever tutorial completo','guide','','primary wide')+'<label class="switch-row">Mostrar dicas de uso<input id="usageTipsEnabled" type="checkbox" '+(prefs.tips!==false?'checked':'')+'></label><small>Uma dica por vez, com pelo menos 48 horas entre elas. Cada sugestão aparece automaticamente apenas uma vez. Desativar dicas não altera os avisos de vencimentos.</small></details>'+
   button(icon('back')+' Restaurar configurações iniciais','resetPreferences','','wide')+'<small>Volte aos padrões e reinicie o tutorial sem apagar seus registros.</small>'+
+  button(icon('trash')+' Gerenciar dados salvos','cleanup','','wide')+
   '<div class="settings-footer"><small>SST Campo • 3.0.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
   render(s);
   $('#preferences').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target),name=f.get('name').trim();if(!name)throw Error('Informe seu nome.');await persist({...db,name,cfg:{...db.cfg,site:f.get('site').trim()},prefs:{...prefs,theme:f.get('theme')==='light'?'light':'dark',motion:f.has('motion'),blur:f.has('blur'),banner:f.has('banner')}});applyPreferences();page('Conta');notice('Preferências salvas.')})};
@@ -232,6 +233,9 @@ async function act(a,v){
  switch(a){
  case 'dismiss':return;
  case 'followMenu':return followMenu(get(v));
+ case 'cleanup':return cleanupPage();
+ case 'deleteSelection':return cleanSelected();
+ case 'resetLocal':return resetLocal();
  case 'resetPreferences':return resetPreferences();
  case 'profile':return profileMenu();
  case 'trashPage':return trashPage();
@@ -239,7 +243,7 @@ async function act(a,v){
  case 'restoreTrash':return restoreTrash(v);
  case 'eraseDraft':return eraseDraft(v);
  case 'recordOptions':return recordOptions(get(v));
- case 'recordsMenu':return showSheet('Registros',button('PDF dos resultados','batch','','sheet-link')+button('Verificar PDF / ZIP','verify','','sheet-link')+button('Lixeira e arquivados','trashPage','','sheet-link')+button('Diário do TST','diary','','sheet-link'));
+ case 'recordsMenu':return showSheet('Registros',button('Selecionar para apagar','cleanup','','sheet-link')+button('PDF dos resultados','batch','','sheet-link')+button('Verificar PDF / ZIP','verify','','sheet-link')+button('Lixeira e arquivados','trashPage','','sheet-link')+button('Diário do TST','diary','','sheet-link'));
  case 'quantity':return changeQuantity(v);
  case 'removeFirstDelivery':return removeFirstDelivery();
  case 'undoFirstDelivery':return undoFirstDelivery();

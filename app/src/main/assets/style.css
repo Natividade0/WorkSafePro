@@ -1335,3 +1335,10 @@ body main .header-actions button{border-radius:50%;background:var(--smoke);color
 .focus-list .priority-action em{text-transform:none;letter-spacing:0}
 #record .epi-line.collapsed .item-summary{padding:0}
 main .case-view .event-row>svg{flex:none}
+.clean-row{display:flex;align-items:center;gap:15px;min-height:64px;padding:12px 0;border-bottom:1px solid var(--line);margin:0;cursor:pointer}
+.clean-row input{flex:none;width:23px;height:23px;accent-color:var(--blue)}
+.clean-row span{min-width:0;overflow-wrap:anywhere;color:var(--ink)}
+.clean-row small{display:block;margin-top:4px}
+main[data-view=cleanup]{padding-bottom:120px}
+main[data-view=cleanup] .fixed-action{background:var(--red);color:var(--on-cta);min-height:54px}
+main[data-view=cleanup] .fixed-action:disabled{background:var(--surface);color:var(--muted);opacity:1}

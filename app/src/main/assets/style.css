@@ -1468,3 +1468,18 @@ button.quick-start{
  html:not([data-motion=off]) .quick-start:nth-child(even){animation-delay:35ms}
  html:not([data-motion=off]) button{transition:transform .16s ease-out,background-color .16s,border-color .16s}
 }
+#record .chosen-worker{position:relative;display:block;padding-right:15px}
+#record .chosen-worker select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#record .chosen-worker:focus-within{outline:2px solid var(--green);outline-offset:3px}
+#record .chosen-worker::after{content:"⌄";position:absolute;right:0;top:25%;pointer-events:none}
+#workerName:not(:empty){display:block;margin-top:6px;line-height:1.3;color:var(--ink);font-size:16px;overflow-wrap:anywhere}
+#record .epi-add{justify-content:center}
+.home-activity .focus-list{margin-bottom:20px}
+@media(max-width:415px){
+ button.quick-start{padding:8px 7px 10px}
+ .shortcut-label{font-size:14px;gap:5px}
+ .shortcut-label svg{width:17px}
+ .shortcut-image{height:68px}
+ .shortcut-image .product-image{width:68px}
+ body .app-header{margin-bottom:14px}
+}

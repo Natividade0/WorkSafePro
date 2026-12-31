@@ -188,8 +188,15 @@ function finishForm(){
 }
 
 function drawRecipient(form){
- const el=$('#workerAvatar');if(!el)return;
- const name=get(form.elements.person.value)?.f?.name;
+ const el=$('#workerAvatar');if(!el||!form.ownerDocument)return;
+ const select=form.elements.person,name=get(select.value)?.f?.name;
+ let display=$('#workerName');
+ if(!display){
+  select.insertAdjacentHTML('beforebegin','<span id="workerName" aria-hidden="true"></span>');
+  display=$('#workerName')
+ }
+ display.textContent=select.value?select.selectedOptions[0]?.textContent||name:'';
+ select.parentElement.classList.toggle('chosen-worker',!!select.value);
  if(name)el.textContent=name.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase();
  else el.innerHTML=icon('Equipe')
 }

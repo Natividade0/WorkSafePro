@@ -37,7 +37,7 @@
     times.search.push(performance.now()-t);check(results.length===n/2,'busca');
     t=performance.now();await persist({...db,updated:String(j)},false,true);
     times.save.push(performance.now()-t);
-    const edit={...initial,f:{...initial.f,title:'Edição '+j}};
+    const edit={...initial,f:{...initial.f,title:initial.f.title+' edição '+j}};
     delete edit.hash;edit.hash=await digest(JSON.stringify(edit));
     const next={...db,records:db.records.map((r,i)=>i===7?(j%2?initial:edit):r)};
     t=performance.now();await persist(next,false,true);times.edit.push(performance.now()-t);

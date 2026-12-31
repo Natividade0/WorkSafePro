@@ -42,14 +42,30 @@
     check(nodes<1000,'DOM sem limite');
     turnPage('history:1');await navigateAction('detail',$('#results [data-act=detail]').dataset.v);await backPage();
     check($('#results [data-list]').dataset.index==='1'&&$('#search').value==='solda','retorno');
+    await switchTab('Agenda');await switchTab('Registros');
+    check($('#results [data-list]').dataset.index==='1'&&$('#search').value==='solda','abas');
+    cleanupPage();
+    $('#cleanList input').click();turnPage('clean0:1');$('#cleanList input').click();turnPage('clean0:0');
+    check($('#cleanList input').checked&&cleanKeys.size===2,'seleção paginada');
     const current=await account(uid);
     const copy=await readLocal(uid,current,key);
     check(source===JSON.stringify(copy.data.records),'migração');
+    const w={at:new Date().toISOString(),draft:{t:'DDS',items:[],signers:[],f:{title:'Auto'},photos:pictures.slice(0,2),alerts:[]}};
+    await account(workKey(uid),await seal(w,key,salt));
+    const originalAdd=IDBObjectStore.prototype.add;
+    IDBObjectStore.prototype.add=function(){throw Error('Falha simulada')};
+    let failed=false;
+    try{await persist({...db,records:[{...db.records[0]},...db.records.slice(1)]},true,true)}
+    catch(e){failed=e.message==='Falha simulada'}
+    finally{IDBObjectStore.prototype.add=originalAdd}
+    check(failed&&JSON.stringify((await readLocal(uid,await account(uid),key)).data.records)===source,'rollback');
+    check(JSON.stringify(await unseal(await account(workKey(uid)),key))===JSON.stringify(w),'rascunho');
     const backup=await secureBackup(),restored=await unseal(backup,key);
     await validateBackup(restored);check(JSON.stringify(restored.records)===source,'backup');
     const changed={...db.records[7],f:{...db.records[7].f,title:'Correção'}};
     delete changed.hash;changed.hash=await digest(JSON.stringify(changed));
-    await persist({...db,records:db.records.map((r,i)=>i===7?changed:r)},false,true);
+    await persist({...db,records:db.records.map((r,i)=>i===7?changed:r)},true,true);
+    check(!(await account(workKey(uid))),'rascunho após confirmação');
     const edited=await readLocal(uid,await account(uid),key);
     check(JSON.stringify(edited.data.records)===JSON.stringify(db.records),'edição');
     check(edited.pages.pages[0].token===copy.pages.pages[0].token,'reescreveu evidência');

@@ -110,7 +110,7 @@ function openCreate(){
 function openAlerts(){
  const list=alertsList(),issues=openDeviations();
  const low=Object.values(stock()).filter(o=>o.total<=o.min).length;
- showSheet('Notificações',(list.length?'<div class="group">'+list.map(dueRow).join('')+'</div>':empty('Sem avisos de prazo para hoje.'))+
+ showSheet('Notificações',(list.length?'<div class="group">'+list.slice(0,8).map(dueRow).join('')+(list.length>8?'<small>Mais '+(list.length-8)+' na central de prazos</small>':'')+'</div>':empty('Sem avisos de prazo para hoje.'))+
  (issues.length?button(art('NC')+'<span>'+issues.length+' desvio(s) aberto(s)</span>'+icon('arrow'),'deviations','all','row'):'')+
  (low?button(low+' itens no mínimo ou abaixo '+icon('arrow'),'inventory','','row'):'')+
  (!lastBackup()||lastBackup()<shift(today(),-7)?button('Fazer backup '+icon('arrow'),'page','Conta','row'):'')+

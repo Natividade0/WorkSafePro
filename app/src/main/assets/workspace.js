@@ -1,7 +1,15 @@
 'use strict';
 // Navigation keeps view context in memory only. The encrypted work checkpoint
 // remains the source of truth for a form, including its inspection cursor.
-const navigationStack=[];
+const navigationStack=[],tabRoutes=new Map();
+function switchTab(name){
+ const prior=view==='page'?captureRoute():navigationStack.find(s=>s.view==='page');
+ if(prior&&['Registros','Agenda','Início'].includes(prior.tab))tabRoutes.set(prior.tab,prior);
+ navigationStack.length=0;navigationRoute=null;
+ const target=tabRoutes.get(name);
+ if(!target)return page(name);
+ navigationStack.push(target);return restoreRoute()
+}
 let navigationRoute=null,restoringRoute=false;
 const snapshotControls=['search','kind','date','all','actSearch','actFilter','actDate','ncSearch','ncStage','dueFilter','dueSearch','catalogSearch'];
 function captureRoute(){
@@ -12,9 +20,10 @@ function captureRoute(){
   folds:Array.from(document.querySelectorAll?.('main details')||[],el=>el.open),view,tab,filter,id:current?.id,route:navigationRoute,controls,selected,y:window.scrollY||0,
   openFilters:$('#recordFilters')?.open||false};
 }
-function resetNavigation(){navigationStack.length=0;navigationRoute=null}
+function resetNavigation(){tabRoutes.clear();navigationStack.length=0;navigationRoute=null}
 const forwardActions=new Set(['cleanup','page','detail','new','history','searchAll','catalog','inventory','diary','assetHistory','deviations','routineDue','allDue','dueView','inspectionDrafts','resumeInspectionRecord','resumeWorking','repeatDelivery','linked','edit','assetNew','ddsTopic','ddsCustom','ddsUse','ddsBlank','scheduleDay','renewDue','trashPage']);
 function navigateAction(a,v,root=false){
+ if(root&&a==='page')return switchTab(v);
  if(!forwardActions.has(a)||restoringRoute)return act(a,v);
  return (async()=>{
  const previous=captureRoute(),before=$('main').firstElementChild;
@@ -115,7 +124,7 @@ function trashPage(){
  draft=null;current=null;view='trash';
  const groups=[...new Set((db.trash||[]).map(x=>x.group))];
  render(pageTitle('Lixeira e arquivados','Minha área')+'<p>Rascunhos podem ser excluídos definitivamente. Registros finalizados permanecem preservados e podem ser restaurados.</p>'+
- (groups.length?groups.map(g=>{const r=get(g)||(db.trash||[]).filter(x=>x.group===g).map(x=>get(x.id)).find(Boolean);if(!r)return '';return '<section class="box trash-entry"><div class="between"><b>'+html(titleOf(r))+'</b><small>'+html(r.final?'Arquivado':'Rascunho')+'</small></div><small>'+html(r.code||'')+'</small><div class="flex">'+button('Restaurar','restoreTrash',g,'primary')+button('Consultar','detail',r.id)+(r.final?'':button('Excluir definitivamente','eraseDraft',g,'danger-button'))+'</div></section>'}).join(''):empty('Nenhum registro na lixeira.')))
+ (groups.length?paged('trash',groups,part=>part.map(g=>{const r=get(g)||(db.trash||[]).filter(x=>x.group===g).map(x=>get(x.id)).find(Boolean);if(!r)return '';return '<section class="box trash-entry"><div class="between"><b>'+html(titleOf(r))+'</b><small>'+html(r.final?'Arquivado':'Rascunho')+'</small></div><small>'+html(r.code||'')+'</small><div class="flex">'+button('Restaurar','restoreTrash',g,'primary')+button('Consultar','detail',r.id)+(r.final?'':button('Excluir definitivamente','eraseDraft',g,'danger-button'))+'</div></section>'}).join('')):empty('Nenhum registro na lixeira.')))
 }
 function recordOptions(r){
  if(!r)return;
@@ -196,21 +205,33 @@ function compactDelivery(){
 }
 
 // All changes happen only after explicit confirmation, scoped to this account.
+let cleanKeys=new Set();
 function cleanupPage(selected=''){
  if(!db||draft)return;
  view='cleanup';current=null;
- const group=(title,items)=>items.length?'<h2>'+title+'</h2>'+items.map(({r,key,sub})=>'<label class="clean-row"><input type="checkbox" value="'+html(key)+'" '+(selected&&key!=='auto'&&selected===r.id?'checked':'')+'><span><b>'+html(titleOf(r))+'</b><small>'+html([types[r.t],fmt(r.f.date),sub].filter(Boolean).join(' · '))+'</small></span></label>').join(''):'';
+ const index=selected?db.records.findIndex(r=>r.id===selected):-1;
+ cleanKeys=new Set(index>=0?[String(index)]:[]);
+ const hidden=trashIds();
+ let section=0;
+ const group=(title,items)=>{
+  if(!items.length)return '';
+  const id='clean'+section++;
+  const ordered=index<0?items:items.slice().sort((a,b)=>Number(cleanKeys.has(b.key))-Number(cleanKeys.has(a.key)));
+  return '<h2>'+title+'</h2>'+paged(id,ordered,part=>part.map(({r,key,sub})=>'<label class="clean-row"><input type="checkbox" value="'+html(key)+'" '+(cleanKeys.has(key)?'checked':'')+'><span><b>'+html(titleOf(r))+'</b><small>'+html([types[r.t],fmt(r.f.date),sub].filter(Boolean).join(' · '))+'</small></span></label>').join(''))
+ };
  const list=db.records.map((r,i)=>({r,key:String(i),sub:[r.code,'R'+r.rev,r.final?'Finalizado':'Rascunho'].join(' · ')}));
  render(pageTitle('Dados salvos')+'<p>Marque apenas o que quer apagar. Registros vinculados precisam ser selecionados juntos.</p>'+
  button('Exportar backup antes de apagar','backup','','wide light')+
- '<section id="cleanList">'+group('Rascunhos',[...(working?[{r:working.draft,key:'auto',sub:'Salvamento automático'}]:[]),...list.filter(x=>!x.r.final&&!isTrashed(x.r))])+
- group('Registros e revisões',list.filter(x=>x.r.final&&!isTrashed(x.r)))+group('Lixeira e arquivados',list.filter(x=>isTrashed(x.r)))+
+ '<section id="cleanList">'+group('Rascunhos',[...(working?[{r:working.draft,key:'auto',sub:'Salvamento automático'}]:[]),...list.filter(x=>!x.r.final&&!hidden.has(x.r.id))])+
+ group('Registros e revisões',list.filter(x=>x.r.final&&!hidden.has(x.r.id)))+group('Lixeira e arquivados',list.filter(x=>hidden.has(x.r.id)))+
  (!list.length&&!working?empty('Nenhum registro ou rascunho salvo.'):'')+'</section>'+
  '<details><summary>Recomeçar do zero</summary><p>Limpar todos os dados locais desta conta e abrir o tutorial. Seu acesso será mantido.</p>'+button('Apagar todos os dados locais','resetLocal','','danger-button wide')+'</details>'+
  button('Apagar selecionados','deleteSelection','','fixed-action danger-button'),true);
  const b=$('[data-act=deleteSelection]');
- const update=()=>{const n=$('#cleanList').querySelectorAll('input:checked').length;b.disabled=!n;b.textContent='Apagar selecionados ('+n+')'};
- $('#cleanList').onchange=update;update();if(selected)$('#cleanList input:checked')?.scrollIntoView({block:'center'})
+ const update=()=>{const n=cleanKeys.size;b.disabled=!n;b.textContent='Apagar selecionados ('+n+')'};
+ $('#cleanList').onchange=e=>{const el=e.target;if(el.type==='checkbox'){if(el.checked)cleanKeys.add(el.value);else cleanKeys.delete(el.value);update()}};
+ update();
+ if(selected)$('#cleanList input:checked')?.scrollIntoView({block:'center'})
 }
 function afterDeletion(data,ids,work){
  const removed=data.records.filter(x=>ids.has(x.id)),records=data.records.filter(x=>!ids.has(x.id));
@@ -225,7 +246,7 @@ function afterDeletion(data,ids,work){
 }
 async function cleanSelected(){
  if(view!=='cleanup'||draft)return;
- const keys=[...document.querySelectorAll('#cleanList input:checked')].map(x=>x.value);
+ const keys=[...cleanKeys];
  if(!keys.length)return;
  const clear=keys.includes('auto'),base=db,id=uid,w=working;
  const ids=new Set(keys.filter(k=>k!=='auto').map(k=>db.records[Number(k)].id));

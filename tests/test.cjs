@@ -181,6 +181,8 @@ async function test(){
  const reportFile=bundle.files.find(x=>x.name==='relatorio-e-historico.pdf').data;await verify(new Blob([reportFile]));
  const doc=await PDFLib.PDFDocument.load(reportFile);assert(doc.catalog.has(PDFLib.PDFName.of('Names')),'PDF attachment tree');const N=PDFLib.PDFName.of;const names=doc.catalog.lookup(N('Names')).lookup(N('EmbeddedFiles')).lookup(N('Names'));const spec=doc.context.lookup(names.get(1)),stream=spec.lookup(N('EF')).lookup(N('F'));assert.deepEqual(PDFLib.decodePDFRawStream(stream).decode(),originalPDF,'PDF embedded bytes equal original');assert(doc.getPageCount()>=bundle.manifest.records.length+2);
  // Parse actual ZIP local entries independently and verify their CRC and manifest hashes.
+ const parts=zipStore(bundle.files,true);
+ assert.deepEqual(new Uint8Array(await new Blob(parts).arrayBuffer()),bundle.zip);
  const viewZip=new DataView(bundle.zip.buffer);let atZip=0,nZip=0;
  while(viewZip.getUint32(atZip,true)===0x04034b50){const len=viewZip.getUint32(atZip+18,true),n=viewZip.getUint16(atZip+26,true),extra=viewZip.getUint16(atZip+28,true),name=dec.decode(bundle.zip.subarray(atZip+30,atZip+30+n)),start=atZip+30+n+extra,raw=bundle.zip.subarray(start,start+len);assert.equal(crc32(raw),viewZip.getUint32(atZip+14,true));const expected=bundle.files.find(x=>x.name===name);assert.deepEqual(raw,expected.data);atZip=start+len;nZip++}
  assert.equal(nZip,bundle.files.length);assert.equal(viewZip.getUint32(atZip,true),0x02014b50);const checkedZip=await verifyEvidenceZip(new Blob([bundle.zip]));assert.equal(checkedZip.root.id,resolved.id);const tampered=bundle.zip.slice();tampered[100]^=1;await assert.rejects(()=>verifyEvidenceZip(new Blob([tampered])));

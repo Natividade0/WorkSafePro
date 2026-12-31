@@ -35,9 +35,10 @@ with tempfile.TemporaryDirectory() as tmp:
         shutil.copy('tests/preview.js',out)
         index.write_text(index.read_text().replace('src="ui.js"','src="preview.js"').replace('<title>', '<style>*{animation:none!important;transition:none!important}</style><title>'))
         frames=''.join(f'<iframe width="384" height="768" src="/?{n}"></iframe>' for n in range(1,13))
+        frames+='<iframe width="920" height="1200" src="/?9"></iframe><iframe width="624" height="1200" src="/?10"></iframe>'
         (out/'review.html').write_text('<style>body{margin:0;display:flex;flex-wrap:wrap;gap:4px;background:#cad5ec}iframe{border:0;flex:none}</style>'+frames)
         subprocess.run([chrome,'--headless','--no-sandbox','--disable-gpu','--no-first-run','--hide-scrollbars',
-            f'--user-data-dir={tmp}/review','--window-size=1548,2312','--force-device-scale-factor=1',
+            f'--user-data-dir={tmp}/review','--window-size=1548,3516','--force-device-scale-factor=1',
             '--force-prefers-reduced-motion','--virtual-time-budget=3100','--screenshot=preview.png',
             f'http://127.0.0.1:{server.server_port}/review.html'],check=True,timeout=45)
         server.shutdown()

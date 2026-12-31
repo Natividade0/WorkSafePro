@@ -3,7 +3,7 @@
 // or extra dependency. Every file is hashed and listed by its record/revision.
 const crcTable=Uint32Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
 function crc32(data){let c=0xffffffff;for(const b of data)c=crcTable[(c^b)&255]^(c>>>8);return (c^0xffffffff)>>>0}
-function zipStore(files){
+function zipStore(files,partsOnly=false){
  const local=[],central=[];let offset=0,centralSize=0;
  if(files.length>65535)throw Error('Pacote muito grande. Exporte registros separadamente.');
  for(const {name,data} of files){
@@ -15,6 +15,7 @@ function zipStore(files){
  }
  const total=offset+centralSize+22;if(total>180*1024*1024)throw Error('O pacote excede 180 MB. Exporte evidências por registro para evitar falta de memória.');
  const end=new Uint8Array(22),ev=new DataView(end.buffer);ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);
+ if(partsOnly)return [...local,...central,end];
  const result=new Uint8Array(total);let at=0;for(const part of [...local,...central,end]){result.set(part,at);at+=part.length}return result
 }
 function evidenceBytes(p){
@@ -39,7 +40,7 @@ function packageRecords(root){
  }
  return [...map.values()].sort((a,b)=>factOrder(a).localeCompare(factOrder(b)))
 }
-async function buildEvidencePackage(root){
+async function buildEvidencePackage(root,partsOnly=false){
  if(!root)throw Error('Abra um registro.');
  const records=packageRecords(root),files=[],manifest={format:'SST Campo Evidências 1',generatedAt:new Date().toISOString(),clock:'Relógio do dispositivo; sem certificação de data ou autoria.',purpose:'Registro profissional pessoal. Não implica ciência, concordância ou aprovação da empresa.',root:{id:root.id,code:root.code,rev:root.rev},tst:db.name,registry:db.cfg.registry||'',records:[],files:[]},known=new Map();
  let budget=0;
@@ -62,12 +63,12 @@ async function buildEvidencePackage(root){
  for(const f of files)manifest.files.push({path:f.name,bytes:f.data.length,sha256:await digest(f.data)});
  const json=enc.encode(JSON.stringify(manifest,null,2));files.push({name:'manifesto.json',data:json});
  files.push({name:'manifesto.sha256.txt',data:enc.encode(await digest(json)+'  manifesto.json\n')});
- return {zip:zipStore(files),manifest,files}
+ return {zip:zipStore(files,partsOnly),manifest,files}
 }
 async function evidencePackage(id){
  const r=get(id);if(!r)return;
  if(!await ask('Exportar pacote completo?','Inclui relatório, revisões e evidências vinculadas. O ZIP não é criptografado; escolha um local protegido. O backup da conta continua criptografado.','Gerar ZIP','DOC'))return;
- const {zip}=await buildEvidencePackage(r);sendFile('SST-Evidencias-'+pdfSegment(r.code)+'-'+Date.now()+'.zip',zip)
+ const {zip}=await buildEvidencePackage(r,true);sendFile('SST-Evidencias-'+pdfSegment(r.code)+'-'+Date.now()+'.zip',zip)
 }
 
 // Verify only this app's own uncompressed ZIP format; never extract paths or

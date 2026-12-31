@@ -99,8 +99,8 @@ function page(name,kind=''){
   render(s+agendaView()+dueSummary());calendar(today().slice(0,7));return
  }else if(name==='Equipe'||name==='Registros'){
   let team=name==='Equipe';
-  s=(team?pageTitle('Equipe','Minha área'):s)+'<div class="bar records-heading">'+(team?'':'<b>Histórico</b>')+button(team?'+ Colaborador':icon('plus')+' Novo',team?'new':'create',team?'COL':'','primary compact')+'</div>'+(!team?recoveryCard():'')+'<div class="search-shell">'+icon('search')+'<input type="search" id="search" placeholder="Buscar pessoa, equipamento ou assunto" aria-label="Buscar registros"></div>'+
-  (team?'':'<div class="manage-records">'+button(icon('trash')+' Apagar registros','cleanup','','delete-visible')+'</div><details id="recordFilters"><summary>Filtros e opções</summary><div class="record-filter-line"><select id="kind" aria-label="Categoria"><option value="">Todas as categorias</option>'+options(recordTypes(),kind)+'</select>'+button(icon('more')+' Opções','recordsMenu','','light')+'</div><label>Data do fato<input type="date" id="date"></label><label><input id="all" type="checkbox">Incluir revisões anteriores</label></details>')+'<div id="results"></div>';
+  s=(team?pageTitle('Equipe','Minha área'):s)+'<div class="bar records-heading">'+(team?'':button(icon('more')+' Opções','recordsMenu','','light'))+button(team?'+ Colaborador':icon('plus')+' Novo',team?'new':'create',team?'COL':'','primary compact')+'</div>'+(!team?recoveryCard():'')+'<div class="search-shell">'+icon('search')+'<input type="search" id="search" placeholder="Buscar pessoa, equipamento ou assunto" aria-label="Buscar registros"></div>'+
+  (team?'':'<details id="recordFilters"><summary>Filtros</summary><div class="record-filter-line"><select id="kind" aria-label="Categoria"><option value="">Todas as categorias</option>'+options(recordTypes(),kind)+'</select>'+'</div><label>Data do fato<input type="date" id="date"></label><label><input id="all" type="checkbox">Incluir revisões anteriores</label></details>')+'<div id="results"></div>';
 
   render(s);$('main').oninput=filterInput(()=>{if($('#results')&&!restoringRoute)refresh()});refresh();return
  }else if(name==='Conta'){
@@ -138,13 +138,14 @@ function paged(id,items,draw){
    '<small aria-live="polite">'+(start+1)+'–'+end+' de '+items.length+'</small>'+
    (end<items.length?button('Próxima '+icon('forward'),'turn',id+':'+(page+1)):'<span></span>')+'</div>'
  };
- lists.set(id,paint);
+ paint.last=Math.ceil(items.length/pageSize)-1;lists.set(id,paint);
  return '<div data-list="'+id+'" data-index="0">'+paint(0)+'</div>'
 }
 function turnPage(value,restore=false){
- const [id,index]=value.split(':'),box=$('[data-list="'+id+'"]');
+ const [id,raw]=value.split(':'),box=$('[data-list="'+id+'"]');
  if(!box||!lists.has(id))return;
- box.innerHTML=lists.get(id)(Number(index));box.dataset.index=index;
+ const draw=lists.get(id),index=Math.min(Number(raw),draw.last);
+ box.innerHTML=draw(index);box.dataset.index=index;
  if(!restore){box.scrollIntoView({block:'start'});animateIn(box,6)}
 }
 function filterInput(draw){
@@ -218,14 +219,14 @@ function detail(id){
  let s=pageTitle(titleOf(r),types[r.t])+'<div class="record-meta"><small>'+html(r.code)+' · R'+r.rev+' · '+(r.final?html(statusLabel(r)):'Rascunho')+(isTrashed(r)?' · Na lixeira':'')+'</small>'+deleteButton(r)+button(icon('more')+'<span class="sr">Mais opções</span>','recordOptions',r.id,'icon-control')+'</div>';
  if(isTrashed(r))s+='<div class="box"><p>Registro preservado na lixeira. Restaure para voltar a trabalhar nele.</p>'+button('Restaurar','restoreTrash',(db.trash||[]).find(x=>x.id===r.id).group,'primary wide')+'</div>';
  else if(!r.final&&!next&&canCreateType(r.t)&&r.t!=='NC')s+=button('Continuar rascunho','edit','','primary wide');
- else if(r.final&&r.t!=='NC'&&r.t!=='COL')s+=button('Visualizar PDF','preview','','wide');
+
 
  if(!canCreateType(r.t))s+='<p>Registro antigo preservado para consulta e exportação. Não é possível editar ou criar novas permissões de trabalho.</p>';
  if(!isTrashed(r)&&r.t==='EPI'&&r.final&&!next&&!r.archived)s+=button(icon('plus')+' Repetir itens para outro colaborador','repeatDelivery',r.id,'primary wide repeat-delivery');
  if(!isTrashed(r)&&r.t==='AGE'&&r.final&&!next){s+='<div class="flex">'+(!doneState(r)?button('Concluir lembrete','completeDue','','primary'):'')+button('Renovar prazo','renewDue')+'</div>'}
  if(!isTrashed(r)&&r.t==='COL'&&r.final){
-  const linked=relatedPeople(r);
-  s+='<div class="flex">'+button('+ Prazo','linked','AGE')+button('+ Entrega','linked','EPI')+'</div><h2>Prazos do colaborador</h2>'+rows(linked.filter(x=>x.f.due&&!doneState(x)).sort((a,b)=>a.f.due.localeCompare(b.f.due)),'Nenhum prazo pendente.')+'<details><summary>Treinamentos, ASOs e integrações</summary>'+rows(linked.filter(x=>x.t==='AGE'||x.t==='DOC'))+'</details><details><summary>Entregas de EPIs</summary>'+rows(linked.filter(x=>x.t==='EPI'))+'</details><details><summary>Todos os registros relacionados</summary>'+rows(linked)+'</details>'
+  const linked=relatedPeople(r);let part=0;const personRows=(list,msg)=>paged('person'+part++,list,set=>rows(set,msg));
+  s+='<div class="flex">'+button('+ Prazo','linked','AGE')+button('+ Entrega','linked','EPI')+'</div><h2>Prazos do colaborador</h2>'+personRows(linked.filter(x=>x.f.due&&!doneState(x)).sort((a,b)=>a.f.due.localeCompare(b.f.due)),'Nenhum prazo pendente.')+'<details><summary>Treinamentos, ASOs e integrações</summary>'+personRows(linked.filter(x=>x.t==='AGE'||x.t==='DOC'))+'</details><details><summary>Entregas de EPIs</summary>'+personRows(linked.filter(x=>x.t==='EPI'))+'</details><details><summary>Todos os registros relacionados</summary>'+personRows(linked)+'</details>'
  }
  if(!isTrashed(r)&&r.t==='NC'&&r.final)return deviationView(r,next);
  if(!isTrashed(r)&&r.t==='NC'){const src=originInspection(r);if(src)s+=button('Abrir inspeção original','detail',src.id,'wide')+button('Histórico do equipamento','assetHistory',src.id,'wide light')+button('DDS relacionado','ddsFromInspection',src.id,'wide light');s+=ncControls(r,next);s+=actHistory(r);if(!r.final&&!next)s+=button('Editar rascunho','edit','','wide')}
@@ -289,7 +290,7 @@ async function act(a,v){
  case 'restoreTrash':return restoreTrash(v);
  case 'eraseDraft':return eraseDraft(v);
  case 'recordOptions':return recordOptions(get(v));
- case 'recordsMenu':return showSheet('Registros',button('PDF dos resultados','batch','','sheet-link')+button('Verificar PDF / ZIP','verify','','sheet-link')+button('Lixeira e arquivados','trashPage','','sheet-link')+button('Diário do TST','diary','','sheet-link'));
+ case 'recordsMenu':return showSheet('Registros',button('Selecionar para apagar','cleanup','','sheet-link')+button('PDF dos resultados','batch','','sheet-link')+button('Verificar PDF / ZIP','verify','','sheet-link')+button('Lixeira e arquivados','trashPage','','sheet-link')+button('Diário do TST','diary','','sheet-link'));
  case 'quantity':return changeQuantity(v);
  case 'removeFirstDelivery':return removeFirstDelivery();
  case 'undoFirstDelivery':return undoFirstDelivery();

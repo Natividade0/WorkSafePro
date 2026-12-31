@@ -1377,3 +1377,9 @@ button.delete-visible{display:inline-flex;align-items:center;justify-content:cen
 @media(max-width:370px){#fieldGuide .field-nav button{font-size:12px}#fieldGuide .norm-head h1{font-size:17px}}
 @keyframes reveal-content{from{opacity:.3;transform:translateY(-5px)}to{opacity:1;transform:none}}
 details[open]>div:first-of-type{animation:reveal-content .17s ease-out}
+#fieldGuide .day-alert small{display:block;line-height:1.45;margin-top:4px;font-size:14px;font-weight:500;white-space:normal}
+#fieldGuide .day-alert summary{padding-block:12px}
+#fieldGuide .day-alert svg{flex:none}
+#fieldGuide .norm-head h1{font-size:clamp(16px,4.5vw,20px)}
+.page-step button{padding-inline:7px;font-size:14px;gap:4px}
+.page-step button svg{width:18px}

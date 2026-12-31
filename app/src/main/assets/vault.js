@@ -48,7 +48,10 @@ function transactionDone(tx){
 }
 async function readLocal(id,pack,k){
  const root=await unseal(pack,k);
- if(pack.format!=='SST2')return {data:root,pages:null};
+ if(pack.format!=='SST2'){
+  if(!Array.isArray(root.records))throw Error('Conta local incompleta.');
+  return {data:root,pages:null}
+ }
  const {blocks,...data}=root;
  if(!Array.isArray(blocks)||new Set(blocks).size!==blocks.length)throw Error('Índice local inválido.');
  const pages=[],store=await storage;
@@ -80,7 +83,11 @@ async function writeLocal(next,finish){
   const old=match(i);
   if(old){pages.push(old);unused.delete(old);i+=old.rows.length;continue}
   const rows=[records[i++]];
-  while(i<records.length&&rows.length<48&&!rows.at(-1).photos?.length&&!match(i)&&!records[i].photos?.length)rows.push(records[i++]);
+  while(i<records.length&&rows.length<48&&!rows.at(-1).photos?.length&&!records[i].photos?.length){
+   const nextPage=match(i);
+   if(nextPage&&(nextPage.rows.length+rows.length>48||nextPage.rows.length>=32))break;
+   rows.push(records[i++])
+  }
   const token=b64(random(18)),block={token,owner:id,rows};
   pages.push(block);writes.push([token,await seal(block,k,s)])
  }
@@ -102,10 +109,15 @@ async function writeLocal(next,finish){
 const today=(date=new Date())=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
 function shift(value,n){let date=new Date(value+'T12:00:00');date.setDate(date.getDate()+n);return today(date)}
 function sendFile(name,data,action='save'){
+ const parts=Array.isArray(data)?data:[data];
  if(!window.Device){
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:name.endsWith('.pdf')?'application/pdf':name.endsWith('.zip')?'application/zip':'application/octet-stream'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);return
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type:name.endsWith('.pdf')?'application/pdf':name.endsWith('.zip')?'application/zip':'application/octet-stream'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);return
  }
- for(let i=0;i<data.length;i+=98304)if(!Device.chunk(name,b64(data.subarray(i,i+98304)),!i))throw Error('Não foi possível preparar o arquivo.');
+ let first=true;
+ for(const part of parts)for(let i=0;i<part.length;i+=98304){
+  if(!Device.chunk(name,b64(part.subarray(i,i+98304)),first))throw Error('Não foi possível preparar o arquivo.');
+  first=false
+ }
  if(!Device.finish(action,uid))throw Error('Falha na exportação. Verifique o espaço e o acesso à pasta.')
 }
 const lastBackup=()=>localStorage.getItem('backup'+uid)||'';
@@ -128,6 +140,7 @@ async function persist(next=db,finishDraft=false,skipAuto=false){
  let pack;
  try{
   await writeLocal(next,finishDraft);
+  if(db?.records!==next.records&&typeof searchSource!=='undefined'){searchSource=null;results=[]}
   db=next;
   if(finishDraft){working=null;lastWorkText='';workGeneration++}
   try{if(!skipAuto)await automatic(pack);schedule()}catch(e){notice('Dados locais salvos. '+e.message)}

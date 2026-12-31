@@ -58,11 +58,12 @@ function ncCenter(stage='all'){
 function equipmentHistory(id){
  const r=get(id);if(!r||r.t!=='INS')return;
  view='equipmentHistory';draft=null;current=r;
- const list=assetRecords(r),issues=list.flatMap(relatedDeviations).filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i);
+ const list=assetRecords(r),codes=new Set(list.map(x=>x.code)),ids=new Set(list.map(x=>x.id));
+ const issues=ncRecords().filter(x=>codes.has(x.f.sourceCode)||ids.has(x.f.sourceId));
  render(pageTitle('Histórico do equipamento')+'<section class="box machine">'+productArt('equipment',r.f.equipment)+'<div><h2>'+html(r.f.equipment)+'</h2><b>'+html(r.f.tag)+'</b><p>'+html(r.f.site||'Unidade não informada')+'</p></div></section>'+
  (!r.f.site?'<p>Sem unidade definida: confira se as identificações se referem ao mesmo equipamento.</p>':'')+
  button('Nova inspeção neste equipamento','assetNew',id,'primary wide')+button('Voltar à inspeção','detail',id,'wide light')+
- '<h2>Inspeções</h2>'+rows(list,'Nenhuma inspeção finalizada.')+'<h2>Desvios relacionados</h2>'+(issues.length?issues.map(ncRow).join(''):empty('Nenhum desvio vinculado.')))
+ '<h2>Inspeções</h2>'+paged('asset',list,part=>rows(part,'Nenhuma inspeção finalizada.'))+'<h2>Desvios relacionados</h2>'+(issues.length?paged('issue',issues,part=>part.map(ncRow).join('')):empty('Nenhum desvio vinculado.')))
 }
 async function assetNew(id){
  const r=get(id);if(!r||!await allowNewForm())return;

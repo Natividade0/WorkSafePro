@@ -32,8 +32,12 @@ async function removeAccount(id){
 }
 async function storePair(id,pack,workPack){
  const tx=(await storage).transaction('accounts','readwrite'),table=tx.objectStore('accounts');
- table.delete(pageRange(id));table.put(pack,id);if(workPack)table.put(workPack,workKey(id));else table.delete(workKey(id));
- return new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(Error('Não foi possível atualizar a conta e o rascunho.'))})
+ const done=transactionDone(tx);
+ try{
+  table.delete(pageRange(id));table.put(pack,id);
+  if(workPack)table.put(workPack,workKey(id));else table.delete(workKey(id))
+ }catch(e){tx.abort();await done.catch(()=>{});throw e}
+ await done
 }
 let db,key,salt,uid;
 // Local pages are immutable encrypted envelopes. Only the encrypted root lists
@@ -61,8 +65,8 @@ async function readLocal(id,pack,k){
   const tx=store.transaction('accounts'),done=transactionDone(tx);
   const requests=blocks.slice(i,i+4).map(token=>tx.objectStore('accounts').get([id,token]));
   await done;
-  for(const q of requests){
-   const block=await unseal(q.result,k);
+  const decoded=await Promise.all(requests.map(q=>unseal(q.result,k)));
+  for(const block of decoded){
    if(block.token!==blocks[pages.length]||block.owner!==id||!Array.isArray(block.rows))throw Error('Bloco local inválido.');
    pages.push(block);data.records.push(...block.rows)
   }

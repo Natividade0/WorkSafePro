@@ -110,7 +110,7 @@
   $('#inspectionAuto').checked=false;$('#inspectionAuto').dispatchEvent(new Event('change'));exitInspection();
   await click('[data-act=pickProduct]');
   expect($('#sheet').open&&document.querySelectorAll('.catalog-card').length>=15,'catálogo de equipamentos');
-  $('#catalogSearch').value='solda';$('#catalogSearch').dispatchEvent(new Event('input'));
+  $('#catalogSearch').value='solda';$('#catalogSearch').dispatchEvent(new Event('input'));await new Promise(resolve=>setTimeout(resolve,160));
   expect(document.querySelectorAll('.catalog-card').length===1,'busca de equipamento');
   await click('.catalog-card');
   expect(form.elements.equipment.value==='Máquina de solda'&&document.querySelector('.product-preview .catalog-art,.product-preview .field-product-photo'),'seleção ilustrada');
@@ -150,7 +150,7 @@
   formControl($('#record'),'item').value='Máscara de solda';formControl($('#record'),'item').dispatchEvent(new Event('change',{bubbles:true}));expect(!$('#record').elements.ca.value,'novo EPI não herda CA');page('Início');
   await act('new','DDS');fits('biblioteca DDS');expect($('#ddsResults').textContent.includes('93 tema(s)'),'93 temas');
  $('#ddsGroup').value='height';$('#ddsGroup').dispatchEvent(new Event('change'));expect($('#ddsResults').textContent.includes('16 tema(s)'),'altura');
- $('#ddsSearch').value='ancoragem';$('#ddsSearch').dispatchEvent(new Event('input'));expect(document.querySelectorAll('.dds-card').length>0,'busca DDS');
+ $('#ddsSearch').value='ancoragem';$('#ddsSearch').dispatchEvent(new Event('input',{bubbles:true}));await new Promise(resolve=>setTimeout(resolve,160));expect(document.querySelectorAll('.dds-card').length>0,'busca DDS');
  await click('.dds-card');fits('leitura DDS');expect(document.querySelectorAll('#ddsReader .dds-section').length>=11,'seções extensas');
   expect(document.querySelectorAll('#ddsReader .dds-figure').length>=2,'ilustrações ao longo da leitura');
   expect(parseFloat(getComputedStyle($('#ddsReader .dds-section p')).fontSize)>=19,'fonte legível');

@@ -26,7 +26,8 @@
    const source=JSON.stringify(db.records);
    db=modern?(await readLocal(uid,legacy,key)).data:await unseal(legacy,key);
    await persist(db,false,true);
-   const times={open:[],search:[],save:[]};
+   const times={open:[],search:[],save:[],load:[],edit:[]};
+   const initial=db.records[7];
    let nodes;
    for(let j=0;j<6;j++){
     let t=performance.now();
@@ -35,7 +36,15 @@
     $('#search').value='solda';t=performance.now();refresh();void document.body.offsetHeight;
     times.search.push(performance.now()-t);check(results.length===n/2,'busca');
     t=performance.now();await persist({...db,updated:String(j)},false,true);
-    times.save.push(performance.now()-t)
+    times.save.push(performance.now()-t);
+    const edit={...initial,f:{...initial.f,title:'Edição '+j}};
+    delete edit.hash;edit.hash=await digest(JSON.stringify(edit));
+    const next={...db,records:db.records.map((r,i)=>i===7?(j%2?initial:edit):r)};
+    t=performance.now();await persist(next,false,true);times.edit.push(performance.now()-t);
+    t=performance.now();
+    const pack=await account(uid);
+    const read=modern?(await readLocal(uid,pack,key)).data:await unseal(pack,key);
+    times.load.push(performance.now()-t);check(read.records[7].hash===next.records[7].hash,'reabrir histórico')
    }
    const median=a=>a.slice(1).sort((a,b)=>a-b)[2].toFixed(2);
    if(modern){

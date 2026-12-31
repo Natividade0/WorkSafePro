@@ -58,7 +58,7 @@ function ddsHub(reset=false){
  '<details><summary>Filtros e opções</summary><div class="flex">'+button('Histórico','history','DDS')+button('Criar tema','ddsCustom')+'</div><div class="fields"><select id="ddsGroup" aria-label="Categoria"><option value="">Todas as categorias</option>'+options([...Object.entries(ddsGroups).map(([k,v])=>[k,v.label]),['custom','Meus temas']],ddsFilter.group)+'</select><select id="ddsStatus" aria-label="Uso do tema"><option value="">Todos os temas</option>'+options([['fav','Favoritos'],['unused','Ainda não utilizados'],['used','Já utilizados']],ddsFilter.status)+'</select></div>'+
  '<div class="fields"><select id="ddsMonth" aria-label="Mês da campanha"><option value="">Todos os meses</option>'+options(ddsMonths.map((m,i)=>[String(i+1),m]),ddsFilter.month)+'</select>'+button('Campanha deste mês','ddsMonth',String(Number(today().slice(5,7))))+'</div></details>'+button('Registrar DDS sem tema da biblioteca','ddsBlank','','wide light')+'<div id="ddsResults"></div>');
  const change=()=>{ddsFilter={q:$('#ddsSearch').value,group:$('#ddsGroup').value,status:$('#ddsStatus').value,month:$('#ddsMonth').value,limit:24};ddsResults()};
- $('main').oninput=change;$('#ddsGroup').onchange=change;$('#ddsStatus').onchange=change;$('#ddsMonth').onchange=change;ddsResults();
+ $('main').oninput=filterInput(change);$('#ddsGroup').onchange=change;$('#ddsStatus').onchange=change;$('#ddsMonth').onchange=change;ddsResults();
 }
 function ddsMatches(f=ddsFilter){
  const q=normalized(f.q);

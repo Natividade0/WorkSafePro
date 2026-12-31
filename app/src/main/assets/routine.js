@@ -52,7 +52,7 @@ function ncRow(r){
 function ncCenter(stage='all'){
  view='ncCenter';draft=null;current=null;
  render(pageTitle('Acompanhamento de desvios')+'<input type="search" id="ncSearch" placeholder="Buscar equipamento, desvio ou responsável"><select id="ncStage" aria-label="Situação">'+options([['all','Todos os desvios'],...ncStages.map(x=>[x,x])],stage)+'</select><div id="ncResults"></div>'+button('+ Registrar desvio','new','NC','primary wide'));
- const draw=()=>{const q=normalized($('#ncSearch').value),k=$('#ncStage').value;$('#ncResults').innerHTML=ncStages.filter(s=>k==='all'||s===k).map(s=>{const list=ncRecords().filter(r=>ncStage(r)===s&&recordSearch(r).includes(q));return '<h2>'+s+' <small>'+list.length+'</small></h2>'+ (list.length?paged('nc'+ncStages.indexOf(s),list,part=>part.map(ncRow).join('')):empty('Nenhum desvio nesta etapa.'))}).join('')};
+ const draw=()=>{const q=normalized($('#ncSearch').value),k=$('#ncStage').value,records=ncRecords();$('#ncResults').innerHTML=ncStages.filter(s=>k==='all'||s===k).map(s=>{const list=records.filter(r=>ncStage(r)===s&&(!q||recordSearch(r).includes(q)));return '<h2>'+s+' <small>'+list.length+'</small></h2>'+ (list.length?paged('nc'+ncStages.indexOf(s),list,part=>part.map(ncRow).join('')):empty('Nenhum desvio nesta etapa.'))}).join('')};
  $('#ncSearch').oninput=filterInput(draw);$('#ncStage').onchange=draw;draw()
 }
 function equipmentHistory(id){

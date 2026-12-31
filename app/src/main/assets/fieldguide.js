@@ -289,7 +289,10 @@ function paintFieldGuide(){
  d.innerHTML=fieldHeader()+fieldNav()+'<div class="field-body" id="fieldBody">'+(['lessons','study','quiz'].includes(fieldView)&&!fieldLessonId&&!fieldQuizId?fieldLearningNav():'')+body+'<p class="field-footer-note">Conteúdo educativo offline · edição 30/12/2026. Não substitui capacitação, procedimentos, análise local, autorizações ou profissionais qualificados. Não use o aparelho em local que proíba dispositivos eletrônicos.</p></div>'+fieldBottomNav();
  if($('#chapterSelect'))$('#chapterSelect').onchange=e=>changeChapter(Number(e.target.value));
  const dateInput=$('#planDate');if(dateInput)dateInput.onchange=()=>{if(validDate(dateInput.value)){planDate=dateInput.value;planPicking=false;paintFieldGuide()}};
- const input=$('#fieldSearch');if(input)input.oninput=e=>{fieldQuery=e.target.value;const matches=fieldSearch(fieldQuery);fieldLessonId=fieldQuery.trim()&&matches.length===1?matches[0].id:'';if(fieldLessonId)fieldRememberConsult(fieldLessonId);$('#fieldResults').innerHTML=fieldLessonId?fieldQuick(matches[0]):fieldQuery.trim()?fieldList(matches):fieldQuickHome()};
+ const input=$('#fieldSearch');if(input)input.oninput=e=>{
+  const previous=fieldLessonId;
+  fieldQuery=e.target.value;const matches=fieldSearch(fieldQuery);fieldLessonId=fieldQuery.trim()&&matches.length===1?matches[0].id:'';if(previous&&fieldLessonId===previous)return;
+  if(fieldLessonId)fieldRememberConsult(fieldLessonId);$('#fieldResults').innerHTML=fieldLessonId?fieldQuick(matches[0]):fieldQuery.trim()?fieldList(matches):fieldQuickHome()};
  d.scrollTop=0;const scroller=$('#fieldBody');scroller.scrollTop=0;if(fieldResume&&fieldView==='lessons'){scroller.scrollTop=fieldStudy().positions?.[fieldLessonId]||0;fieldResume=false}let delay;scroller.onscroll=()=>{clearTimeout(delay);delay=setTimeout(()=>{if(scroller.isConnected&&d.open)fieldRememberPosition()},120)};const gs=$('#glossarySearch');if(gs)gs.oninput=()=>{$('#glossaryResults').innerHTML=glossaryRows(gs.value)}
 }
 function openFieldGuide(context='',root=false){

@@ -142,9 +142,9 @@ function invalidate(){
 }
 function drawItems(){
  const total=draft.items.length,answered=draft.items.filter(it=>it.status).length;
- $('#extra').innerHTML=(total?button((!answered?'Iniciar inspeção':answered===total?'Revisar inspeção':'Continuar inspeção')+' • '+answered+'/'+total+' '+icon('arrow'),'begin','','primary wide'):'')+
+ $('#extra').innerHTML=(total?button((!answered?'Iniciar inspeção':answered===total?'Revisar inspeção':'Continuar inspeção')+' • '+answered+'/'+total+' '+icon('arrow'),'begin','','wide light'):'')+
  '<details '+(!total||draft.items.some(i=>!i.text)?'open':'')+'><summary>Editar itens e modelo</summary>'+draft.items.map((it,i)=>'<div class="box"><textarea aria-label="Item" data-i="'+i+'">'+html(it.text)+'</textarea><select data-status="'+i+'"><option value="">Avaliar</option>'+options(['Conforme','Não conforme','Não aplicável'],it.status)+'</select><input placeholder="Observação" value="'+html(it.note)+'" data-note="'+i+'"><input placeholder="Ação corretiva (opcional)" value="'+html(it.action||'')+'" data-action="'+i+'">'+button('Remover','rmItem',i,'light')+'</div>').join('')+'<div class="flex">'+button('Adicionar item','addItem')+button('Salvar modelo','template')+'</div></details>';
- $('#extra').oninput=e=>{let d=e.target.dataset;for(let k of ['i','status','note','action'])if(d[k]!=null)draft.items[d[k]][k==='i'?'text':k]=e.target.value}
+ $('#extra').oninput=e=>{let d=e.target.dataset;for(let k of ['i','status','note','action'])if(d[k]!=null)draft.items[d[k]][k==='i'?'text':k]=e.target.value;syncFinishButton()};syncFinishButton()
 }
 function drawPeople(){
  $('#people').innerHTML=(draft.t==='DDS'?'<p>Declaro que participei do DDS registrado acima.</p>':draft.t==='EPI'?'<h2>Recebimento</h2>':'')+

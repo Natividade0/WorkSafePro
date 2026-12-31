@@ -182,7 +182,15 @@
   await stage({close:'Verificação realizada no local'});expect(ncStage(current)==='Resolvido'&&!$('[data-act=ncAdvance]')&&linkedActs(current).length===2&&!routineGroups().late.some(x=>x.code===deviation.code),'encerramento verificado sem perda de histórico');diaryPage();expect($('#actResults').textContent.includes('Comunicação')&&$('#actResults').textContent.includes('Cobrança'),'diário integrado');fits('diário');
   equipmentHistory(inspected.id);expect($('[data-act=assetNew]')&&document.querySelector('main').textContent.includes('EQ-01'),'histórico por identificação');
   page('Registros');$('#search').value='Desvio';$('#search').dispatchEvent(new Event('input',{bubbles:true}));$('#kind').value='NC';$('#kind').dispatchEvent(new Event('input',{bubbles:true}));await click('#results [data-act=detail]');await backPage();expect($('#search').value==='Desvio'&&$('#kind').value==='NC','retorno preserva busca e filtro');
-  db.records=savedRecords;
+  // Actual archive/restore/purge actions with isolated records.
+  const toArchive={id:'archive-ui',code:'UI-DOC-1',rev:1,t:'DOC',final:true,f:{date:today(),title:'Registro para arquivar'},items:[],photos:[],signers:[],alerts:[]};
+  const toErase={...toArchive,id:'erase-ui',code:'UI-DOC-2',final:false};
+  toArchive.hash=await digest(JSON.stringify(toArchive));toErase.hash=await digest(JSON.stringify(toErase));db.records.unshift(toArchive,toErase);
+  detail(toArchive.id);await click('[data-act=recordOptions]');expect($('#sheet [data-act=trashRecord]'),'arquivamento contextual');closeSheet();
+  const archive=moveToTrash(toArchive.id);$('#basic [data-modal=ok]').click();await archive;expect(isTrashed(toArchive)&&await checkHash(toArchive),'arquivado sem alteração');await click('#toast [data-act=restoreTrash]');expect(!isTrashed(toArchive)&&await checkHash(toArchive),'desfazer arquivamento');
+  const trash=moveToTrash(toErase.id);$('#basic [data-modal=ok]').click();await trash;trashPage();expect($('[data-act=eraseDraft][data-v=erase-ui]'),'exclusão definitiva somente de rascunho');
+  const erase=eraseDraft(toErase.id);$('#basic [data-modal=ok]').click();await erase;expect(!get(toErase.id)&&db.erasedCodes.includes(toErase.code),'rascunho excluído');
+  db.records=savedRecords;db.trash=[];db.erasedCodes=[];
   persist=originalPersist;
   page('Ferramentas');expect(!document.querySelector('[data-act=new][data-v=PT]'),'PT não aparece nas ferramentas');
   page('Registros');expect(!Array.from($('#kind').options).some(x=>x.value==='PT'),'PT sem registro antigo não aparece no filtro');

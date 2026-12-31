@@ -89,3 +89,37 @@ async function actQuick(id,follow=false){
  const photos=[];if(data.proof?.size)photos.push(await fileEvidence(data.proof,'Comprovante da atuação'));
  const r=await saveAct(data,link,photos);if(link)detail(currentFamily(link).id);else detail(r.id);notice('Atuação registrada. Histórico anterior preservado.')
 }
+
+function followMenu(r){
+ if(!r)return;
+ const row=(i,s,a)=>button(icon(i)+'<span>'+s+'</span>'+icon('arrow'),a,r.id,'sheet-link');
+ showSheet('Acompanhamento',row('DDS','Registrar comunicação','actQuick')+row('Agenda','Cobrança ou anotação','actFollow')+ncControls(r,db.records.find(x=>x.prev===r.id)))
+}
+function deviationView(r,next){
+ const src=originInspection(r),f=r.f,events=[],family=recordFamily(r).filter(x=>x.final).sort((a,b)=>factOrder(a).localeCompare(factOrder(b)));
+ function add(x,name,info,action='detail',v=x.id){
+  events.push({when:factOrder(x),markup:button('<span><b>'+html(name)+'</b><small>'+html(factLabel(x))+'</small><span>'+html(info||'')+'</span></span>'+icon('arrow'),action,v,'event-row')})
+ }
+ let previous,seen=new Set();
+ for(const x of family){
+  const d=x.f;
+  if(d.action&&d.action!==previous?.action)add(x,'Orientação / ação corretiva',d.action);
+  if(previous)add(x,ncStage(x),d.close||d.correction||d.assignee||'Revisão '+x.rev);
+  for(const [i,p] of x.photos.entries()){
+   if(seen.has(p.data))continue;seen.add(p.data);
+   add(x,'Evidência',p.caption||p.name||'Foto',x.id===r.id?(p.pdf?'attachment':'photo'):'detail',x.id===r.id?i:x.id)
+  }
+  previous=d
+ }
+ for(const x of linkedActs(r))add(x,x.f.actKind||'Comunicação',[x.f.contact,x.f.body,x.f.commState].filter(Boolean).join(' · '));
+ const title='Desvio '+r.code;
+ const actions=!next&&ncStage(r)!=='Resolvido'?button('Registrar acompanhamento','followMenu',r.id,'primary wide fixed-action'):'';
+ render('<section class="case-view">'+pageTitle(title).replace('</h1></div>', '</h1></div>'+button(icon('more')+'<span class="sr">Opções</span>','recordOptions',r.id,'icon-control'))+
+ '<small class="case-status">'+html(statusLabel(r)+(f.due&&ncStage(r)!=='Resolvido'?' · '+dueText(f.due):''))+'</small><h2>'+html(titleOf(r))+'</h2><p>'+html([f.site,f.assignee,factLabel(r)].filter(Boolean).join(' · '))+'</p><div class="copy">'+html(f.body)+'</div>'+
+ (src?button('Ver inspeção original '+icon('arrow'),'detail',src.id,'light'):'')+
+ '<h2>Histórico</h2>'+ (events.sort((a,b)=>a.when.localeCompare(b.when)).map(e=>e.markup).join('')||empty('Nenhum acompanhamento registrado.'))+
+ button('Registrar comunicação','actQuick',r.id,'wide light')+
+ '<details><summary>Dados, revisões e evidências</summary>'+entries(r).map(([k,v])=>'<small>'+html(k)+'</small><p>'+html(v)+'</p>').join('')+diaryRows(family)+r.photos.map((p,i)=>button(html(p.caption||p.name||'Ver foto'),p.pdf?'attachment':'photo',i,'wide')).join('')+
+ (src?button('Histórico do equipamento','assetHistory',src.id,'wide')+button('DDS relacionado','ddsFromInspection',src.id,'wide'):'')+button('Registrar anotação','actFollow',r.id,'wide')+
+ '<small>Integridade local · não certifica autoria ou data</small><small>'+html(r.hash)+'</small>'+button('Comparar conteúdo do QR','qr')+'</details>'+actions+'</section>',true)
+}

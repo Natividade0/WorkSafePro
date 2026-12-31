@@ -46,7 +46,7 @@
   expect($('.greeting').textContent.includes('Obra'),'obra padrão');
   db.cfg.site='';page('Início');
   expect(!$('.greeting').textContent.includes('Organização')&&!$('.greeting').textContent.includes('Obra'),'nenhum local automático');
-  expect($('.art').getBoundingClientRect().width>35,'ícone da marca');
+  expect($('.identity').textContent.includes('SST Campo')&&document.querySelectorAll('.quick-start').length===4,'marca e ações');
   await click('nav [data-v=Agenda]');
   expect(document.querySelectorAll('.calendar small').length===7,'dias da semana');
   expect($('.picked').dataset.v===today(),'hoje marcado');
@@ -171,7 +171,7 @@
   db.records=[deviation,inspected,...savedRecords];page('Início');
   expect($('.priority-block').textContent.includes('Desvio de proteção'),'desvio priorizado');
   await click('.priority-block [data-act=detail]');expect(current.id===deviation.id,'acesso direto ao desvio');
-  detail(deviation.id);expect($('[data-act=ncAdvance]')&&$('[data-act=detail][data-v=ui-asset]'),'vínculo da inspeção e ação');
+  detail(deviation.id);await click('[data-act=followMenu]');expect($('[data-act=ncAdvance]')&&$('[data-act=detail][data-v=ui-asset]'),'vínculo da inspeção e ação');closeSheet();
   expect($('[data-act=actQuick]'),'atalho de atuação');await click('[data-act=recordOptions]');expect($('#sheet [data-act=evidencePackage]'),'pacote no menu contextual');closeSheet();
   const rapid=async(follow,values)=>{const pending=actQuick(current.id,follow);for(const [k,v] of Object.entries(values))$('#basic [name='+k+']').value=v;$('#basic [data-modal=ok]').click();await pending;fits('registro rápido')};
   await rapid(false,{body:'Orientação comunicada',contact:'Encarregado',channel:'Presencial'});expect(linkedActs(current).length===1&&linkedActs(current)[0].f.commState==='Aguardando retorno','comunicação sem retorno');

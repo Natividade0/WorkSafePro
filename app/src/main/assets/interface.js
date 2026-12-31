@@ -13,21 +13,14 @@ function animateIn(el,dx=0){
 const artMap={logo:0,bell:1,INS:2,DDS:3,EPI:4,Equipe:5,COL:5,NC:6,OCO:6,AGE:7,
  harness:8,aso:9,grinder:10,camera:11,REL:12,PT:13,APR:13,DIA:14,DOC:14,settings:15};
 function art(name){
- if(!Object.hasOwn(artMap,name))return icon(name);
- const i=artMap[name];
- return '<i class="art art-'+i+'" aria-hidden="true" style="--x:'+(i%4*100/3)+'%;--y:'+(Math.floor(i/4)*100/3)+'%"></i>'
+ const key=({aso:'Agenda',harness:'EPI',grinder:'INS',settings:'Ferramentas',DIA:'Registros',DOC:'Registros',APR:'INS',logo:'Conta'})[name]||name;
+ return '<span class="art mono" aria-hidden="true">'+icon(key)+'</span>'
 }
-function recordArt(r){
- const title=titleOf(r);
- if(r.t==='INS'||r.t==='EPI'||r.t==='EST')return productArt(r.t==='INS'?'equipment':'epi',r.f.equipment||r.f.item);
- return art(/\bASO\b/i.test(title)?'aso':/NR[\s-]*35\b|trabalho em altura/i.test(title)?'harness':r.t)
-}
+function recordArt(r){return art(r.t)}
 function wordmark(){return art('logo')}
 function brandHeader(){
  const count=alertsList().length+openDeviations().length;
- return '<header class="app-header"><div class="identity">'+wordmark()+'<strong>SST <span>Campo</span></strong></div><div class="header-actions">'+
- button(icon('bell')+(count?'<i class="dot"></i>':'')+'<span class="sr">Notificações</span>','alerts','','bell')+
- button(html(db.name.trim()[0].toUpperCase())+'<span class="sr">Minha área</span>','profile','','avatar')+'</div></header>'
+ return '<header class="app-header"><div class="identity">'+(tab==='Início'?'<strong>SST Campo</strong>':'<strong>'+html(tab)+'</strong>')+'</div><div class="header-actions">'+button(icon('bell')+(count?'<i class="dot"></i>':'')+'<span class="sr">Notificações</span>','alerts','','bell')+button(icon('Equipe')+'<span class="sr">Minha área</span>','profile','','avatar')+'</div></header>'
 }
 function menuBar(){
  const activeTab=['Início','Registros','Agenda'].includes(tab)?tab:'';
@@ -60,12 +53,12 @@ function homeView(){
  const now=new Date(),g=routineGroups(),site=(db.cfg.site||'').trim();
  const issue=g.deviations[0],seen=new Set(g.deviations.map(r=>r.id));
  const urgent=[...g.late,...g.today].filter(r=>!seen.has(r.id)), upcoming=[...g.soon,...g.later].filter(r=>!seen.has(r.id));
- const first=issue?'<div class="priority-block">'+button(icon('NC')+'<span><small>Desvio aberto'+(issue.f.due?' · '+html(dueText(issue.f.due)):'')+'</small><b>'+html(titleOf(issue))+'</b></span>'+icon('arrow'),'detail',issue.id,'priority-action')+'</div>':'';
+ const first=issue?'<div class="priority-block">'+button(icon('NC')+'<span><b>'+html(titleOf(issue))+'</b><small>'+html(ncStage(issue))+'</small></span><em>'+html(issue.f.due?dueText(issue.f.due):'Sem prazo')+'</em>','detail',issue.id,'priority-action')+'</div>':'';
  const pending=first+(g.deviations.length>1?button('Ver mais desvios ('+(g.deviations.length-1)+') '+icon('arrow'),'deviations','all','text-row'):'')+urgent.slice(0,2).map(dueRow).join('')+(urgent.length>2?button('Todos os vencimentos '+icon('arrow'),'allDue','','text-row'):'');
  return '<section class="greeting home-greeting"><h1>Olá, '+html(db.name.trim().split(/\s+/)[0])+'</h1><p>'+html(now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))+(site?' · '+html(site):'')+'</p></section>'+
- recoveryCard()+'<div class="home-layout"><section class="home-actions"><div class="quick-strip">'+
+ '<div class="home-layout"><section class="home-actions"><div class="quick-strip">'+
  [['INS','Inspeção'],['EPI','Entregar EPI'],['DDS','DDS'],['NC','Desvio']].map(([k,t])=>button('<i>'+icon(k)+'</i><span>'+t+'</span>','new',k,'quick-start')).join('')+'</div></section>'+
- '<section class="home-priorities"><h2>Prioridades</h2><div class="focus-list">'+(pending||'<div class="quiet-state">'+icon('check')+'<span>Sem pendências urgentes</span></div>')+'</div></section>'+
+ recoveryCard()+'<section class="home-priorities"><h2>Precisa de atenção</h2><div class="focus-list">'+(pending||'<div class="quiet-state">'+icon('check')+'<span>Sem pendências urgentes</span></div>')+'</div></section>'+
  '<section class="home-activity">'+(homeInspections().length?'<div class="heading"><h2>Continuar inspeção</h2>'+button('Ver todas','inspectionDrafts','','light')+'</div>'+homeInspections().slice(0,1).map(homeWorkRow).join(''):'')+
  (upcoming.length?'<div class="heading"><h2>Próximos vencimentos</h2>'+button('Ver todos','routineDue','soon','light')+'</div>'+upcoming.slice(0,1).map(dueRow).join(''):'')+
  '<div class="heading"><h2>Últimos registros</h2>'+button('Ver todos','searchAll','','light')+'</div>'+

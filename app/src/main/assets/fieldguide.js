@@ -164,8 +164,9 @@ function fieldQuickHome(){
  const s=fieldStudy();
  const recent=(s.recent||[]).filter(fieldById),featured=recent.length?fieldById(recent[0]):null;
  const section=(name,ids)=>ids.length?'<h2>'+name+'</h2><div class="field-shortcuts">'+ids.map(id=>{const l=fieldById(id);return l?button(ddsPicture(l.artCode,'field-mini')+'<span>'+html(fieldCardName[id]||l.title)+'</span>'+icon('arrow'),'fgQuick',id,'field-shortcut'):''}).join('')+'</div>':'';
- const featuredCard=featured?button(ddsPicture(featured.artCode,'field-feature-picture')+'<div><small>'+html(recent.length?'Consulta recente':featured.group)+'</small><b>'+html(featured.title)+'</b><small>Consultar ficha '+icon('arrow')+'</small></div>','fgQuick',featured.id,'field-feature'):'';
- return featuredCard+section('Favoritos',s.favorites.filter(id=>id!==featured?.id))+section('Por atividade',fieldPrimary.filter(id=>id!==featured?.id))+
+ const featuredCard=featured?button(icon('book')+'<div><small>'+html(recent.length?'Última consulta':featured.group)+'</small><b>'+html(featured.title)+'</b><small>Consultar ficha '+icon('arrow')+'</small></div>','fgQuick',featured.id,'field-feature'):'';
+ const route=(i,t,sub,a,v='')=>button(icon(i)+'<span><b>'+t+'</b><small>'+sub+'</small></span>'+icon('arrow'),a,v,'row library-route');
+ return featuredCard+'<h2>Biblioteca</h2><details class="library-list"><summary>'+icon('search')+' Consulta rápida</summary>'+section('Por atividade',fieldPrimary)+'</details>'+route('book','Aprender','Aulas e exercícios','fgTab','lessons')+route('Registros','Normas','Biblioteca de NRs','fgTab','norms')+'<details class="library-list"><summary>'+icon('check')+' Favoritos</summary>'+(section('Fichas salvas',s.favorites)||empty('Nenhuma ficha salva.'))+'</details>'+
  '<details class="field-panel"><summary>Outras atividades e fundamentos</summary>'+fieldList(fieldLessons.filter(l=>!fieldPrimary.includes(l.id)))+'</details>'+
  button(icon('book')+'<span><b>Glossário industrial ilustrado</b><small>Equipamentos e termos de campo</small></span>'+icon('arrow'),'fgGlossary','','row field-list-row')
 }
@@ -262,7 +263,7 @@ function paintFieldGuide(){
   const n=fieldNorm(fieldLessonId);body=n?fieldNormBody(n):'<p class="field-lead">Resumos para consulta offline, com versões e fontes oficiais verificadas em 30/12/2026. Não são cópia integral das NRs.</p>'+fieldNorms.map(n=>button('<span class="field-nr">'+String(n.num).padStart(2,'0')+'</span><span><b>'+html(n.title)+'</b><small>'+html(n.version)+'</small></span>'+icon('arrow'),'fgNorm',n.num,'row field-list-row')).join('')
  }else if(fieldView==='quiz'){body=fieldQuizId?fieldQuizBody(fieldQuizById(fieldQuizId)):fieldQuizList()}
  else if(fieldView==='glossary')body=fieldGlossary();else body=fieldStudyBody();
- d.innerHTML=fieldHeader()+fieldNav()+'<div class="field-body" id="fieldBody">'+(['lessons','study','quiz'].includes(fieldView)&&!fieldLessonId&&!fieldQuizId?fieldLearningNav():'')+body+'<p class="field-footer-note">Conteúdo educativo offline · edição 30/12/2026. Não substitui capacitação, procedimentos, análise local, autorizações ou profissionais qualificados. Não use o aparelho em local que proíba dispositivos eletrônicos.</p></div>'+fieldBottomNav();
+ d.innerHTML=fieldHeader()+(fieldView==='quick'&&!fieldLessonId?'':fieldNav())+'<div class="field-body" id="fieldBody">'+(['lessons','study','quiz'].includes(fieldView)&&!fieldLessonId&&!fieldQuizId?fieldLearningNav():'')+body+'<p class="field-footer-note">Conteúdo educativo offline · edição 30/12/2026. Não substitui capacitação, procedimentos, análise local, autorizações ou profissionais qualificados. Não use o aparelho em local que proíba dispositivos eletrônicos.</p></div>'+fieldBottomNav();
  const input=$('#fieldSearch');if(input)input.oninput=e=>{fieldQuery=e.target.value;const matches=fieldSearch(fieldQuery);fieldLessonId=fieldQuery.trim()&&matches.length===1?matches[0].id:'';if(fieldLessonId)fieldRememberConsult(fieldLessonId);$('#fieldResults').innerHTML=fieldLessonId?fieldQuick(matches[0]):fieldQuery.trim()?fieldList(matches):fieldQuickHome()};
  d.scrollTop=0;const scroller=$('#fieldBody');scroller.scrollTop=0;if(fieldResume&&fieldView==='lessons'){scroller.scrollTop=fieldStudy().positions?.[fieldLessonId]||0;fieldResume=false}scroller.onscroll=fieldRememberPosition;const gs=$('#glossarySearch');if(gs)gs.oninput=()=>{$('#glossaryResults').innerHTML=glossaryRows(gs.value)}
 }
@@ -287,7 +288,7 @@ async function fieldAction(a,v){
  case 'fgBack':return fieldBack();
  case 'fgGlossary':fieldPush();fieldView='glossary';fieldLessonId='';return paintFieldGuide();
  case 'fgTheme':{const y=$('#fieldBody').scrollTop;await fieldSave({theme:s.theme==='dark'?'light':'dark'});paintFieldGuide();$('#fieldBody').scrollTop=y;return}
- case 'fgTab':fieldRememberPosition();fieldStack=[];fieldView=v;fieldLessonId='';fieldQuery='';fieldQuizId='';fieldResponse=null;return paintFieldGuide();
+ case 'fgTab':fieldPush();fieldView=v;fieldLessonId='';fieldQuery='';fieldQuizId='';fieldResponse=null;return paintFieldGuide();
  case 'fgQuick':if(!fieldById(v))return;fieldPush();fieldRememberConsult(v);fieldView='quick';fieldLessonId=v;fieldQuery='';return paintFieldGuide();
  case 'fgLesson':return fieldOpenLesson(v);
  case 'fgNorm':if(!fieldNorm(v))return;fieldPush();fieldView='norms';fieldLessonId=v;return paintFieldGuide();

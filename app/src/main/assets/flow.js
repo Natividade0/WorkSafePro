@@ -66,6 +66,7 @@ function drawDelivery(){
  el.innerHTML=(draft.delivery||[]).map((line,i)=>'<div class="epi-line delivery-line"><div class="epi-line-head"><small>Item '+padCount(i+2)+'</small>'+button(icon('x')+'<span class="sr">Remover item '+(i+2)+'</span>','rmDelivery',i,'light')+'</div>'+
  '<div class="epi-product">'+productArt('epi',line.item)+'<div class="epi-selection"><label>EPI *<select required data-delivery="'+i+'" data-key="item"><option value="">Selecionar EPI</option>'+options([...new Set([...catalogList('epi'),...(line.item?[line.item]:[])])],line.item)+'</select></label></div></div><div class="epi-line-fields">'+input(line,i,'ca')+input(line,i,'qty')+'</div><details class="epi-options" '+(line.size?'open':'')+'><summary>Tamanho / modelo</summary>'+input(line,i,'size')+'</details></div>').join('')+button(icon('plus')+' Adicionar EPI','addDelivery','','epi-add wide');
  el.querySelectorAll?.('[data-key=qty]').forEach(input=>decorateQuantity(input,input.dataset.delivery));
+ compactDelivery();
  el.oninput=e=>{const d=e.target.dataset;if(d.delivery!=null){const line=draft.delivery[+d.delivery];if(d.key==='item'&&line.item!==e.target.value){if(line.item){line.ca='';line.size=''}line.item=e.target.value;drawDelivery()}else line[d.key]=e.target.value;queueCheckpoint()}}
 }
 function addTeam(){

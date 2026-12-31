@@ -99,7 +99,7 @@ function startForm(t,old,recover=false){
   form.elements.person.onchange=()=>{delete draft.signature;draft.signers=active('COL').filter(c=>c.id===form.elements.person.value).map(c=>({id:c.id,name:c.f.name,job:c.f.job,reg:c.f.reg}));drawPeople()};
   if(!draft.signers.length&&form.elements.person.value)form.elements.person.onchange();drawDelivery();decorateQuantity(form.elements.qty,'first');drawPrimaryDeliveryArt()
  }
- form.addEventListener('input',e=>{firstDeliveryUndo=null;if(!e.target.closest?.('#who,#teamPick'))invalidate();clearFormIssue(e.target);syncConditionalFields();if(['ca','tag'].includes(e.target.name))drawFieldSuggestions();queueCheckpoint()});
+ form.addEventListener('input',e=>{firstDeliveryUndo=null;compactDelivery();if(!e.target.closest?.('#who,#teamPick'))invalidate();clearFormIssue(e.target);syncConditionalFields();if(['ca','tag'].includes(e.target.name))drawFieldSuggestions();queueCheckpoint()});
  form.addEventListener('change',()=>{syncConditionalFields();drawFieldSuggestions();queueCheckpoint()});
  if(['INS','EPI','EST'].includes(t)){catalogPreview();const el=formControl(form,t==='INS'?'equipment':'item');el.addEventListener?.('input',catalogPreview);el.addEventListener?.('change',catalogPreview)}
  drawPhotos();drawPeople();if(['DDS','PT','APR'].includes(t))drawTeamChoices();syncConditionalFields();drawFieldSuggestions();
@@ -119,7 +119,7 @@ function revealFormIssue(error){
  if(!box)return notice(error.message);
  box.textContent=error.message;box.hidden=false;
  if(el){
-  let section=el.closest?.('details');
+  const line=el.closest?.('.epi-line');if(line?.classList.contains('collapsed'))line.querySelector('.item-summary').click();let section=el.closest?.('details');
   while(section){section.open=true;section=section.parentElement?.closest('details')}
   el.setAttribute?.('aria-invalid','true');el.focus?.({preventScroll:true});el.scrollIntoView?.({block:'center',behavior:'auto'});
  }else box.scrollIntoView?.({block:'center',behavior:'auto'})

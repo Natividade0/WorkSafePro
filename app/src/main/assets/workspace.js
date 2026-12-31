@@ -163,7 +163,7 @@ function undoFirstDelivery(){
 }
 function syncFinishButton(){
  const b=$('#finishRecord');if(!b||!draft)return;
- if(draft.t==='EPI'&&draft.signers.length===1&&!draft.signers[0].sig)b.innerHTML=icon('edit')+' Assinar recebimento';
+ if(draft.t==='EPI'&&draft.signers.length===1&&!draft.signers[0].sig)b.innerHTML=icon('edit')+' Coletar assinatura';
  else if(draft.t==='INS'&&(!draft.items.length||draft.items.some(x=>!x.status)))b.innerHTML=(draft.items.some(x=>x.status)?'Continuar inspeção':'Iniciar inspeção')+' '+icon('forward');
  else b.innerHTML='Finalizar registro '+icon('check');
 }
@@ -172,4 +172,21 @@ function finishForm(){
  if(draft.t==='EPI'&&draft.signers.length===1&&!draft.signers[0].sig){const f=Object.fromEntries(new FormData(form));formValidation(form,f,'EPI');validateMovements('EPI',f,draft.delivery||[],draft.prev);return signature(0)}
  if(draft.t==='INS'&&(!draft.items.length||draft.items.some(x=>!x.status)))return beginInspection();
  return saveRecord(true);
+}
+
+function compactDelivery(){
+ const form=$('#record');if(!form?.ownerDocument||!form?.querySelectorAll||draft?.t!=='EPI')return;
+ form.querySelectorAll('.epi-line').forEach((line,i)=>{
+  let trigger=line.querySelector('.item-summary');
+  if(!trigger){
+   line.insertAdjacentHTML('afterbegin','<button type="button" class="item-summary"></button>');
+   trigger=line.querySelector('.item-summary');
+   trigger.onclick=()=>{line.classList.toggle('collapsed');trigger.setAttribute('aria-expanded',String(!line.classList.contains('collapsed')))}
+   const value=i?draft.delivery[i-1]:firstLineValues(form);
+   line.classList.toggle('collapsed',!!(value.item&&value.ca&&value.qty))
+  }
+  const value=i?draft.delivery[i-1]:firstLineValues(form);
+  trigger.innerHTML=productArt('epi',value.item)+'<span><b>'+html(value.item||'Escolher EPI')+'</b><small>CA '+html(value.ca||'pendente')+'</small><strong>Quantidade · '+html(value.qty||1)+'</strong></span>'+icon('arrow');
+  trigger.setAttribute('aria-expanded',String(!line.classList.contains('collapsed')))
+ })
 }

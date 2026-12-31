@@ -62,6 +62,7 @@ function render(body,hide=false){
  $('nav').hidden=hide;
  $('nav').innerHTML=hide?'':menuBar();
  $('#banner').innerHTML='';
+ if($('main').dataset)$('main').dataset.view=view;
  if($('#record'))$('main').getAnimations?.().forEach(a=>a.cancel());else animateIn($('main'));scheduleUsageTip()
 }
 function login(mode='login'){applyPreferences();
@@ -93,7 +94,7 @@ function page(name,kind=''){
   render(s+agendaView()+dueSummary());calendar(today().slice(0,7));return
  }else if(name==='Equipe'||name==='Registros'){
   let team=name==='Equipe';
-  s=(team?pageTitle('Equipe','Minha área'):s)+'<div class="bar records-heading">'+(team?'':'<h1>Registros</h1>')+button(team?'+ Colaborador':icon('plus')+' Novo',team?'new':'create',team?'COL':'','primary compact')+'</div>'+(!team?recoveryCard():'')+'<div class="search-shell">'+icon('search')+'<input type="search" id="search" placeholder="Buscar pessoa, equipamento ou assunto" aria-label="Buscar registros"></div>'+
+  s=(team?pageTitle('Equipe','Minha área'):s)+'<div class="bar records-heading">'+(team?'':'<b>Histórico</b>')+button(team?'+ Colaborador':icon('plus')+' Novo',team?'new':'create',team?'COL':'','primary compact')+'</div>'+(!team?recoveryCard():'')+'<div class="search-shell">'+icon('search')+'<input type="search" id="search" placeholder="Buscar pessoa, equipamento ou assunto" aria-label="Buscar registros"></div>'+
   (team?'':'<div class="record-filter-line"><select id="kind" aria-label="Categoria"><option value="">Todas as categorias</option>'+options(recordTypes(),kind)+'</select>'+button(icon('more')+' Opções','recordsMenu','','light')+'</div><details id="recordFilters"><summary>Mais filtros</summary><label>Data do fato<input type="date" id="date"></label><label><input id="all" type="checkbox">Incluir revisões anteriores</label></details>')+'<div id="results"></div>';
 
   render(s);$('main').oninput=()=>{if($('#results'))refresh()};refresh();return
@@ -131,7 +132,7 @@ function agendaEntries(){
  .sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'))
 }
 function agendaView(){
- return '<div class="agenda-title"><h1>Agenda</h1>'+
+ return '<div class="agenda-title"><h2>Calendário</h2>'+
  button(icon('Agenda')+'<span class="sr">Opções da agenda</span>','agendaOptions','','round')+
  button(icon('plus')+'<span class="sr">Adicionar lembrete</span>','new','AGE','round')+'</div>'+
  '<div class="planner"><section id="cal"></section><section id="dueList"></section></div>'
@@ -181,6 +182,7 @@ function detail(id){
   const linked=relatedPeople(r);
   s+='<div class="flex">'+button('+ Prazo','linked','AGE')+button('+ Entrega','linked','EPI')+'</div><h2>Prazos do colaborador</h2>'+rows(linked.filter(x=>x.f.due&&!doneState(x)).sort((a,b)=>a.f.due.localeCompare(b.f.due)),'Nenhum prazo pendente.')+'<details><summary>Treinamentos, ASOs e integrações</summary>'+rows(linked.filter(x=>x.t==='AGE'||x.t==='DOC'))+'</details><details><summary>Entregas de EPIs</summary>'+rows(linked.filter(x=>x.t==='EPI'))+'</details><details><summary>Todos os registros relacionados</summary>'+rows(linked)+'</details>'
  }
+ if(!isTrashed(r)&&r.t==='NC'&&r.final)return deviationView(r,next);
  if(!isTrashed(r)&&r.t==='NC'){const src=originInspection(r);if(src)s+=button('Abrir inspeção original','detail',src.id,'wide')+button('Histórico do equipamento','assetHistory',src.id,'wide light')+button('DDS relacionado','ddsFromInspection',src.id,'wide light');s+=ncControls(r,next);s+=actHistory(r);if(!r.final&&!next)s+=button('Editar rascunho','edit','','wide')}
  if(r.t==='DIA'&&r.f.linkedId&&get(r.f.linkedId))s+=button('Abrir registro vinculado','detail',currentFamily(get(r.f.linkedId)).id,'wide light');
  if(!isTrashed(r)&&r.t==='INS'&&r.final)s+=button('Registrar orientação / atuação','actQuick',r.id,'wide light');
@@ -228,6 +230,7 @@ async function act(a,v){
  if(!db)return;
  switch(a){
  case 'dismiss':return;
+ case 'followMenu':return followMenu(get(v));
  case 'profile':return profileMenu();
  case 'trashPage':return trashPage();
  case 'trashRecord':return moveToTrash(v);

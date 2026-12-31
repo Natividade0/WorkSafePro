@@ -83,7 +83,8 @@ async function allowNewForm(){
 }
 function recoveryCard(){
  if(!working)return '';
- return button(art('DOC')+'<span><b>'+(canCreateType(working.draft.t)?'Continuar rascunho':'Guardar rascunho antigo')+'</b><small>'+html(titleOf(working.draft))+' · '+new Date(working.at).toLocaleString('pt-BR')+'</small></span>'+icon('arrow'),'resumeWorking','','row recovery-card')
+ const r=working.draft,n=r.items.filter(i=>i.status).length;
+ return button('<span>'+icon(r.t)+' '+(canCreateType(r.t)?'Continuar rascunho':'Guardar rascunho antigo')+(r.t==='INS'&&r.items.length?' · '+n+' de '+r.items.length:'')+'</span><b>'+html(titleOf(r))+'</b>'+icon('arrow'),'resumeWorking','','recovery-card')
 }
 async function secureBackup(){
  // Inclui a cópia em edição, se houver, sem alterar o banco de registros.

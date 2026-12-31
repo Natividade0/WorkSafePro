@@ -54,12 +54,9 @@ let ddsFilter={q:'',group:'',status:'',month:'',limit:24};
 function ddsHub(reset=false){
  if(reset)ddsFilter={q:'',group:'',status:'',month:'',limit:24};
  view='dds';draft=null;current=null;
- render(brandHeader()+pageTitle('DDS','Diálogo diário de segurança')+
- '<section class="dds-hero"><div><em>Biblioteca offline</em><h2>'+ddsCore.length+' temas essenciais</h2><p>Escolha, estude e registre o diálogo com a equipe.</p></div>'+ddsArt({art:15})+'</section>'+
- '<div class="flex">'+button('Registro livre','ddsBlank','','primary')+button('Histórico de DDS','history','DDS')+button('+ Meu tema','ddsCustom')+'</div>'+
- '<h2>Biblioteca de temas</h2><input type="search" id="ddsSearch" aria-label="Buscar tema" placeholder="Buscar altura, solda, saúde…" value="'+html(ddsFilter.q)+'">'+
- '<div class="fields"><select id="ddsGroup" aria-label="Categoria"><option value="">Todas as categorias</option>'+options([...Object.entries(ddsGroups).map(([k,v])=>[k,v.label]),['custom','Meus temas']],ddsFilter.group)+'</select><select id="ddsStatus" aria-label="Uso do tema"><option value="">Todos os temas</option>'+options([['fav','Favoritos'],['unused','Ainda não utilizados'],['used','Já utilizados']],ddsFilter.status)+'</select></div>'+
- '<div class="fields"><select id="ddsMonth" aria-label="Mês da campanha"><option value="">Todos os meses</option>'+options(ddsMonths.map((m,i)=>[String(i+1),m]),ddsFilter.month)+'</select>'+button('Campanha deste mês','ddsMonth',String(Number(today().slice(5,7))))+'</div><div id="ddsResults"></div>');
+ render(pageTitle('DDS')+'<input type="search" id="ddsSearch" aria-label="Buscar tema" placeholder="Buscar altura, solda, saúde…" value="'+html(ddsFilter.q)+'">'+
+ '<details><summary>Filtros e opções</summary><div class="flex">'+button('Histórico','history','DDS')+button('Criar tema','ddsCustom')+'</div><div class="fields"><select id="ddsGroup" aria-label="Categoria"><option value="">Todas as categorias</option>'+options([...Object.entries(ddsGroups).map(([k,v])=>[k,v.label]),['custom','Meus temas']],ddsFilter.group)+'</select><select id="ddsStatus" aria-label="Uso do tema"><option value="">Todos os temas</option>'+options([['fav','Favoritos'],['unused','Ainda não utilizados'],['used','Já utilizados']],ddsFilter.status)+'</select></div>'+
+ '<div class="fields"><select id="ddsMonth" aria-label="Mês da campanha"><option value="">Todos os meses</option>'+options(ddsMonths.map((m,i)=>[String(i+1),m]),ddsFilter.month)+'</select>'+button('Campanha deste mês','ddsMonth',String(Number(today().slice(5,7))))+'</div></details>'+button('Registrar DDS sem tema da biblioteca','ddsBlank','','wide light')+'<div id="ddsResults"></div>');
  const change=()=>{ddsFilter={q:$('#ddsSearch').value,group:$('#ddsGroup').value,status:$('#ddsStatus').value,month:$('#ddsMonth').value,limit:24};ddsResults()};
  $('main').oninput=change;$('#ddsGroup').onchange=change;$('#ddsStatus').onchange=change;$('#ddsMonth').onchange=change;ddsResults();
 }
@@ -84,11 +81,11 @@ function ddsReader(id){
  const used=ddsUsed(t),parts=ddsParts(t),size=[19,21,23].includes(db.prefs?.ddsFont)?db.prefs.ddsFont:19;
  const title=t.title;
  render(pageTitle('Tema de DDS',ddsGroup(t))+'<article id="ddsReader" class="dds-reader dds-long" style="--dds-font:'+size+'px"><div class="dds-cover-new">'+ddsPicture(ddsFigures(t)[0],'dds-cover-image')+'<div class="dds-cover-info"><em>'+html(ddsGroup(t))+'</em><h1>'+html(title)+'</h1><div class="dds-meta"><span>'+ddsMin(t)+' min sugeridos</span><span>'+ddsWordCount(t)+' palavras</span></div><small>'+(used.length?'Último registro: '+html(fmt(used[0].f.date)):'Ainda não utilizado')+'</small></div></div>'+
- '<div class="dds-reading-tools" aria-label="Opções de leitura"><div><small>Tamanho da letra</small><div class="dds-font-controls">'+[19,21,23].map((n,i)=>button('A'+(i===1?'+':i===2?'++':''),'ddsFont',String(n),(n===size?'active':'')+' dds-font')).join('')+'</div></div>'+button(ddsFavorite(t)?'★ Favorito':'☆ Favoritar','ddsFav',t.id,'dds-favorite')+'</div>'+
- '<div class="dds-reader-actions">'+button(art('DOC')+' Guia de Campo relacionado','fgOpen',fieldDDSContext(t),'field-context wide')+button('Apresentar em tela cheia','ddsPresent',t.id,'primary wide')+button('Registrar este DDS '+icon('forward'),'ddsUse',t.id,'wide')+'</div>'+
+ '<details><summary>Opções de leitura</summary><div class="dds-reading-tools" aria-label="Opções de leitura"><div><small>Tamanho da letra</small><div class="dds-font-controls">'+[19,21,23].map((n,i)=>button('A'+(i===1?'+':i===2?'++':''),'ddsFont',String(n),(n===size?'active':'')+' dds-font')).join('')+'</div></div>'+button(ddsFavorite(t)?'★ Favorito':'☆ Favoritar','ddsFav',t.id,'dds-favorite')+'</div></details>'+
+ '<div class="dds-reader-actions">'+button(art('DOC')+' Guia de Campo relacionado','fgOpen',fieldDDSContext(t),'field-context wide')+button('Apresentar em tela cheia','ddsPresent',t.id,'primary wide')+button('Registrar participantes','ddsUse',t.id,'light wide')+'</div>'+
  '<details class="dds-outline"><summary>Ir para uma seção</summary><div>'+parts.map(([h],i)=>button(html(h),'ddsJump',String(i),'dds-outline-link')).join('')+'</div></details>'+
  parts.map(([h,b],i)=>'<section id="ddsSection'+i+'" class="dds-section'+(/exemplo|perguntas|encerramento|conclusão/i.test(h)?' dds-emphasis':'')+'"><h2>'+html(h)+'</h2>'+ddsTextSection(h,b)+ddsInlineVisual(t,h)+'</section>').join('')+
- '<p class="dds-art-note">Ilustrações conceituais de apoio. Não representam especificação técnica, instrução de montagem, resgate ou uso de equipamentos.</p></article>'+button('Registrar este DDS '+icon('forward'),'ddsUse',t.id,'primary wide'));
+ '<p class="dds-art-note">Ilustrações conceituais de apoio. Não representam especificação técnica, instrução de montagem, resgate ou uso de equipamentos.</p></article>'+button('Registrar este DDS '+icon('forward'),'ddsUse',t.id,'wide light'));
 }
 async function ddsFontSize(v){
  const n=Number(v);if(![19,21,23].includes(n))return;

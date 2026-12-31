@@ -58,17 +58,17 @@
   await click('nav [data-v="Início"]');
   db.records=Array.from({length:12},(_,i)=>({id:String(i),code:'T-'+i,rev:1,t:'AGE',f:{date:today(),due:today(),state:i<8?'Concluído':'Pendente',title:'Integração '+i},final:true,items:[],photos:[],signers:[]}));
   page('Início');fits('início');
-  expect($('.progress b').textContent==='67%'&&$('.metrics strong').textContent==='08','progresso');
-  await click('.plus');expect($('#sheet').open,'menu fechado');
+  expect(routine().pct===67&&document.querySelectorAll('main .home-priorities .row').length<=2,'pendências prioritárias');
+  await click('nav [data-v=Registros]');await click('[data-act=create]');expect($('#sheet').open,'menu de registro');
   expect(getComputedStyle($('#sheet'),'::backdrop').backdropFilter.includes('blur'),'desfoque');
-  expect(document.querySelectorAll('#sheet .sheet-link').length===5,'atalhos');
+  expect(document.querySelectorAll('#sheet .sheet-link').length>=5,'atalhos');
   expect($('.drawer').scrollWidth<=$('.drawer').clientWidth+1,'largura menu');
   backPage();expect(!$('#sheet').open,'voltar');
   await click('.bell');expect($('#sheetTitle').textContent==='Notificações','avisos');
   await click('#sheet .close');
-  await click('.avatar');
+  await click('.avatar');await click('#sheet [data-v=Conta]');
   expect(document.documentElement.dataset.theme==='dark','tema escuro na conta');
-  await click('nav [data-v="Início"]');await click('.plus');await click('#sheet [data-v=INS]');
+  await click('nav [data-v="Início"]');await click('main [data-act=new][data-v=INS]');
   const form=$('#record');
   form.elements.equipment.selectedIndex=1;
   form.elements.equipment.dispatchEvent(new Event('change'));
@@ -97,7 +97,7 @@
   $('#catalogSearch').value='solda';$('#catalogSearch').dispatchEvent(new Event('input'));
   expect(document.querySelectorAll('.catalog-card').length===1,'busca de equipamento');
   await click('.catalog-card');
-  expect(form.elements.equipment.value==='Máquina de solda'&&document.querySelector('.product-preview .catalog-art'),'seleção ilustrada');
+  expect(form.elements.equipment.value==='Máquina de solda'&&document.querySelector('.product-preview .catalog-art,.product-preview .field-product-photo'),'seleção ilustrada');
   await backPage();expect(!draft&&!$('#basic').open,'retorno sem confirmação repetitiva');
   catalogPage('epi');fits('catálogo EPI');
   expect(document.querySelectorAll('.catalog-card').length>=24,'EPIs ilustrados');
@@ -107,7 +107,7 @@
   $('#dueFilter').value='done';$('#dueFilter').dispatchEvent(new Event('change'));expect($('#dueResults').textContent.includes('Concluídos'),'filtro concluídos');
   page('Início');startForm('EPI');await click('[data-act=addDelivery]');
   expect(document.querySelectorAll('.delivery-line').length===1,'vários EPIs');expect($('#record').elements.stockMode.value==='direct'&&$('#record').elements.qty.value==='1','entrega direta');expect($('.delivery-line select').options.length>=24,'seletor de EPI adicional');fits('entrega múltipla');
-  expect($('#deliveryCount').textContent==='2 item(ns)'&&$('.epi-line-fields').children.length===2,'lista compacta');
+  expect($('#deliveryCount').textContent==='2 item(ns)'&&$('.epi-line-fields').children.length===2,'lista compacta');await click('[data-act=quantity][data-v="first|1"]');expect($('#record').elements.qty.value==='2','incremento de quantidade');await click('[data-act=quantity][data-v="first|-1"]');expect($('#record').elements.qty.value==='1','decremento de quantidade');
   expect($('.record-actions').getBoundingClientRect().bottom<=innerHeight+2&&$('.record-actions').getBoundingClientRect().top>=0,'salvar e finalizar acessíveis');
   await click('[data-act=rmDelivery]');expect(!document.querySelector('.delivery-line'),'remover EPI adicional');
   expect($('#toast [data-act=undoRemoval]'),'desfazer remoção disponível');await click('#toast [data-act=undoRemoval]');expect(document.querySelector('.delivery-line'),'desfazer recupera EPI');
@@ -155,24 +155,24 @@
    }
   }
   page('Ferramentas');const originalPersist=persist;persist=async next=>{db=next};
-  await click('[data-act=fgOpen]');expect($('#fieldGuide').open,'guia na gestão');expect($('#fieldGuide .field-shortcuts')&&$('#fieldGuide [data-act=fgGlossary]'),'consulta por atividade e glossário');fits('guia');await click('#fieldGuide [data-act=fgGlossary]');expect($('#glossarySearch'),'glossário aberto');await click('#fieldGuide [data-act=fgBack]');
+  await click('nav [data-act=fgRootOpen]');expect($('#fieldGuide').open,'guia na navegação');expect($('#fieldGuide .field-shortcuts')&&$('#fieldGuide [data-act=fgGlossary]'),'consulta por atividade e glossário');fits('guia');await click('#fieldGuide [data-act=fgGlossary]');expect($('#glossarySearch'),'glossário aberto');await click('#fieldGuide [data-act=fgBack]');
   $('#fieldSearch').value='solda em altura';$('#fieldSearch').dispatchEvent(new Event('input'));expect($('#fieldResults [data-act=fgQuick]')?.dataset.v==='weld'&&$('#fieldResults [data-v=height]'),'busca composta: solda e altura');$('#fieldSearch').value='lixadeira';$('#fieldSearch').dispatchEvent(new Event('input'));expect($('#fieldResults').textContent.includes('Quando interromper')&&$('#fieldResults').textContent.includes('Corte e lixamento'),'consulta imediata');
   await click('#fieldGuide [data-act=fgFavorite]');expect(fieldStudy().favorites.includes('grinder'),'favorito');
   await click('#fieldGuide [data-act=fgLesson]');expect(fieldStudy().last==='grinder'&&$('#fieldBody').textContent.includes('Limites da competência'),'aula e histórico');$('#fieldBody').scrollTop=240;fieldRememberPosition();const savedY=fieldStudy().positions.grinder;expect(savedY>0,'posição de leitura registrada');await click('#fieldGuide [data-act=fgBack]');await click('#fieldGuide [data-act=fgLesson]');expect(Math.abs($('#fieldBody').scrollTop-savedY)<3,'retoma ponto de leitura');
   await click('#fieldGuide [data-act=fgComplete]');expect(fieldStudy().completed.includes('grinder'),'conclusão');
   await click('#fieldGuide [data-act=fgTheme]');expect($('#fieldGuide').dataset.theme==='dark'&&document.documentElement.dataset.theme==='light','tema de leitura escuro isolado');
   await click('#fieldGuide [data-act=fgTab][data-v=norms]');await click('#fieldGuide [data-act=fgNorm][data-v="10"]');expect($('#fieldBody').textContent.includes('31/05/2027'),'versão e transição NR10');await click('#fieldGuide [data-act=fgBack]');expect($('#fieldGuide [data-act=fgNorm][data-v="10"]'),'botão voltar da NR');
-  await click('#fieldGuide [data-act=fgTab][data-v=quiz]');await click('#fieldGuide [data-act=fgQuiz][data-v=v-grinder]');expect($('#fieldGuide .field-scene svg'),'exercício ilustrado');await click('#fieldGuide [data-act=fgAnswer][data-v="0"]');expect(fieldStudy().quiz['v-grinder'].correct===1&&$('#fieldBody').textContent.includes('Resposta correta'),'feedback de exercício');
-  fits('guia escuro');nativeBack();expect($('#fieldGuide').open&&$('#fieldBody').textContent.includes('Decisões em campo'),'voltar da simulação');await click('#fieldGuide [data-act=fgClose]');expect(!$('#fieldGuide').open&&document.querySelector('[data-act=fgOpen]'),'retorno à gestão');
+  await click('#fieldGuide [data-act=fgTab][data-v=lessons]');await click('#fieldGuide [data-act=fgTab][data-v=quiz]');await click('#fieldGuide [data-act=fgQuiz][data-v=v-grinder]');expect($('#fieldGuide .field-scene svg'),'exercício ilustrado');await click('#fieldGuide [data-act=fgAnswer][data-v="0"]');expect(fieldStudy().quiz['v-grinder'].correct===1&&$('#fieldBody').textContent.includes('Resposta correta'),'feedback de exercício');
+  fits('guia escuro');nativeBack();expect($('#fieldGuide').open&&$('#fieldBody').textContent.includes('Decisões em campo'),'voltar da simulação');await click('#fieldGuide [data-act=fgClose]');expect(!$('#fieldGuide').open&&document.querySelector('[data-act=fgRootOpen]'),'retorno às ferramentas');
   // Exercise real modal actions across all stages, without using permanent user data.
   const savedRecords=db.records;
   const inspected={id:'ui-asset',code:'UI-INS-1',rev:1,t:'INS',final:true,f:{date:today(),time:'08:00',site:'Obra A',owner:'Teste',equipment:'Esmerilhadeira',tag:'EQ-01',result:'Com não conformidades'},items:[{text:'Proteção',status:'Não conforme',note:'Revisar',action:'Corrigir'}],photos:[],signers:[]};
   const deviation={id:'ui-nc',code:'UI-NC-1',rev:1,t:'NC',final:true,f:{date:today(),time:'08:00',site:'Obra A',owner:'Teste',title:'Desvio de proteção',body:'Proteção',action:'',due:'',state:'Em aberto',sourceId:inspected.id,sourceCode:inspected.code},items:[],photos:[],signers:[],alerts:[]};
   db.records=[deviation,inspected,...savedRecords];page('Início');
-  expect(Number($('.routine-grid .deviations b').textContent)>0,'desvio priorizado');
-  await click('.routine-grid [data-act=deviations]');expect($('#ncResults').textContent.includes('Desvio de proteção'),'central de desvios');
+  expect($('.priority-block').textContent.includes('Desvio de proteção'),'desvio priorizado');
+  await click('.priority-block [data-act=detail]');expect(current.id===deviation.id,'acesso direto ao desvio');
   detail(deviation.id);expect($('[data-act=ncAdvance]')&&$('[data-act=detail][data-v=ui-asset]'),'vínculo da inspeção e ação');
-  expect($('[data-act=actQuick]')&&$('[data-act=evidencePackage]'),'atalhos de atuação e pacote');
+  expect($('[data-act=actQuick]'),'atalho de atuação');await click('[data-act=recordOptions]');expect($('#sheet [data-act=evidencePackage]'),'pacote no menu contextual');closeSheet();
   const rapid=async(follow,values)=>{const pending=actQuick(current.id,follow);for(const [k,v] of Object.entries(values))$('#basic [name='+k+']').value=v;$('#basic [data-modal=ok]').click();await pending;fits('registro rápido')};
   await rapid(false,{body:'Orientação comunicada',contact:'Encarregado',channel:'Presencial'});expect(linkedActs(current).length===1&&linkedActs(current)[0].f.commState==='Aguardando retorno','comunicação sem retorno');
   await rapid(true,{body:'Nova cobrança',contact:'Encarregado',channel:'Telefone'});expect(linkedActs(current).length===2,'nova cobrança preserva primeira');
@@ -181,6 +181,7 @@
   await stage({correction:'Proteção corrigida'});expect(ncStage(current)==='Aguardando verificação','etapa aguardando');
   await stage({close:'Verificação realizada no local'});expect(ncStage(current)==='Resolvido'&&!$('[data-act=ncAdvance]')&&linkedActs(current).length===2&&!routineGroups().late.some(x=>x.code===deviation.code),'encerramento verificado sem perda de histórico');diaryPage();expect($('#actResults').textContent.includes('Comunicação')&&$('#actResults').textContent.includes('Cobrança'),'diário integrado');fits('diário');
   equipmentHistory(inspected.id);expect($('[data-act=assetNew]')&&document.querySelector('main').textContent.includes('EQ-01'),'histórico por identificação');
+  page('Registros');$('#search').value='Desvio';$('#search').dispatchEvent(new Event('input',{bubbles:true}));$('#kind').value='NC';$('#kind').dispatchEvent(new Event('input',{bubbles:true}));await click('#results [data-act=detail]');await backPage();expect($('#search').value==='Desvio'&&$('#kind').value==='NC','retorno preserva busca e filtro');
   db.records=savedRecords;
   persist=originalPersist;
   page('Ferramentas');expect(!document.querySelector('[data-act=new][data-v=PT]'),'PT não aparece nas ferramentas');

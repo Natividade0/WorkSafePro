@@ -40,7 +40,7 @@ function diaryRows(records){
  return records.length?records.map(r=>button('<span class="act-dot"></span><span><small>'+html(factLabel(r))+'</small><b>'+html(titleOf(r))+'</b><small>'+html(statusLabel(r)+(r.f.linkedCode?' · '+r.f.linkedCode:'')+(r.photos?.length?' · '+r.photos.length+' evidência(s)':''))+'</small><small>Registro: '+html(recordedLabel(r))+' · R'+r.rev+'</small></span>'+icon('arrow'),'detail',r.id,'row act-row')).join(''):empty('Nenhum registro neste histórico.')
 }
 function diaryRecords(){
- return db.records.filter(r=>r.final&&!r.archived&&!['COL','OBR'].includes(r.t)).sort((a,b)=>factOrder(b).localeCompare(factOrder(a)))
+ return activeHistory(db.records).filter(r=>r.final&&!r.archived&&!['COL','OBR'].includes(r.t)).sort((a,b)=>factOrder(b).localeCompare(factOrder(a)))
 }
 function diaryPage(){
  draft=null;current=null;view='diary';
@@ -67,7 +67,7 @@ async function saveAct(data,source=null,photos=[]){
  if(state==='Retorno informado'&&!reply)throw Error('Descreva o retorno informado.');
  if(state==='Confirmação documentada'&&(!reply||!photos.length))throw Error('Para registrar confirmação documentada, descreva o retorno e anexe o comprovante. Sem isso, use Retorno informado ou Aguardando retorno.');
  const f={date,time,owner:db.name,site:source?.f.site||db.cfg.site||'',sector:source?.f.sector||'',title:kind+(source?' • '+titleOf(source):''),body,actKind:kind,contact,channel,commState:state,reply,linkedId:source?.id||'',linkedCode:source?.code||''};
- const r={t:'DIA',f,photos,signers:[],items:[],alerts:[],cfg:{...db.cfg},id:crypto.randomUUID(),code:db.cfg.prefix+'-DIA-'+String(db.records.length+1).padStart(5,'0'),rev:1,final:true,issued:now.toLocaleString('pt-BR'),recordedAt:now.toISOString()};
+ const r={t:'DIA',f,photos,signers:[],items:[],alerts:[],cfg:{...db.cfg},id:crypto.randomUUID(),code:nextRecordCode('DIA'),rev:1,final:true,issued:now.toLocaleString('pt-BR'),recordedAt:now.toISOString()};
  r.hash=await digest(JSON.stringify(r));await persist({...db,records:[r,...db.records],updated:r.issued});return r
 }
 async function actQuick(id,follow=false){

@@ -24,17 +24,14 @@ function recordArt(r){
 }
 function wordmark(){return art('logo')}
 function brandHeader(){
- const count=alertsList().length;
- return '<header><div class="identity">'+wordmark()+'<strong>SST Campo</strong></div>'+
- button(art('bell')+(count?'<i class="dot"></i>':'')+'<span class="sr">Notificações</span>','alerts','','bell')+
- button(html(db.name.trim()[0].toUpperCase())+'<span class="sr">Conta e configurações</span>','page','Conta','avatar')+'</header>'
+ const count=alertsList().length+openDeviations().length;
+ return '<header class="app-header"><div class="identity">'+wordmark()+'<strong>SST <span>Campo</span></strong></div><div class="header-actions">'+
+ button(icon('bell')+(count?'<i class="dot"></i>':'')+'<span class="sr">Notificações</span>','alerts','','bell')+
+ button(html(db.name.trim()[0].toUpperCase())+'<span class="sr">Minha área</span>','profile','','avatar')+'</div></header>'
 }
-
 function menuBar(){
- const activeTab=['Ferramentas','Registros','Conta'].includes(tab)?'Gestão':tab;
- return ['Início','Equipe','Novo','Agenda','Gestão'].map(label=>label==='Novo'?
-  button(icon('plus')+'<span class="sr">Novo registro</span>','create','','plus'):
-  button(icon(label)+label,'page',label==='Gestão'?'Ferramentas':label,label===activeTab?'active':'')).join('')
+ const activeTab=['Início','Registros','Agenda'].includes(tab)?tab:'';
+ return [['Início','Início'],['Registros','Registros'],['Agenda','Agenda'],['book','Guia']].map(([i,label])=>button(icon(i)+label,label==='Guia'?'fgRootOpen':'page',label==='Guia'?'':label,label===activeTab?'active':'')).join('')
 }
 function routine(){
  const date=today();
@@ -60,26 +57,29 @@ function homeWorkRow(r){
  return button(recordArt(r)+'<span><b>'+html(titleOf(r))+'</b><small>'+html(types[r.t]+' · '+(r.f.person?personName(r.f.person)+' · ':'')+fmt(r.f.date))+'</small></span><span class="home-record-status '+(!r.final?'warn':'')+'">'+(r.final?html(statusLabel(r)):'Rascunho')+'</span>'+icon('arrow'),r.final?'detail':'resumeInspectionRecord',r.id,'row home-record')
 }
 function homeView(){
- const now=new Date(),salute=now.getHours()<12?'Bom dia':now.getHours()<18?'Boa tarde':'Boa noite';
- const {tasks,done,pct}=routine(),g=routineGroups();
- const shortcuts=[['INS','Inspeção'],['DDS','DDS'],['EPI','EPIs'],['Equipe','Equipe']];
- const summary='<span class="overview-title">'+art('REL')+'Visão do dia</span>'+
- '<span class="metrics"><span><strong>'+padCount(done)+'</strong><span><i class="ok">'+icon('check')+'</i>Concluídos</span></span>'+
- '<span><strong>'+padCount(tasks.length-done)+'</strong><span><i class="attention">!</i>Pendências e vencidos</span></span></span>'+
- '<span class="progress"><span class="rail"><i style="width:'+pct+'%"></i></span><b>'+pct+'%</b></span>';
- const site=(db.cfg.site||'').trim();
- return '<section class="greeting"><h1>'+salute+', '+html(db.name.trim().split(/\s+/)[0])+'.</h1><p>'+
- now.toLocaleDateString('pt-BR',{day:'numeric',month:'long'})+(site?' · '+html(site):'')+'</p></section>'+recoveryCard()+
- '<div class="home-grid">'+button(summary,'routine','','daily')+
- '<section class="deadlines"><div class="heading"><h2>Minha rotina</h2>'+button('Ver prazos','allDue','','light')+'</div><div class="routine-grid">'+
- [['deviations','Desvios abertos','deviations','all'],['late','Prazos vencidos','routineDue','late'],['today','Compromissos de hoje','routineDue','today'],['soon','Próximos vencimentos','routineDue','soon']].map(([k,label,a,v])=>button('<b>'+padCount(g[k].length)+'</b><span>'+label+'</span>',a,v,'routine-stat '+k)).join('')+'</div>'+
- '<div class="routine-section"><h3>Desvios abertos</h3>'+(g.deviations.length?g.deviations.slice(0,2).map(ncRow).join(''):empty('Nenhum desvio aberto.'))+'</div>'+
- [['late','Prazos vencidos'],['today','Compromissos de hoje'],['soon','Próximos 30 dias'],['unscheduled','Sem prazo definido']].filter(([k])=>g[k].length).map(([k,label])=>'<div class="routine-section"><div class="heading"><h3>'+label+'</h3>'+button('Ver todos','routineDue',k,'light')+'</div>'+g[k].slice(0,2).map(r=>r.t==='NC'?ncRow(r):dueRow(r)).join('')+'</div>').join('')+
- '</section>'+
- '<section class="quick"><h2>Acesso rápido</h2><div>'+shortcuts.map(([k,title])=>button(art(k)+title,k==='Equipe'?'page':'new',k)).join('')+'</div>'+button(art('DIA')+'<span><b>Diário do TST</b><small>Anotações e atuação</small></span>'+icon('arrow'),'diary','','row field-entry')+button(art('DOC')+'<span><b>Guia de Campo</b><small>Consulta offline e aprendizado</small></span>'+icon('arrow'),'fgOpen','','row field-entry')+'</section><section class="home-activity"><div class="heading"><h2>Inspeções pendentes</h2>'+button('Ver todas','inspectionDrafts','','light')+'</div>'+
- (homeInspections().length?homeInspections().slice(0,2).map(homeWorkRow).join(''):button(art('INS')+'<span>Nenhuma inspeção em rascunho<small>Iniciar checklist</small></span>'+icon('plus'),'new','INS','deadline'))+
- '<div class="heading"><h2>Registros recentes</h2>'+button('Histórico','searchAll','','light')+'</div>'+
- (recentFieldRecords().length?recentFieldRecords().map(homeWorkRow).join(''):empty('Seus registros finalizados aparecerão aqui.'))+'</section></div>'
+ const now=new Date(),g=routineGroups(),site=(db.cfg.site||'').trim();
+ const issue=g.deviations[0],seen=new Set(g.deviations.map(r=>r.id));
+ const urgent=[...g.late,...g.today].filter(r=>!seen.has(r.id)), upcoming=[...g.soon,...g.later].filter(r=>!seen.has(r.id));
+ const first=issue?'<div class="priority-block"><div class="priority-heading">'+icon('NC')+'<small>Desvio em aberto</small></div><h3>'+html(titleOf(issue))+'</h3><p>'+html(statusLabel(issue)+(issue.f.due?' · '+dueText(issue.f.due):''))+'</p>'+button('Acompanhar '+icon('forward'),'detail',issue.id,'priority-action')+'</div>':'';
+ const pending=first+(g.deviations.length>1?button('Ver outros '+(g.deviations.length-1)+' desvios '+icon('arrow'),'deviations','all','text-row'): '')+urgent.slice(0,2).map(dueRow).join('')+(urgent.length>2?button('Ver todos os vencimentos '+icon('arrow'),'allDue','','text-row'):'');
+ return '<section class="greeting home-greeting"><p>'+html(now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))+(site?' · '+html(site):'')+'</p><h1>Seu dia<br><span>em campo.</span></h1><small>Olá, '+html(db.name.trim().split(/\s+/)[0])+'.</small></section>'+
+ recoveryCard()+'<div class="home-layout"><section class="home-priorities"><div class="heading"><h2>Precisa de atenção</h2>'+button('Agenda','page','Agenda','light')+'</div>'+
+ (pending||'<div class="quiet-state">'+icon('check')+'<span>Nenhuma pendência urgente.</span></div>')+'</section>'+
+ '<section class="home-actions"><div class="heading"><h2>Iniciar atividade</h2></div><div class="action-grid">'+
+ button('<span>Inspecionar</span>'+icon('INS'),'new','INS','action-tile action-blue')+
+ button('<span>Entregar EPI</span>'+icon('EPI'),'new','EPI','action-tile action-green')+
+ button(icon('DDS')+'<span>DDS</span>'+icon('arrow'),'new','DDS','action-tile action-small')+
+ button(icon('NC')+'<span>Registrar desvio</span>'+icon('arrow'),'new','NC','action-tile action-small')+'</div></section>'+
+ '<section class="home-activity">'+(homeInspections().length?'<div class="heading"><h2>Continuar inspeção</h2>'+button('Ver todas','inspectionDrafts','','light')+'</div>'+homeInspections().slice(0,1).map(homeWorkRow).join(''):'')+
+ (upcoming.length?'<div class="heading"><h2>Próximos vencimentos</h2>'+button('Ver todos','routineDue','soon','light')+'</div>'+upcoming.slice(0,1).map(dueRow).join(''):'')+
+ '<div class="heading"><h2>Últimos registros</h2>'+button('Ver todos','searchAll','','light')+'</div>'+
+ (recentFieldRecords().length?recentFieldRecords().slice(0,3).map(homeWorkRow).join(''):empty('Seus registros aparecerão aqui.'))+'</section></div>'
+}
+function timelineRecords(list){
+ if(!list.length)return empty('Nenhum registro encontrado.');
+ const groups=new Map();
+ for(const r of list.slice().sort((a,b)=>factOrder(b).localeCompare(factOrder(a)))){const date=r.f.stageDate||r.f.date||'';if(!groups.has(date))groups.set(date,[]);groups.get(date).push(r)}
+ return [...groups].map(([d,rs])=>'<section class="history-date"><h2>'+html(d===today()?'Hoje':d===shift(today(),-1)?'Ontem':fmt(d)||'Sem data')+'</h2>'+rows(rs)+'</section>').join('')
 }
 
 function alertsList(){
@@ -117,7 +117,7 @@ function closeSheet(){
 function openCreate(){
  const items=[['INS','Inspeção'],['DDS','Registro de DDS'],['EPI','Entrega de EPI'],['NC','Não conformidade'],['AGE','Novo lembrete']];
  const upcoming=alertsList()[0];
- showSheet('Novo registro','<div class="group">'+items.map(([key,label])=>button(art(key)+'<span>'+label+'</span>'+icon('arrow'),'new',key,'sheet-link')).join('')+'</div>',upcoming?bannerFor(upcoming):'')
+ showSheet('Novo registro','<div class="group">'+items.map(([key,label])=>button(art(key)+'<span>'+label+'</span>'+icon('arrow'),'new',key,'sheet-link')).join('')+'</div>'+button('Mais tipos de registro '+icon('arrow'),'page','Ferramentas','wide light'),upcoming?bannerFor(upcoming):'')
 }
 function openAlerts(){
  const list=alertsList(),issues=openDeviations();

@@ -123,10 +123,13 @@ function fieldScene(scene,safe=false){
  }
  return '<figure class="field-scene"><svg role="img" aria-label="Cena esquemática de '+html(scene)+'" viewBox="0 0 340 195" xmlns="http://www.w3.org/2000/svg"><rect width="340" height="195" rx="14" fill="#edf5fd"/>'+draw+'</svg><figcaption>Esquema educativo, sem escala. Não é especificação nem inspeção de equipamento real.</figcaption></figure>'
 }
-let fieldView='quick',fieldLessonId='',fieldQuery='',fieldQuizId='',fieldResponse=null,fieldStack=[],fieldResume=false;
+let fieldView='quick',fieldLessonId='',fieldQuery='',fieldQuizId='',fieldResponse=null,fieldStack=[],fieldResume=false,fieldRoot=false;
 const fieldD=()=>$('#fieldGuide');
 function fieldHeader(){
- return '<header class="field-head">'+button(icon('back')+'<span class="sr">Voltar</span>','fgBack','','close')+'<div><span class="field-kicker">SST Campo</span><h1>Guia de Campo</h1></div>'+button(fieldStudy().theme==='dark'?'☀ Claro':'◐ Escuro','fgTheme','','light')+button(icon('x')+'<span class="sr">Fechar guia e retornar</span>','fgClose','','close')+'</header>'
+ return '<header class="field-head">'+button(icon('back')+'<span class="sr">Voltar</span>','fgBack','','close')+'<div><h1>Guia de Campo</h1></div>'+button(fieldStudy().theme==='dark'?'☀':'◐','fgTheme','','icon-control')+button(icon('x')+'<span class="sr">Fechar guia e retornar</span>','fgClose','','close')+'</header>'
+}
+function fieldBottomNav(){
+ return fieldRoot?'<nav class="field-bottom-nav" aria-label="Navegação principal">'+[['Início','Início'],['Registros','Registros'],['Agenda','Agenda'],['book','Guia']].map(([i,t])=>button(icon(i)+t,'fgRootNav',t,t==='Guia'?'active':'')).join('')+'</nav>':''
 }
 function fieldSnapshot(){return {view:fieldView,id:fieldLessonId,query:fieldQuery,quiz:fieldQuizId,response:fieldResponse,y:$('#fieldBody')?.scrollTop||0}}
 function fieldPush(){fieldRememberPosition();fieldStack.push(fieldSnapshot())}
@@ -136,7 +139,10 @@ function fieldBack(){
  const prev=fieldStack.pop();fieldView=prev.view;fieldLessonId=prev.id;fieldQuery=prev.query;fieldQuizId=prev.quiz;fieldResponse=prev.response;paintFieldGuide();$('#fieldBody').scrollTop=prev.y
 }
 function fieldNav(){
- return '<nav class="field-nav" aria-label="Seções do Guia">'+[['quick','Consulta'],['lessons','Aulas'],['norms','NRs'],['quiz','Simulações'],['study','Meu estudo']].map(([k,t])=>button(t,'fgTab',k,fieldView===k?'selected':'')).join('')+'</nav>'
+ return '<nav class="field-nav" aria-label="Seções do Guia">'+[['quick','Consulta'],['lessons','Aprender'],['norms','Normas']].map(([k,t])=>button(t,'fgTab',k,(fieldView===k||k==='lessons'&&['quiz','study'].includes(fieldView))?'selected':'')).join('')+'</nav>'
+}
+function fieldLearningNav(){
+ return '<div class="field-extra-nav">'+button('Aulas','fgTab','lessons',fieldView==='lessons'?'primary':'')+button('Simulações','fgTab','quiz',fieldView==='quiz'?'primary':'')+button('Meu estudo','fgTab','study',fieldView==='study'?'primary':'')+'</div>'
 }
 function fieldList(items){
  if(!items.length)return empty('Nenhum assunto encontrado. Tente buscar um equipamento ou atividade.');
@@ -156,12 +162,12 @@ const fieldPrimary=['height','weld','grinder','lifting','torch','confined','loto
 const fieldCardName={height:'Trabalho em altura',weld:'Soldagem',grinder:'Corte e lixamento',lifting:'Içamento de cargas',torch:'Maçarico e oxicorte',confined:'Espaços confinados',loto:'Bloqueio de energias',scaffold:'Andaimes e plataformas',machines:'Máquinas e ferramentas',fire:'Prevenção de incêndios',mill:'Rotina na usina',pressure:'Vapor e pressão'};
 function fieldQuickHome(){
  const s=fieldStudy();
- const section=(name,ids)=>ids.length?'<h2>'+name+'</h2><div class="field-shortcuts">'+ids.map(id=>{const l=fieldById(id);return l?button(ddsPicture(l.artCode,'field-mini')+'<span>'+html(fieldCardName[id]||l.title)+'</span>','fgQuick',id,'field-shortcut'):''}).join('')+'</div>':'';
- return section('Favoritos',s.favorites)+section('Consultas recentes',(s.recent||[]).slice(0,4))+section('Escolha a atividade',fieldPrimary)+
+ const recent=(s.recent||[]).filter(fieldById),featured=fieldById(recent[0]||'weld');
+ const section=(name,ids)=>ids.length?'<h2>'+name+'</h2><div class="field-shortcuts">'+ids.map(id=>{const l=fieldById(id);return l?button(ddsPicture(l.artCode,'field-mini')+'<span>'+html(fieldCardName[id]||l.title)+'</span>'+icon('arrow'),'fgQuick',id,'field-shortcut'):''}).join('')+'</div>':'';
+ const featuredCard=featured?button(ddsPicture(featured.artCode,'field-feature-picture')+'<div><small>'+html(recent.length?'Consulta recente':featured.group)+'</small><b>'+html(featured.title)+'</b><small>Consultar ficha '+icon('arrow')+'</small></div>','fgQuick',featured.id,'field-feature'):'';
+ return featuredCard+section('Favoritos',s.favorites.filter(id=>id!==featured?.id))+section('Por atividade',fieldPrimary.filter(id=>id!==featured?.id))+
  '<details class="field-panel"><summary>Outras atividades e fundamentos</summary>'+fieldList(fieldLessons.filter(l=>!fieldPrimary.includes(l.id)))+'</details>'+
- button(art('DOC')+'<span><b>Glossário industrial ilustrado</b><small>Equipamentos e termos de campo</small></span>'+icon('arrow'),'fgGlossary','','row field-list-row')+
- button(art('INS')+'<span><b>Área de aprendizado</b><small>Aulas completas e exercícios</small></span>'+icon('arrow'),'fgTab','lessons','row field-list-row')+
- button(art('DOC')+'<span><b>Biblioteca de NRs</b><small>Resumos e fontes oficiais</small></span>'+icon('arrow'),'fgTab','norms','row field-list-row')
+ button(icon('book')+'<span><b>Glossário industrial ilustrado</b><small>Equipamentos e termos de campo</small></span>'+icon('arrow'),'fgGlossary','','row field-list-row')
 }
 const fieldGlossaryTerms=[
  ['grinder','Esmerilhadeira / lixadeira','Ferramenta portátil usada para corte ou desbaste de materiais. Disco e máquina devem ser compatíveis.'],
@@ -247,7 +253,7 @@ function paintFieldGuide(){
  const d=fieldD(),s=fieldStudy();d.dataset.theme=s.theme;
  let body='';
  if(fieldView==='quick'){
-  body='<div class="field-search"><label for="fieldSearch">Pesquisar atividade ou equipamento</label><input id="fieldSearch" type="search" placeholder="Ex.: lixadeira, NR-35, solda" value="'+html(fieldQuery)+'"></div><div id="fieldResults">'+(fieldLessonId?fieldQuick(fieldById(fieldLessonId)):(fieldQuery.trim()?fieldList(fieldSearch(fieldQuery)):fieldQuickHome()))+'</div>'
+  body='<div class="field-search"><label for="fieldSearch">O que você vai acompanhar?</label><input id="fieldSearch" type="search" placeholder="Ex.: lixadeira, NR-35, solda" value="'+html(fieldQuery)+'"></div><div id="fieldResults">'+(fieldLessonId?fieldQuick(fieldById(fieldLessonId)):(fieldQuery.trim()?fieldList(fieldSearch(fieldQuery)):fieldQuickHome()))+'</div>'
  }else if(fieldView==='lessons'){
   const l=fieldById(fieldLessonId);body=l?fieldLessonBody(l):'<div class="field-dashboard"><div><b>'+s.completed.filter(fieldById).length+'/'+fieldLessons.length+'</b><small>Aulas concluídas</small></div><div><b>'+fieldNorms.length+'</b><small>Normas de referência</small></div></div>'+
    (fieldById(s.last)?button('Continuar: '+html(fieldById(s.last).title),'fgLesson',s.last,'primary wide'):'')+
@@ -256,13 +262,13 @@ function paintFieldGuide(){
   const n=fieldNorm(fieldLessonId);body=n?fieldNormBody(n):'<p class="field-lead">Resumos para consulta offline, com versões e fontes oficiais verificadas em 30/12/2026. Não são cópia integral das NRs.</p>'+fieldNorms.map(n=>button('<span class="field-nr">'+String(n.num).padStart(2,'0')+'</span><span><b>'+html(n.title)+'</b><small>'+html(n.version)+'</small></span>'+icon('arrow'),'fgNorm',n.num,'row field-list-row')).join('')
  }else if(fieldView==='quiz'){body=fieldQuizId?fieldQuizBody(fieldQuizById(fieldQuizId)):fieldQuizList()}
  else if(fieldView==='glossary')body=fieldGlossary();else body=fieldStudyBody();
- d.innerHTML=fieldHeader()+fieldNav()+'<div class="field-body" id="fieldBody">'+body+'<p class="field-footer-note">Conteúdo educativo offline · edição 30/12/2026. Não substitui capacitação, procedimentos, análise local, autorizações ou profissionais qualificados. Não use o aparelho em local que proíba dispositivos eletrônicos.</p></div>';
+ d.innerHTML=fieldHeader()+fieldNav()+'<div class="field-body" id="fieldBody">'+(['lessons','study','quiz'].includes(fieldView)&&!fieldLessonId&&!fieldQuizId?fieldLearningNav():'')+body+'<p class="field-footer-note">Conteúdo educativo offline · edição 30/12/2026. Não substitui capacitação, procedimentos, análise local, autorizações ou profissionais qualificados. Não use o aparelho em local que proíba dispositivos eletrônicos.</p></div>'+fieldBottomNav();
  const input=$('#fieldSearch');if(input)input.oninput=e=>{fieldQuery=e.target.value;const matches=fieldSearch(fieldQuery);fieldLessonId=fieldQuery.trim()&&matches.length===1?matches[0].id:'';if(fieldLessonId)fieldRememberConsult(fieldLessonId);$('#fieldResults').innerHTML=fieldLessonId?fieldQuick(matches[0]):fieldQuery.trim()?fieldList(matches):fieldQuickHome()};
  d.scrollTop=0;const scroller=$('#fieldBody');scroller.scrollTop=0;if(fieldResume&&fieldView==='lessons'){scroller.scrollTop=fieldStudy().positions?.[fieldLessonId]||0;fieldResume=false}scroller.onscroll=fieldRememberPosition;const gs=$('#glossarySearch');if(gs)gs.oninput=()=>{$('#glossaryResults').innerHTML=glossaryRows(gs.value)}
 }
-function openFieldGuide(context=''){
+function openFieldGuide(context='',root=false){
  const d=fieldD();if(!db||!d)return;clearUsageTip();
- fieldStack=[];fieldResume=false;fieldView='quick';fieldQuery='';fieldQuizId='';fieldResponse=null;fieldLessonId=context?fieldContext(context):'';if(fieldLessonId)fieldRememberConsult(fieldLessonId);
+ fieldRoot=root;fieldStack=[];fieldResume=false;fieldView='quick';fieldQuery='';fieldQuizId='';fieldResponse=null;fieldLessonId=context?fieldContext(context):'';if(fieldLessonId)fieldRememberConsult(fieldLessonId);
  paintFieldGuide();d.oncancel=e=>{e.preventDefault();fieldBack()};if(!d.open)d.showModal()
 }
 function closeFieldGuide(){const d=fieldD();if(!d?.open)return;fieldRememberPosition();fieldStack=[];d.close();d.innerHTML='';}
@@ -275,6 +281,8 @@ async function fieldAction(a,v){
  const s=fieldStudy();
  switch(a){
  case 'fgOpen':return openFieldGuide(v);
+ case 'fgRootOpen':return openFieldGuide('',true);
+ case 'fgRootNav':if(v==='Guia'){fieldStack=[];fieldView='quick';fieldLessonId='';fieldQuery='';fieldQuizId='';return paintFieldGuide()}closeFieldGuide();resetNavigation();return page(v);
  case 'fgClose':return closeFieldGuide();
  case 'fgBack':return fieldBack();
  case 'fgGlossary':fieldPush();fieldView='glossary';fieldLessonId='';return paintFieldGuide();

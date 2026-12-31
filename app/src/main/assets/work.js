@@ -51,7 +51,7 @@ async function loadWorking(){
  try{
   const w=await unseal(p,key);
   if(!validWork(w))throw Error('Rascunho inválido');
-  if(w.draft.id&&get(w.draft.id)?.final){await removeAccount(workKey(uid));return}
+  if(w.draft.id&&(get(w.draft.id)?.final||get(w.draft.id)&&isTrashed(get(w.draft.id)))){await removeAccount(workKey(uid));return}
   if(w.draft.prev&&!get(w.draft.prev)){await removeAccount(workKey(uid));return}
   working=w
  }catch(e){notice('A cópia automática não pôde ser recuperada. Os registros salvos estão disponíveis.')}
@@ -61,7 +61,7 @@ async function archiveRetiredWorking(show=false){
  if(!working||canCreateType(working.draft.t))return;
  const d=working.draft,existing=get(d.id),now=new Date().toLocaleString('pt-BR');
  if(existing?.final){await clearWorking();if(show)detail(existing.id);return}
- const r={...d,final:false,id:d.id||crypto.randomUUID(),cfg:d.cfg||{...db.cfg},issued:d.issued||now,code:d.code||db.cfg.prefix+'-'+d.t+'-'+String(db.records.length+1).padStart(5,'0'),rev:d.prev?(get(d.prev)?.rev||0)+1:d.rev||1};
+ const r={...d,final:false,id:d.id||crypto.randomUUID(),cfg:d.cfg||{...db.cfg},issued:d.issued||now,code:d.code||nextRecordCode(d.t),rev:d.prev?(get(d.prev)?.rev||0)+1:d.rev||1};
  delete r.hash;r.hash=await digest(JSON.stringify(r));
  await persist({...db,updated:now,records:[r,...db.records.filter(x=>x.id!==r.id)]},true);
  if(show)detail(r.id);
@@ -70,7 +70,7 @@ function resumeWorking(){
  if(!working)return;
  if(!canCreateType(working.draft.t))return archiveRetiredWorking(true);
  const w=working;
- view='form';startForm(w.draft.t,w.draft,true);lastWorkText=JSON.stringify(w.draft);setWorkStatus('Rascunho recuperado')
+ view='form';startForm(w.draft.t,w.draft,true);lastWorkText=JSON.stringify(w.draft);setWorkStatus('Rascunho recuperado');if(w.draft.t==='INS'&&w.draft.inspectionOpen&&w.draft.items.length&&w.draft.f.equipment&&w.draft.f.tag)beginInspection()
 }
 async function allowNewForm(){
  if(draft&&$('#record'))await flushCheckpoint();

@@ -8,7 +8,7 @@ const nodes={}
 global.localStorage={getItem:()=>'',setItem(){},removeItem(){}}
 global.require=require
 vm.runInThisContext(z.gunzipSync(fs.readFileSync(root+'vendor.js.gz')).toString())
-for (const file of ['vault','forms','reports','interface','inspection','catalog','dialogs','agenda','flow','work','ddsdata','ddsdetail','ddsread','ddsvisual','dds','guide','fielddata','fieldguide','routine','acting','evidence','app'])vm.runInThisContext(fs.readFileSync(root+file+'.js','utf8'),{filename:file})
+for (const file of ['vault','forms','reports','interface','inspection','catalog','dialogs','agenda','flow','work','ddsdata','ddsdetail','ddsread','ddsvisual','dds','guide','fielddata','fieldguide','routine','acting','evidence','workspace','app'])vm.runInThisContext(fs.readFileSync(root+file+'.js','utf8'),{filename:file})
 async function test(){
  const testSalt=b64(random(16)),k=await derive('teste-local-123',testSalt)
  const pack=await seal({nome:'Ensaio'},k,testSalt)
@@ -203,7 +203,7 @@ async function test(){
  assert(validWork(working));await archiveRetiredWorking();
  const legacy=get('legacy-pt');assert(legacy&&!legacy.final&&await checkHash(legacy));assert(recordTypes().some(([t])=>t==='PT'));
  await validateBackup(db);assert.throws(()=>startForm('PT',legacy,true));assert.equal(working,null);
- detail(legacy.id);assert(!nodes.main.innerHTML.includes('data-act="edit"'));assert(nodes.main.innerHTML.includes('data-act="preview"'));
+ detail(legacy.id);assert(!nodes.main.innerHTML.includes('data-act="edit"'));const savedShowSheet=showSheet;let opts='';showSheet=(title,body)=>{opts=body};recordOptions(legacy);showSheet=savedShowSheet;assert(opts.includes('data-act="preview"'));
  if(process.env.LOGO){await report([legacy]);assert(captured.at(-1).length>1000)}
  // Save and clear the autosave within one transaction. Simulate transaction failure.
  persist=originalPersist;
@@ -227,6 +227,19 @@ async function test(){
  assert.deepEqual(get(follow.id).photos,[proof,photo]);
  assert(await checkHash(get(firstAct.id)));
  console.log('Ação real de restauração: senha incorreta rejeitada; histórico, anexos e evidências recuperados no armazenamento isolado.');
+ // Trash metadata never mutates evidence, hashes or finalized revisions.
+ const standalone={t:'DDS',id:'trash-final',code:'SST-DDS-90000',rev:1,final:true,f:{title:'Arquivo pessoal de teste',date:today()},items:[],photos:[],signers:[],alerts:[],cfg};
+ standalone.hash=await digest(JSON.stringify(standalone));
+ const deletable={...standalone,id:'trash-draft',code:'SST-DDS-90001',final:false};delete deletable.hash;deletable.hash=await digest(JSON.stringify(deletable));
+ db.records.unshift(standalone,deletable);assert.equal(trashTargets(standalone).length,1);assert.equal(trashTargets(deletable).length,1);
+ assert.equal(trashTargets(get(resolved.id)).length,0);
+ const stamp=new Date().toISOString();db.trash=[{id:standalone.id,group:standalone.id,at:stamp},{id:deletable.id,group:deletable.id,at:stamp}];
+ assert(validTrash(db));assert(!latest().some(r=>r.id===standalone.id));assert(await checkHash(standalone));assert(await checkHash(deletable));await validateBackup(db);
+ const trashBackup=await unseal(await secureBackup(),key);assert.deepEqual(trashBackup.trash,db.trash);assert(validTrash(trashBackup));
+ db.trash=db.trash.filter(x=>x.id!==standalone.id);assert(latest().some(r=>r.id===standalone.id));assert(await checkHash(standalone));
+ db.records=db.records.filter(r=>r.id!==deletable.id);db.trash=[];db.erasedCodes=[deletable.code];assert(validTrash(db));assert.notEqual(nextRecordCode('DDS'),deletable.code);
+ assert(!validTrash({...db,trash:[{id:'missing',group:'missing',at:stamp}]}));
+ console.log('Lixeira: arquivamento reversível, vínculos preservados, backup e integridade OK');
  
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

@@ -5,6 +5,9 @@ const catalogList=kind=>[...new Set([...(kind==='equipment'?Object.keys(checks).
 function productArt(kind,name){
  const photo=db?.catalog?.[kind]?.[name]?.photo;
  if(photo)return '<img class="product-image" alt="" src="'+html(photo)+'">';
+ const photoCells=kind==='equipment'?{'Esmerilhadeira':0,'Lixadeira / esmerilhadeira':0,'Máquina de solda':3}:{'Óculos incolor':1,'Luva de raspa':2,'Luva de soldador':2};
+ const cell=photoCells[name];
+ if(Number.isInteger(cell))return '<i role="img" aria-label="Imagem ilustrativa de referência" class="product-image field-product-photo" style="--px:'+cell%2*100+'%;--py:'+Math.floor(cell/2)*100+'%"></i>';
  const key=kind==='equipment'?catalogEquipment[name]:catalogPpe[epi.indexOf(name)];
  if(typeof key!=='number')return art(key||(kind==='equipment'?'INS':'EPI'));
  return '<i aria-hidden="true" class="product-image catalog-art" style="--x:'+key%5*25+'%;--y:'+Math.floor(key/5)*25+'%"></i>'

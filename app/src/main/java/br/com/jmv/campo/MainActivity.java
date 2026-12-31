@@ -102,15 +102,15 @@ public class MainActivity extends Activity {
         createWeb();
     }
     private void applyAppearance(boolean dark){
-        getWindow().setStatusBarColor(dark ? 0xff080a0e : 0xfff2f5f7);
-        getWindow().setNavigationBarColor(dark ? 0xff080a0e : 0xfff2f5f7);
+        getWindow().setStatusBarColor(dark ? 0xff050607 : 0xfff6f7f9);
+        getWindow().setNavigationBarColor(dark ? 0xff050607 : 0xfff6f7f9);
         int flags = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         int current = getWindow().getDecorView().getSystemUiVisibility();
         getWindow().getDecorView().setSystemUiVisibility(dark ? current & ~flags : current | flags);
-        if(web!=null)web.setBackgroundColor(dark ? 0xff080a0e : 0xfff2f5f7);
+        if(web!=null)web.setBackgroundColor(dark ? 0xff050607 : 0xfff6f7f9);
     }
     private void createWeb(){
-        web=new WebView(this);web.setBackgroundColor(0xff080a0e);setContentView(web);
+        web=new WebView(this);web.setBackgroundColor(0xff050607);setContentView(web);
         WebSettings s=web.getSettings();
         s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setBlockNetworkLoads(true);

@@ -118,3 +118,11 @@ O arquivo de prévia do GitHub Actions mostra dados de teste e quatro telas rend
 - Tema preto como padrão, com opção de tema claro em Gestão → Conta → Aparência e perfil. Preferência armazenada junto à conta local; sem alteração nos registros existentes.
 - Sistema de superfícies translúcidas, verde/azul/laranja/vermelho/violeta, cores semânticas, navegação e modais com desfoque, formulários, catálogo, DDS, Diário e Guia de Campo. O Guia pode manter tema de leitura próprio.
 - Barras de sistema Android acompanham o tema; PDFs, fotos originais, ilustrações educativas e assinaturas preservam sua representação.
+
+### 3.0 — experiência de campo
+
+- Navegação por Início, Registros, Agenda e Guia. Perfil concentra equipe, diário, ferramentas, lixeira e configurações.
+- Fluxos mais compactos, ação principal fixa nos formulários, retorno por contexto e retomada do item da inspeção.
+- Orientações e prazo/responsável propostos no fluxo de desvio, sem certificar correção.
+- Tema AMOLED e tema claro; ilustrações de produtos são referências visuais, não identificação técnica nem homologação.
+- Lixeira criptografada no mesmo banco: arquivamento reversível dos registros finalizados elegíveis, sem alterar seu conteúdo ou hash. Exclusão permanente somente de rascunhos não vinculados. Compromissos pendentes, colaboradores, registros de estoque e evidências vinculadas continuam disponíveis. Backups anteriores permanecem intactos; o formato anterior é aceito.

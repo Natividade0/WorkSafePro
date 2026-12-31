@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as tmp:
     with http.server.ThreadingHTTPServer(('127.0.0.1',0),handler) as server:
         threading.Thread(target=server.serve_forever,daemon=True).start()
         for w,h in [(340,740),(390,844),(920,1200)]:
-            proc=subprocess.run([chrome,'--headless','--disable-gpu','--no-first-run',
+            proc=subprocess.run([chrome,'--headless','--no-sandbox','--disable-gpu','--no-first-run',
                 f'--user-data-dir={tmp}/profile-{w}',f'--window-size={w},{h}',
                 '--dump-dom','--virtual-time-budget=4000',f'http://127.0.0.1:{server.server_port}/'],
                 text=True,capture_output=True,timeout=45)
@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as tmp:
         index.write_text(index.read_text().replace('src="ui.js"','src="preview.js"').replace('<title>', '<style>*{animation:none!important;transition:none!important}</style><title>'))
         frames=''.join(f'<iframe width="384" height="768" src="/?{n}"></iframe>' for n in range(1,5))
         (out/'review.html').write_text('<style>body{margin:0;display:flex;gap:4px;background:#cad5ec}iframe{border:0;flex:none}</style>'+frames)
-        subprocess.run([chrome,'--headless','--disable-gpu','--no-first-run','--hide-scrollbars',
+        subprocess.run([chrome,'--headless','--no-sandbox','--disable-gpu','--no-first-run','--hide-scrollbars',
             f'--user-data-dir={tmp}/review','--window-size=1548,768','--force-device-scale-factor=1',
             '--force-prefers-reduced-motion','--virtual-time-budget=3100','--screenshot=preview.png',
             f'http://127.0.0.1:{server.server_port}/review.html'],check=True,timeout=45)

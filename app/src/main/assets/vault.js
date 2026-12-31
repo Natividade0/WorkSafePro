@@ -131,6 +131,7 @@ async function validateBackup(d){
  if(d.catalog){for(const kind of ['equipment','epi'])for(const [name,entry] of Object.entries(d.catalog[kind]||{})){if(!name||name.length>100||['__proto__','constructor','prototype'].includes(name)||!entry||!image(entry.photo))throw Error('Catálogo inválido no backup.')}}
  if(d.ddsCustom&&(!Array.isArray(d.ddsCustom)||!d.ddsCustom.every(validDdsCustom)||new Set(d.ddsCustom.map(t=>t.id)).size!==d.ddsCustom.length))throw Error('Temas pessoais inválidos no backup.');
  if(d.prefs?.ddsFav&&(!Array.isArray(d.prefs.ddsFav)||!d.prefs.ddsFav.every(x=>typeof x==='string'&&x.length<=80)))throw Error('Favoritos inválidos no backup.');
+ if(!validTrash(d))throw Error('Lixeira inválida no backup.');
  if(d.fieldStudy&&!validFieldStudy(d.fieldStudy))throw Error('Histórico de estudos inválido no backup.');
  if(d.working&&!validWork(d.working))throw Error('Rascunho de recuperação inválido.');
  for(const r of d.records){

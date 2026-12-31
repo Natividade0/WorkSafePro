@@ -3,25 +3,25 @@
 const guideChapters=[
  {id:'home',art:'logo',title:'Comece por aqui',intro:'O SST Campo reúne os seus registros de segurança do trabalho no próprio aparelho.',steps:[
   'Na tela Início, confira a visão do dia, prazos, registros recentes e atalhos. O Guia de Campo permite estudar e consultar riscos sem sair da ficha em edição.',
-  'Toque no botão + da barra inferior para abrir a lista de novos registros. Escolha o tipo de ficha que precisa preencher.',
-  'Aba Equipe: colaboradores. Agenda: datas e vencimentos. Gestão: histórico, documentos, ferramentas complementares e configurações.',
+  'Na tela Início, toque na atividade desejada. Em Registros, Novo abre os demais tipos de ficha.',
+  'Registros reúne o histórico; Agenda reúne datas e vencimentos; Guia de Campo reúne orientações. O perfil abre equipe, ferramentas, lixeira e configurações.',
   'Não precisa preparar tudo de uma vez. Comece cadastrando quem trabalha na sua frente e use somente as ferramentas que precisar.'
  ],example:'Primeiro dia: cadastre os colaboradores, configure a unidade se desejar e faça o primeiro DDS ou inspeção.'},
  {id:'team',art:'Equipe',title:'Cadastre a equipe',intro:'O cadastro do colaborador conecta suas entregas, lembretes e participações nos registros.',steps:[
-  'Abra Equipe e toque em + Colaborador. Informe o nome completo; função, matrícula e admissão podem ser acrescentadas quando disponíveis.',
+  'Abra seu perfil, entre em Equipe e toque em + Colaborador. Informe o nome completo; função, matrícula e admissão podem ser acrescentadas quando disponíveis.',
   'Finalize o cadastro. Use a busca para localizar o nome do colaborador.',
   'Abra a ficha individual para conferir prazos, entregas de EPIs e demais registros relacionados.',
   'Na própria ficha, + Prazo cria um lembrete vinculado e + Entrega abre a ficha de EPI com a pessoa selecionada. Também é possível cadastrar alguém diretamente na entrega.'
  ],example:'Cadastre o soldador da equipe uma vez e selecione seu nome nas próximas entregas e DDS.'},
  {id:'epi',art:'EPI',title:'Registre a entrega de EPI',intro:'A ficha de entrega funciona sem precisar controlar o estoque.',steps:[
-  'Toque em + e escolha Entrega de EPI. Selecione o colaborador e o equipamento na lista ou no catálogo ilustrado.',
+  'Na tela Início, toque em Entregar EPI. Selecione o colaborador e o equipamento na lista ou no catálogo ilustrado.',
   'Informe o CA que corresponde ao equipamento entregue e a quantidade. Os CAs registrados anteriormente são apenas sugestões para conferência.',
   'Use Adicionar EPI para incluir mais itens na lista compacta. Abra Tamanho / modelo somente se necessário; o motivo fica nos campos opcionais.',
   'Confira os itens, colha a assinatura e finalize. Na ficha finalizada, Repetir itens para outro colaborador copia somente os dados dos EPIs, exigindo uma nova assinatura.',
   'O controle de estoque é opcional: selecione Baixar do estoque somente se desejar registrar e controlar as movimentações.'
  ],example:'Entrega de óculos, luvas e protetor auditivo: inclua os três itens, confira os dados de cada um e colha a assinatura após a conferência.'},
  {id:'inspection',art:'INS',title:'Faça uma inspeção',intro:'Utilize os modelos de checklist para documentar as condições encontradas, sem copiar respostas anteriores.',steps:[
-  'No botão +, selecione Inspeção e escolha o equipamento ou área no catálogo. Informe sua identificação.',
+  'Na tela Início, toque em Inspecionar e escolha o equipamento ou área no catálogo. Informe sua identificação.',
   'Os itens do modelo serão carregados. Se necessário, abra Editar itens e modelo para adequar o checklist à atividade e às orientações aplicáveis.',
   'Toque em Iniciar inspeção. Responda Conforme, Não conforme ou Não se aplica. Se desejar, ative Avançar ao marcar Conforme.',
   'Quando encontrar um desvio, descreva a situação e a ação corretiva se definida. Registre evidências quando possível; o avanço continua manual.',
@@ -45,7 +45,7 @@ const guideChapters=[
   'Use Não conformidade para registrar uma situação identificada. Descreva o desvio, a ação corretiva e o prazo definido com os responsáveis.',
   'Adicione evidências por câmera ou galeria. Quando a correção for efetivamente realizada, atualize o registro e documente a evidência.',
   'Uma inspeção finalizada com desvio também cria uma pendência vinculada em rascunho. Abra-a na Central de prazos para completar os dados.',
-  'Em Gestão > Outras ferramentas, você encontra registros complementares, como diário de campo, ocorrências, APR e documentos. Use somente o que for pertinente.'
+  'No perfil > Outras ferramentas, você encontra registros complementares, como diário de campo, ocorrências, APR e documentos. Use somente o que for pertinente.'
  ],example:'Ao encontrar um cabo com dano, registre a condição e o encaminhamento real, acompanhe a correção e atualize a situação.'},
  {id:'evidence',art:'camera',title:'Fotos, assinaturas e rascunhos',intro:'Os registros ficam salvos localmente; finalize depois de revisar o que foi preenchido.',steps:[
   'Em uma ficha, use Tirar foto, Galeria ou Anexar PDF. A galeria aceita até dez imagens por seleção, conforme o seletor do aparelho.',
@@ -55,7 +55,7 @@ const guideChapters=[
   'Ao concluir, toque em Finalizar. Se uma ficha já foi finalizada, use Criar revisão para manter o histórico da alteração.'
  ],example:'Se sair da ficha para atender outra atividade, procure Continuar rascunho no Início. Uma interrupção antes de gravar pode perder as últimas alterações.'},
  {id:'pdf',art:'DOC',title:'Consulte e exporte os PDFs',intro:'O registro finalizado fica na Central de registros e pode ser consultado sem criar uma nova ficha.',steps:[
-  'Em Gestão, abra Central de registros. Use a pesquisa, a categoria ou a data para localizar o documento.',
+  'Abra a aba Registros. Use a pesquisa, a categoria ou a data para localizar o documento.',
   'Abra o registro escolhido. Toque em Visualizar PDF para conferir o documento, as fotos e as assinaturas coletadas.',
   'Escolha Salvar PDF ou Compartilhar na prévia ou na ficha. O Android permite escolher a pasta ou o aplicativo de destino.',
   'O nome do arquivo contém data, tipo, código e revisão. Use os filtros e PDF dos resultados para exportar os registros selecionados em conjunto.'
@@ -75,7 +75,7 @@ const guideChapters=[
  ],example:'Sugestões são opcionais; seus prazos continuam sendo acompanhados mesmo com as dicas desligadas.'}
 ];
 const guideTips=[
- {id:'home-shortcuts',contexts:['home'],chapter:'home',title:'Atalhos da sua rotina',body:'O botão + abre diretamente inspeções, DDS, entregas de EPI e lembretes.'},
+ {id:'home-shortcuts',contexts:['home'],chapter:'home',title:'Atalhos da sua rotina',body:'A tela Início abre inspeções, DDS, entregas de EPI e desvios. Para lembretes, use Agenda.'},
  {id:'team-link',contexts:['team'],chapter:'team',title:'Tudo na ficha do colaborador',body:'Abra um colaborador para conferir suas entregas e prazos ou iniciar um novo registro vinculado.'},
  {id:'epi-direct',contexts:['epi'],chapter:'epi',title:'Entrega sem burocracia',body:'Você pode registrar vários EPIs na mesma ficha. Não precisa cadastrar estoque.'},
  {id:'epi-ca',contexts:['epi'],chapter:'epi',title:'CAs já utilizados',body:'Ao selecionar um EPI com histórico, aparecem sugestões de CA. Confira o número do equipamento atual.'},

@@ -288,7 +288,7 @@ async function fieldAction(a,v){
  case 'fgBack':return fieldBack();
  case 'fgGlossary':fieldPush();fieldView='glossary';fieldLessonId='';return paintFieldGuide();
  case 'fgTheme':{const y=$('#fieldBody').scrollTop;await fieldSave({theme:s.theme==='dark'?'light':'dark'});paintFieldGuide();$('#fieldBody').scrollTop=y;return}
- case 'fgTab':fieldPush();fieldView=v;fieldLessonId='';fieldQuery='';fieldQuizId='';fieldResponse=null;return paintFieldGuide();
+ case 'fgTab':if(fieldView!==v||fieldLessonId||fieldQuizId)fieldPush();fieldView=v;fieldLessonId='';fieldQuery='';fieldQuizId='';fieldResponse=null;return paintFieldGuide();
  case 'fgQuick':if(!fieldById(v))return;fieldPush();fieldRememberConsult(v);fieldView='quick';fieldLessonId=v;fieldQuery='';return paintFieldGuide();
  case 'fgLesson':return fieldOpenLesson(v);
  case 'fgNorm':if(!fieldNorm(v))return;fieldPush();fieldView='norms';fieldLessonId=v;return paintFieldGuide();

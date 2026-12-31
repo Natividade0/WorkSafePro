@@ -163,7 +163,7 @@ function undoFirstDelivery(){
 }
 function syncFinishButton(){
  const b=$('#finishRecord');if(!b||!draft)return;
- if(draft.t==='EPI'&&draft.signers.length===1&&!draft.signers[0].sig)b.innerHTML=icon('edit')+' Coletar assinatura';
+ if(draft.t==='EPI'&&draft.signers.length===1&&!draft.signers[0].sig)b.textContent='Coletar assinatura';
  else if(draft.t==='INS'&&(!draft.items.length||draft.items.some(x=>!x.status)))b.innerHTML=(draft.items.some(x=>x.status)?'Continuar inspeção':'Iniciar inspeção')+' '+icon('forward');
  else b.innerHTML='Finalizar registro '+icon('check');
 }
@@ -181,7 +181,7 @@ function compactDelivery(){
   if(!trigger){
    line.insertAdjacentHTML('afterbegin','<button type="button" class="item-summary"></button>');
    trigger=line.querySelector('.item-summary');
-   trigger.onclick=()=>{line.classList.toggle('collapsed');trigger.setAttribute('aria-expanded',String(!line.classList.contains('collapsed')))}
+   trigger.onclick=()=>{compactDelivery();line.classList.toggle('collapsed');trigger.setAttribute('aria-expanded',String(!line.classList.contains('collapsed')))}
    const value=i?draft.delivery[i-1]:firstLineValues(form);
    line.classList.toggle('collapsed',!!(value.item&&value.ca&&value.qty))
   }

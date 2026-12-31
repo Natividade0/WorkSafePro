@@ -17,7 +17,7 @@ function catalogPage(kind='equipment',forForm=false){
  catalogKind=kind;catalogForForm=forForm;
  const content='<div class="segmented">'+button('Equipamentos','catalog','equipment',kind==='equipment'?'selected':'')+button('EPIs','catalog','epi',kind==='epi'?'selected':'')+'</div>'+button(art('DOC')+' Guia de Campo','fgOpen',kind==='epi'?'ppe':'','field-context wide')+'<input id="catalogSearch" type="search" placeholder="Buscar no catálogo" aria-label="Buscar no catálogo"><div class="bar catalog-tools"><small>Ilustrações de referência</small>'+button(icon('plus')+' Personalizar','customProduct','','light')+'</div><div id="catalogResults"></div>';
  if(forForm){showSheet(kind==='equipment'?'Selecionar equipamento':'Selecionar EPI',content);$('#sheet .segmented').hidden=true}
- else{view='catalog';tab='Ferramentas';render(brandHeader()+pageTitle('Catálogos')+'<p>Selecione um item para iniciar um registro ou personalizar sua imagem.</p>'+content)}
+ else{view='catalog';tab='Ferramentas';render(pageTitle('Catálogos')+'<p>Selecione um item para iniciar um registro ou personalizar sua imagem.</p>'+content)}
  $('#catalogSearch').oninput=drawCatalog;drawCatalog()
 }
 function drawCatalog(){

@@ -119,6 +119,6 @@ async function repeatDelivery(r){
  view='form';startForm('EPI');const form=$('#record'),f=form.elements,item=formControl(form,'item');
  if(![...item.options].some(o=>o.value===copy.first.item))item.add(new Option(copy.first.item,copy.first.item));item.value=copy.first.item;item.dispatchEvent(new Event('change',{bubbles:true}));
  for(const k of deliveryFields.filter(k=>k!=='item'))f[k].value=copy.first[k];
- f.stockMode.value=copy.stockMode;f.person.value='';draft.signers=[];draft.delivery=copy.extra;drawDelivery();drawPeople();drawFieldSuggestions();queueCheckpoint(true);
+ f.stockMode.value=copy.stockMode;f.person.value='';draft.signers=[];draft.delivery=copy.extra;drawDelivery();if(form.ownerDocument){const first=form.querySelector('.primary-delivery');first.classList.add('collapsed');compactDelivery()}drawPeople();drawFieldSuggestions();queueCheckpoint(true);
  notice('Itens copiados. Confira CA, quantidade e selecione outro colaborador para assinar.')
 }

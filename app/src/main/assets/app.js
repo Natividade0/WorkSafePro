@@ -95,7 +95,7 @@ function page(name,kind=''){
  }else if(name==='Equipe'||name==='Registros'){
   let team=name==='Equipe';
   s=(team?pageTitle('Equipe','Minha área'):s)+'<div class="bar records-heading">'+(team?'':'<b>Histórico</b>')+button(team?'+ Colaborador':icon('plus')+' Novo',team?'new':'create',team?'COL':'','primary compact')+'</div>'+(!team?recoveryCard():'')+'<div class="search-shell">'+icon('search')+'<input type="search" id="search" placeholder="Buscar pessoa, equipamento ou assunto" aria-label="Buscar registros"></div>'+
-  (team?'':'<div class="record-filter-line"><select id="kind" aria-label="Categoria"><option value="">Todas as categorias</option>'+options(recordTypes(),kind)+'</select>'+button(icon('more')+' Opções','recordsMenu','','light')+'</div><details id="recordFilters"><summary>Mais filtros</summary><label>Data do fato<input type="date" id="date"></label><label><input id="all" type="checkbox">Incluir revisões anteriores</label></details>')+'<div id="results"></div>';
+  (team?'':'<details id="recordFilters"><summary>Filtros e opções</summary><div class="record-filter-line"><select id="kind" aria-label="Categoria"><option value="">Todas as categorias</option>'+options(recordTypes(),kind)+'</select>'+button(icon('more')+' Opções','recordsMenu','','light')+'</div><label>Data do fato<input type="date" id="date"></label><label><input id="all" type="checkbox">Incluir revisões anteriores</label></details>')+'<div id="results"></div>';
 
   render(s);$('main').oninput=()=>{if($('#results'))refresh()};refresh();return
  }else if(name==='Conta'){
@@ -313,7 +313,7 @@ async function act(a,v){
  }
  case 'quickWorker':return quickWorker();
  case 'addTeam':return addTeam();
- case 'addDelivery':invalidate();(draft.delivery??=[]).push({item:'',ca:'',size:'',qty:'1'});return drawDelivery();
+ case 'addDelivery':{const line=$('.primary-delivery');if(line&&!line.classList.contains('collapsed')&&formControl($('#record'),'item').value&&$('#record').elements.ca.value)line.querySelector('.item-summary').click()}invalidate();(draft.delivery??=[]).push({item:'',ca:'',size:'',qty:'1'});return drawDelivery();
  case 'rmDelivery':return removeDraftEntry('delivery',+v);
  case 'addPerson':case 'guest':{
   let p;

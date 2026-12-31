@@ -100,8 +100,15 @@ function startForm(t,old,recover=false){
   if(!draft.signers.length&&form.elements.person.value)form.elements.person.onchange();drawDelivery();decorateQuantity(form.elements.qty,'first');drawPrimaryDeliveryArt()
  }
  form.addEventListener('input',e=>{firstDeliveryUndo=null;compactDelivery();if(!e.target.closest?.('#who,#teamPick'))invalidate();clearFormIssue(e.target);syncConditionalFields();if(['ca','tag'].includes(e.target.name))drawFieldSuggestions();queueCheckpoint()});
- form.addEventListener('change',()=>{syncConditionalFields();drawFieldSuggestions();queueCheckpoint()});
+ form.addEventListener('change',()=>{compactDelivery();syncConditionalFields();drawFieldSuggestions();queueCheckpoint()});
  if(['INS','EPI','EST'].includes(t)){catalogPreview();const el=formControl(form,t==='INS'?'equipment':'item');el.addEventListener?.('input',catalogPreview);el.addEventListener?.('change',catalogPreview)}
+ if(form.ownerDocument&&['EPI','DDS','INS','NC'].includes(t)){
+ const details=document.createElement('details');details.className='form-extras';
+ details.innerHTML='<summary>Detalhes '+({EPI:'da entrega',DDS:'do DDS',INS:'da inspeção',NC:'do desvio'})[t]+'</summary>';
+ form.insertBefore(details,$('#ownerSig'));
+ for(const el of form.querySelectorAll('.context-details,.form-optional,#ownerSig,.form-secondary'))details.appendChild(el);
+ if(draft.prev)details.open=true;
+}
  drawPhotos();drawPeople();if(['DDS','PT','APR'].includes(t))drawTeamChoices();syncConditionalFields();drawFieldSuggestions();
  form.onsubmit=e=>{e.preventDefault();run(()=>finishForm())};syncFinishButton()
 }

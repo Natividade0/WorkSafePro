@@ -9,9 +9,7 @@ function animateIn(el,dx=0){
  ],{duration:260,easing:'cubic-bezier(.2,.75,.2,1)'})
 }
 
-// Cada posição corresponde a uma célula da folha de ícones 4 x 4.
-const artMap={logo:0,bell:1,INS:2,DDS:3,EPI:4,Equipe:5,COL:5,NC:6,OCO:6,AGE:7,
- harness:8,aso:9,grinder:10,camera:11,REL:12,PT:13,APR:13,DIA:14,DOC:14,settings:15};
+// Ícones de interface seguem o mesmo conjunto de traços em todas as telas.
 function art(name){
  const key=({aso:'Agenda',harness:'EPI',grinder:'INS',settings:'Ferramentas',DIA:'Registros',DOC:'Registros',APR:'INS',logo:'Conta'})[name]||name;
  return '<span class="art mono" aria-hidden="true">'+icon(key)+'</span>'

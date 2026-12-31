@@ -23,7 +23,7 @@ function dueSummary(){
 let dueFilter='all';
 function dueCenter(kind='all'){
  view='due';tab='Agenda';dueFilter=kind;
- render(brandHeader()+pageTitle('Central de prazos')+dueSummary()+'<label>Filtrar prazos<select id="dueFilter"><option value="all">Todos</option>'+options(Object.entries(dueGroupLabels),kind)+'</select></label><input type="search" id="dueSearch" placeholder="Buscar prazo ou colaborador"><div id="dueResults"></div>');
+ render(pageTitle('Central de prazos')+dueSummary()+'<label>Filtrar prazos<select id="dueFilter"><option value="all">Todos</option>'+options(Object.entries(dueGroupLabels),kind)+'</select></label><input type="search" id="dueSearch" placeholder="Buscar prazo ou colaborador"><div id="dueResults"></div>');
  $('#dueFilter').value=kind;$('#dueFilter').onchange=()=>{dueFilter=$('#dueFilter').value;drawDueCenter()};$('#dueSearch').oninput=drawDueCenter;drawDueCenter()
 }
 function drawDueCenter(){

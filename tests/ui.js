@@ -112,7 +112,7 @@
   await click('[data-act=rmDelivery]');expect(!document.querySelector('.delivery-line'),'remover EPI adicional');
   expect($('#toast [data-act=undoRemoval]'),'desfazer remoção disponível');await click('#toast [data-act=undoRemoval]');expect(document.querySelector('.delivery-line'),'desfazer recupera EPI');
   await click('[data-act=rmDelivery]');
-  $('#record').requestSubmit();await Promise.resolve();await Promise.resolve();
+  $('#record').requestSubmit();for(let i=0;i<16;i++)await Promise.resolve();
   expect(!$('#formIssue').hidden&&!$('#basic').open,'validação inline sem pop-up');expect($('#record').elements.person.getAttribute('aria-invalid')==='true','campo indicado');
   page('Início');startForm('AGE');expect($('#reminderFields').hidden,'lembretes condicionais');
   $('#record').elements.due.value=today();$('#record').elements.due.dispatchEvent(new Event('input',{bubbles:true}));expect(!$('#reminderFields').hidden,'antecedência aparece com prazo');

@@ -47,6 +47,7 @@ jobs:
       - name: Check mobile and tablet UI
         run: python3 tests/ui.py
       - name: Compile and lint
+        if: ${{ !cancelled() }}
         run: |
           for attempt in 1 2 3; do
             if gradle --no-daemon :app:assembleDebug :app:lintDebug; then exit 0; fi

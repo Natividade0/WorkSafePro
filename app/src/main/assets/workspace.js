@@ -167,7 +167,7 @@ function syncFinishButton(){
  else if(draft.t==='INS'&&draft.items.length&&draft.items.some(x=>!x.status))b.innerHTML='Continuar inspeção '+icon('forward');
  else b.innerHTML='Finalizar registro '+icon('check');
 }
-async function finishForm(){
+function finishForm(){
  const form=$('#record');
  if(draft.t==='EPI'&&draft.signers.length===1&&!draft.signers[0].sig){const f=Object.fromEntries(new FormData(form));formValidation(form,f,'EPI');validateMovements('EPI',f,draft.delivery||[],draft.prev);return signature(0)}
  if(draft.t==='INS'&&draft.items.length&&draft.items.some(x=>!x.status))return beginInspection();

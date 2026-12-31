@@ -108,6 +108,7 @@ function page(name,kind=''){
   '<h2>Documentos e catálogos</h2><details><summary>'+art('DOC')+' Identidade dos PDFs</summary><form id="identity"><img id="brandImg" class="brand" src="'+(db.cfg.logo||'jmv.webp')+'">'+button('Trocar logo','logo','','light')+fields('brand! company! cnpj! address registry color:color prefix!',db.cfg)+'<button class="primary wide">Salvar identidade</button></form></details>'+
   button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Gerenciar equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')+
   '<h2>Ajuda</h2><details><summary>'+art('DOC')+' Ajuda e dicas de uso</summary>'+button('Rever tutorial completo','guide','','primary wide')+'<label class="switch-row">Mostrar dicas de uso<input id="usageTipsEnabled" type="checkbox" '+(prefs.tips!==false?'checked':'')+'></label><small>Uma dica por vez, com pelo menos 48 horas entre elas. Cada sugestão aparece automaticamente apenas uma vez. Desativar dicas não altera os avisos de vencimentos.</small></details>'+
+  button(icon('back')+' Restaurar configurações iniciais','resetPreferences','','wide')+'<small>Volte aos padrões e reinicie o tutorial sem apagar seus registros.</small>'+
   '<div class="settings-footer"><small>SST Campo • 3.0.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
   render(s);
   $('#preferences').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target),name=f.get('name').trim();if(!name)throw Error('Informe seu nome.');await persist({...db,name,cfg:{...db.cfg,site:f.get('site').trim()},prefs:{...prefs,theme:f.get('theme')==='light'?'light':'dark',motion:f.has('motion'),blur:f.has('blur'),banner:f.has('banner')}});applyPreferences();page('Conta');notice('Preferências salvas.')})};
@@ -231,6 +232,7 @@ async function act(a,v){
  switch(a){
  case 'dismiss':return;
  case 'followMenu':return followMenu(get(v));
+ case 'resetPreferences':return resetPreferences();
  case 'profile':return profileMenu();
  case 'trashPage':return trashPage();
  case 'trashRecord':return moveToTrash(v);

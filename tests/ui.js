@@ -39,6 +39,16 @@
   clearUsageTip();expect(!showUsageTip(),'intervalo impede repetição');
   db.prefs={tips:false};writeGuideState({...guideState(),lastTipAt:0,seenTips:[]});
   expect(!showUsageTip(),'preferência desativa dica');db.prefs={};clearUsageTip();
+  const beforeResetPersist=persist;
+  db.prefs={theme:'light',tips:false,ddsFav:['height-01'],alertDays:[1],ddsFont:23};db.cfg.site='Obra';
+  db.fieldStudy={...fieldDefault(),theme:'light',favorites:['grinder']};setInspectionAdvance(true);
+  const preserved=db.records;page('Conta');persist=async next=>{db=next};
+  await click('[data-act=resetPreferences]');await click('#basic [data-modal=cancel]');
+  expect(db.cfg.site==='Obra'&&db.prefs.theme==='light'&&!$('#guide').open,'cancelar mantém preferências');
+  await click('[data-act=resetPreferences]');await click('#basic [data-modal=ok]');
+  expect($('#guide').open&&guideIndex===0&&tab==='Início'&&!db.cfg.site&&!autoInspectionAdvance&&document.documentElement.dataset.theme==='dark','restaurar padrões e tutorial');
+  expect(db.records===preserved&&db.prefs.ddsFav[0]==='height-01'&&fieldStudy().favorites.includes('grinder')&&fieldStudy().theme==='dark'&&defaultAlerts().length===4,'preservar conteúdo e repor alertas');
+  closeGuide(false);persist=beforeResetPersist;db.cfg.site='Obra';db.prefs={};delete db.fieldStudy;
   uid=undefined;
   page('Início');fits('início vazio');
   expect(routine().pct===0,'percentual sem registros');

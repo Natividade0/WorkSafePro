@@ -178,3 +178,16 @@ function showUsageTip(now=Date.now()){
 }
 document.addEventListener('input',clearUsageTip);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')clearUsageTip()});
+
+async function resetPreferences(){
+ if(!db||!uid||draft||tab!=='Conta')return;
+ if(!await ask('Restaurar configurações iniciais?','O app voltará ao tema escuro e abrirá o tutorial. A obra padrão ficará em branco. Aparência, dicas, avanço da inspeção e avisos para novos registros voltarão ao padrão. Sua conta, registros, anexos, rascunhos, favoritos e estudos serão mantidos.','Restaurar','settings'))return;
+ const prefs={...db.prefs};
+ for(const k of ['theme','motion','blur','banner','tips','alertDays','ddsFont'])delete prefs[k];
+ const next={...db,cfg:{...db.cfg,site:''},prefs};
+ if(db.fieldStudy)next.fieldStudy={...db.fieldStudy,theme:'dark'};
+ await persist(next);
+ setInspectionAdvance(false);
+ writeGuideState({intro:'',step:0,introAt:0,lastTipAt:0,seenTips:[]});
+ applyPreferences();startSessionHome()
+}

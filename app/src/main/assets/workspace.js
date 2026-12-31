@@ -13,14 +13,16 @@ function captureRoute(){
 }
 function resetNavigation(){navigationStack.length=0;navigationRoute=null}
 const forwardActions=new Set(['page','detail','new','history','searchAll','catalog','inventory','diary','assetHistory','deviations','routineDue','allDue','dueView','inspectionDrafts','resumeInspectionRecord','resumeWorking','repeatDelivery','linked','edit','assetNew','ddsTopic','ddsCustom','ddsUse','ddsBlank','scheduleDay','renewDue','trashPage']);
-async function navigateAction(a,v,root=false){
+function navigateAction(a,v,root=false){
  if(!forwardActions.has(a)||restoringRoute)return act(a,v);
+ return (async()=>{
  const previous=captureRoute(),before=$('main').firstElementChild;
  await act(a,v);
  if($('main').firstElementChild===before)return;
  if(root)resetNavigation();
  else if(previous.view&&!draftAtSnapshot(previous)&&navigationStack.length<40)navigationStack.push(previous);
  navigationRoute={a,v};
+ })()
 }
 function draftAtSnapshot(s){return s.view==='form'}
 async function restoreRoute(){
@@ -59,7 +61,7 @@ function nextRecordCode(t,records=db.records){
  return code;
 }
 function trashTargets(r){
- if(!r||isTrashed(r))return [];
+ if(!r||isTrashed(r)||working&&(working.draft.id===r.id||working.draft.prev===r.id))return [];
  if(!r.final)return db.records.some(x=>x.prev===r.id||x.f.sourceId===r.id||x.f.linkedId===r.id||x.f.person===r.id||(x.signers||[]).some(s=>s.id===r.id))?[]:[r];
  const family=recordFamily(r),ids=new Set(family.map(x=>x.id)),codes=new Set(family.map(x=>x.code).filter(Boolean));
  // Do not hide an operational commitment, active collaborator, quantity ledger,

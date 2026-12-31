@@ -112,7 +112,7 @@ function selectUsageTip(context,state,now=Date.now(),enabled=true){
 }
 let guideIndex=0,guideFirst=false,tipDelay,tipDismiss;
 function startSessionHome(){
- page('Início');
+ resetNavigation();page('Início');
  if(guidePending())openGuide(true)
 }
 function openGuide(first=false,chapter=''){

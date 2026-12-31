@@ -34,7 +34,7 @@
   $('#guide [data-guide=next]').click();$('#guide [data-guide=close]').click();expect(guideState().intro==='skipped','pular tutorial');
   startSessionHome();expect(!$('#guide').open,'pular respeitado');
   writeGuideState({...guideState(),introAt:Date.now()-3*GUIDE_DAY,lastTipAt:0,seenTips:[]});
-  document.activeElement?.blur();expect(showUsageTip(),'dica após espera inicial');expect(!$('#usageTip').hidden,'dica não modal');
+  document.activeElement?.blur();for(let i=0;i<16;i++)await Promise.resolve();expect(showUsageTip(),'dica após espera inicial: '+JSON.stringify({running,context:tipContext(),dialog:document.querySelector('dialog[open]')?.id,banner:$('#banner').textContent,toast:$('#toast').textContent,visibility:document.visibilityState}));expect(!$('#usageTip').hidden,'dica não modal');
   fits('dica de uso');expect(guideState().seenTips.length===1,'dica registrada');
   clearUsageTip();expect(!showUsageTip(),'intervalo impede repetição');
   db.prefs={tips:false};writeGuideState({...guideState(),lastTipAt:0,seenTips:[]});

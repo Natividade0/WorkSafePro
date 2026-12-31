@@ -2,7 +2,7 @@
 const fieldGroups=['Fundamentos','Caldeiraria','Atividades críticas','Usinas e manutenção','Atuação do técnico'];
 const fieldById=id=>fieldLessons.find(x=>x.id===id);
 const fieldNorm=num=>fieldNorms.find(x=>x.num===Number(num));
-const fieldDefault=()=>({favorites:[],completed:[],history:[],quiz:{},last:'',theme:'light',positions:{},recent:[]});
+const fieldDefault=()=>({favorites:[],completed:[],history:[],quiz:{},last:'',theme:db?.prefs?.theme==='light'?'light':'dark',positions:{},recent:[]});
 function validFieldStudy(x){
  return !!x&&Array.isArray(x.favorites)&&Array.isArray(x.completed)&&[x.favorites,x.completed].every(a=>a.length<=200&&a.every(s=>typeof s==='string'&&s.length<=80))&&Array.isArray(x.history)&&x.history.length<=80&&x.history.every(h=>h&&typeof h.id==='string'&&h.id.length<=80&&typeof h.at==='string'&&Number.isFinite(Date.parse(h.at)))&&x.quiz&&typeof x.quiz==='object'&&!Array.isArray(x.quiz)&&Object.entries(x.quiz).length<=200&&Object.entries(x.quiz).every(([k,v])=>k.length<=80&&v&&Number.isSafeInteger(v.attempts)&&v.attempts>=1&&Number.isSafeInteger(v.correct)&&v.correct>=0&&v.correct<=v.attempts)&&typeof x.last==='string'&&x.last.length<=80&&['light','dark'].includes(x.theme)&&(!x.positions||typeof x.positions==='object'&&!Array.isArray(x.positions)&&Object.keys(x.positions).length<=200&&Object.entries(x.positions).every(([k,v])=>!!fieldById(k)&&Number.isFinite(v)&&v>=0&&v<=1000000))&&(!x.recent||Array.isArray(x.recent)&&x.recent.length<=19&&x.recent.every(id=>!!fieldById(id)))
 }

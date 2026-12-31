@@ -9,8 +9,8 @@
  try{
   expect(typeof page==='function'&&document.querySelector('#login'),'Login não carregou');
   fits('login');
-  expect(!document.querySelector('[data-act=theme]'),'somente tema branco');
-  expect(document.documentElement.dataset.theme==='light','tema claro');
+  expect(getComputedStyle(document.documentElement).colorScheme==='dark','tema escuro nativo');
+  expect(document.documentElement.dataset.theme==='dark','tema escuro inicial');
   db={name:'Teste',email:'teste@example.org',cfg:{brand:'Organização de teste',site:'Obra',prefix:'SST'},templates:{},records:[]};
   // First login opens the guide once, with skip, replay, and chapter navigation.
   uid='ui-guide';localStorage.removeItem(guideKey());guideMemory.delete(guideKey());
@@ -67,7 +67,7 @@
   await click('.bell');expect($('#sheetTitle').textContent==='Notificações','avisos');
   await click('#sheet .close');
   await click('.avatar');
-  expect(document.documentElement.dataset.theme==='light','tema claro na conta');
+  expect(document.documentElement.dataset.theme==='dark','tema escuro na conta');
   await click('nav [data-v="Início"]');await click('.plus');await click('#sheet [data-v=INS]');
   const form=$('#record');
   form.elements.equipment.selectedIndex=1;
@@ -144,8 +144,16 @@
   page('Conta');
   db.prefs={motion:false,blur:false};applyPreferences();
   expect(document.documentElement.dataset.motion==='off'&&document.documentElement.dataset.blur==='off','preferências aplicadas');
-  db.prefs={};applyPreferences();
-  for(const section of ['Agenda','Equipe','Registros','Conta','Ferramentas']){page(section);fits(section)}
+  db.prefs={theme:'light'};applyPreferences();
+  expect(document.documentElement.dataset.theme==='light','tema claro global');
+  for(const theme of ['dark','light']){
+   db.prefs={theme};applyPreferences();
+   for(const section of ['Início','Agenda','Equipe','Registros','Conta','Ferramentas']){
+    page(section);fits(section+' '+theme);
+    expect(getComputedStyle(document.documentElement).colorScheme.includes(theme),'esquema '+theme);
+    if(section==='Conta')expect($('#preferences [name=theme]').value===theme,'seletor de tema');
+   }
+  }
   page('Ferramentas');const originalPersist=persist;persist=async next=>{db=next};
   await click('[data-act=fgOpen]');expect($('#fieldGuide').open,'guia na gestão');expect($('#fieldGuide .field-shortcuts')&&$('#fieldGuide [data-act=fgGlossary]'),'consulta por atividade e glossário');fits('guia');await click('#fieldGuide [data-act=fgGlossary]');expect($('#glossarySearch'),'glossário aberto');await click('#fieldGuide [data-act=fgBack]');
   $('#fieldSearch').value='solda em altura';$('#fieldSearch').dispatchEvent(new Event('input'));expect($('#fieldResults [data-act=fgQuick]')?.dataset.v==='weld'&&$('#fieldResults [data-v=height]'),'busca composta: solda e altura');$('#fieldSearch').value='lixadeira';$('#fieldSearch').dispatchEvent(new Event('input'));expect($('#fieldResults').textContent.includes('Quando interromper')&&$('#fieldResults').textContent.includes('Corte e lixamento'),'consulta imediata');

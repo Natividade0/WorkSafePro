@@ -1,7 +1,7 @@
 'use strict';
 
 const reduced=()=>db?.prefs?.motion===false||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-function applyPreferences(){document.documentElement.dataset.motion=db?.prefs?.motion===false?'off':'on';document.documentElement.dataset.blur=db?.prefs?.blur===false?'off':'on'}
+function applyPreferences(){const theme=db?.prefs?.theme==='light'?'light':'dark';document.documentElement.dataset.theme=theme;window.Device?.appearance?.(theme==='dark');document.documentElement.dataset.motion=db?.prefs?.motion===false?'off':'on';document.documentElement.dataset.blur=db?.prefs?.blur===false?'off':'on'}
 function animateIn(el,dx=0){
  if(!reduced()&&el?.animate)el.animate([
   {opacity:.25,transform:'translate('+dx+'px,'+(dx?0:9)+'px) scale(.989)'},

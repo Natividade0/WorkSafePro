@@ -3,7 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const root='app/src/main/assets/'
 global.window=global;global.scrollTo=()=>{}
 global.indexedDB={open(){return {}}}
-global.document={addEventListener(){},querySelector(k){return nodes[k]??={elements:{equipment:{},person:{},item:{}},value:"",addEventListener(){},querySelectorAll:()=>[]}}}
+global.document={documentElement:{dataset:{}},addEventListener(){},querySelector(k){return nodes[k]??={elements:{equipment:{},person:{},item:{}},value:"",addEventListener(){},querySelectorAll:()=>[]}}}
 const nodes={}
 global.localStorage={getItem:()=>'',setItem(){},removeItem(){}}
 global.require=require
@@ -17,6 +17,7 @@ async function test(){
  assert.equal(shift('2027-01-01',-1),'2026-12-31')
  const cfg={company:'JMV Serviços Industriais Ltda.',brand:'JMV Soluções Industriais',address:'Matão, SP',color:'#304e79',cnpj:'15.568.755/0001-64',prefix:'SST'}
  db={name:'Teste',email:'teste@example.org',templates:{},records:[],cfg}
+ applyPreferences();assert.equal(document.documentElement.dataset.theme,'dark');db.prefs={theme:'light'};applyPreferences();assert.equal(document.documentElement.dataset.theme,'light');db.prefs={};applyPreferences();
  assert.equal(formControl({elements:{item:()=>{},namedItem:()=>({value:'EPI'})}},'item').value,'EPI');
  assert.equal(fieldLessons.length,19);assert.equal(fieldNorms.length,18);assert.equal(fieldQuizItems.length,27);
  assert.equal(new Set(fieldLessons.map(x=>x.id)).size,19);assert.equal(new Set(fieldQuizItems.map(x=>x.id)).size,27);

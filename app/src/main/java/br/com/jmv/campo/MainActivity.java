@@ -95,16 +95,22 @@ public class MainActivity extends Activity {
     private Uri uri(File f){return new Uri.Builder().scheme("content").authority(getPackageName()+".files").appendPath(f.getName()).build();}
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
-        getWindow().setStatusBarColor(0xfff4f7ff);
-        getWindow().setNavigationBarColor(0xffeff4ff);
-        getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        applyAppearance(true);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE,WindowManager.LayoutParams.FLAG_SECURE);
         File[] temp=shared("x").getParentFile().listFiles();
         if(temp!=null)for(File f:temp)if(f.lastModified()<System.currentTimeMillis()-3600000)f.delete();
         createWeb();
     }
+    private void applyAppearance(boolean dark){
+        getWindow().setStatusBarColor(dark ? 0xff080a0e : 0xfff2f5f7);
+        getWindow().setNavigationBarColor(dark ? 0xff080a0e : 0xfff2f5f7);
+        int flags = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        int current = getWindow().getDecorView().getSystemUiVisibility();
+        getWindow().getDecorView().setSystemUiVisibility(dark ? current & ~flags : current | flags);
+        if(web!=null)web.setBackgroundColor(dark ? 0xff080a0e : 0xfff2f5f7);
+    }
     private void createWeb(){
-        web=new WebView(this);setContentView(web);
+        web=new WebView(this);web.setBackgroundColor(0xff080a0e);setContentView(web);
         WebSettings s=web.getSettings();
         s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setBlockNetworkLoads(true);
@@ -288,6 +294,7 @@ public class MainActivity extends Activity {
         }catch(RuntimeException e){notice("Não foi possível compartilhar o PDF.");}
     }
     public class Bridge {
+        @JavascriptInterface public void appearance(boolean dark){runOnUiThread(()->{if(!destroyed)applyAppearance(dark);});}
         private File file;
         @JavascriptInterface public boolean canRemember(){return secureDevice();}
         @JavascriptInterface public boolean remember(String id,String secret){return rememberSession(id,secret);}

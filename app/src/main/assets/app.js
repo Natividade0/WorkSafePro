@@ -67,7 +67,10 @@ function render(body,hide=false){
  for(const id of lists.keys())if(!$('[data-list="'+id+'"]'))lists.delete(id);
  if($('main').dataset)$('main').dataset.tab=tab;
  $('#banner').innerHTML='';
- if($('main').dataset)$('main').dataset.view=view;
+ if($('main').dataset){
+  $('main').dataset.view=view;
+  $('main').dataset.kind=draft?.t||current?.t||(view.startsWith('dds')?'DDS':tab)
+ }
  if($('#record'))$('main').getAnimations?.().forEach(a=>a.cancel());else if(transition)animateIn($('main'));scheduleUsageTip()
 }
 function login(mode='login'){applyPreferences();

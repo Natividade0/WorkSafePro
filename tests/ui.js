@@ -57,6 +57,7 @@
   db.cfg.site='';page('Início');
   expect(!$('.greeting').textContent.includes('Organização')&&!$('.greeting').textContent.includes('Obra'),'nenhum local automático');
   expect($('.identity').textContent.includes('SST Campo')&&document.querySelectorAll('.quick-start').length===4,'marca e ações');
+  expect(document.querySelectorAll('.quick-start .shortcut-image').length===4&&$('.quick-start').offsetWidth>110,'atalhos ilustrados');
   await click('nav [data-v=Agenda]');
   expect(document.querySelectorAll('.calendar small').length===7,'dias da semana');
   expect($('.picked').dataset.v===today(),'hoje marcado');
@@ -146,6 +147,8 @@
   const original={id:'repeat-source',t:'EPI',code:'SST-EPI-1',rev:1,final:true,f:{person:'C1',item:'Óculos incolor',ca:'123',qty:'2',size:'M',stockMode:'direct',date:today()},delivery:[{item:'Luva de raspa',ca:'456',qty:'1',size:'G'}],items:[],photos:[],signers:[{id:'C1',name:'Colaborador 1',sig:'data:image/png;base64,AA=='}]};
   db.records.unshift(original);page('Início');expect($('.home-record[data-v="repeat-source"]'),'histórico recente na home');detail(original.id);
   await click('[data-act=repeatDelivery]');expect(draft.t==='EPI'&&formControl($('#record'),'item').value==='Óculos incolor'&&$('#record').elements.ca.value==='123'&&draft.delivery.length===1&&!draft.signers.length&&!$('#record').elements.person.value&&!draft.prev,'repetição independente sem assinatura: '+JSON.stringify({t:draft?.t,item:formControl($('#record'),'item')?.value,ca:$('#record')?.elements.ca?.value,delivery:draft?.delivery?.length,signers:draft?.signers?.length,person:$('#record')?.elements.person?.value,prev:draft?.prev}));
+  await click('.delivery-line .summary-qty button:last-child');
+  expect(draft.delivery[0].qty==='2'&&$('.delivery-line .summary-qty b').textContent==='2','ajustar quantidade no resumo');fits('EPI recolhido');
   expect($('.primary-delivery').classList.contains('collapsed')&&$('.primary-delivery .item-summary').textContent.includes('123'),'resumo do EPI com CA');await click('.primary-delivery .item-summary');expect(!$('.primary-delivery').classList.contains('collapsed'),'reabrir edição do EPI');
   formControl($('#record'),'item').value='Máscara de solda';formControl($('#record'),'item').dispatchEvent(new Event('change',{bubbles:true}));expect(!$('#record').elements.ca.value,'novo EPI não herda CA');page('Início');
   await act('new','DDS');fits('biblioteca DDS');expect($('#ddsResults').textContent.includes('93 tema(s)'),'93 temas');

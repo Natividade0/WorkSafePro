@@ -187,6 +187,12 @@ function finishForm(){
  return saveRecord(true);
 }
 
+function drawRecipient(form){
+ const el=$('#workerAvatar');if(!el)return;
+ const name=get(form.elements.person.value)?.f?.name;
+ if(name)el.textContent=name.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase();
+ else el.innerHTML=icon('Equipe')
+}
 function compactDelivery(){
  const form=$('#record');if(!form?.ownerDocument||!form?.querySelectorAll||draft?.t!=='EPI')return;
  form.querySelectorAll('.epi-line').forEach((line,i)=>{
@@ -199,7 +205,16 @@ function compactDelivery(){
    line.classList.toggle('collapsed',!!(value.item&&value.ca&&value.qty))
   }
   const value=i?draft.delivery[i-1]:firstLineValues(form);
-  trigger.innerHTML=productArt('epi',value.item)+'<span><b>'+html(value.item||'Escolher EPI')+'</b><small>CA '+html(value.ca||'pendente')+'</small><strong>Quantidade · '+html(value.qty||1)+'</strong></span>'+icon('arrow');
+  const summary=JSON.stringify([value.item,value.ca]);
+  if(trigger.dataset.summary!==summary){
+   trigger.dataset.summary=summary;
+   trigger.innerHTML=productArt('epi',value.item)+'<span><b>'+html(value.item||'Escolher EPI')+'</b><small>CA '+html(value.ca||'pendente')+'</small></span>'+icon('arrow')
+  }
+  if(!line.querySelector('.summary-qty')){
+   const key=i?String(i-1):'first';
+   trigger.insertAdjacentHTML('afterend','<div class="summary-qty">'+button('−<span class="sr">Diminuir quantidade</span>','quantity',key+'|-1')+'<b></b>'+button('+<span class="sr">Aumentar quantidade</span>','quantity',key+'|1')+'</div>')
+  }
+  line.querySelector('.summary-qty b').textContent=value.qty||1;
   trigger.setAttribute('aria-expanded',String(!line.classList.contains('collapsed')))
  })
 }

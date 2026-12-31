@@ -115,11 +115,11 @@ function deviationView(r,next){
  const title='Desvio '+r.code;
  const actions=!next&&ncStage(r)!=='Resolvido'?button('Registrar acompanhamento','followMenu',r.id,'primary wide fixed-action'):'';
  render('<section class="case-view">'+pageTitle(title).replace('</h1></div>', '</h1></div>'+button(icon('more')+'<span class="sr">Opções</span>','recordOptions',r.id,'icon-control'))+
- deleteButton(r)+'<small class="case-status">'+html(statusLabel(r)+(f.due&&ncStage(r)!=='Resolvido'?' · '+dueText(f.due):''))+'</small><h2>'+html(titleOf(r))+'</h2><p>'+html([f.site,f.assignee,factLabel(r)].filter(Boolean).join(' · '))+'</p><div class="copy">'+html(f.body)+'</div>'+
+ '<section class="case-summary"><small class="case-status">'+html(statusLabel(r)+(f.due&&ncStage(r)!=='Resolvido'?' · '+dueText(f.due):''))+'</small><h2>'+html(titleOf(r))+'</h2><p>'+html([f.site,f.assignee,factLabel(r)].filter(Boolean).join(' · '))+'</p><div class="copy">'+html(f.body)+'</div></section>'+
  (src?button('Ver inspeção original '+icon('arrow'),'detail',src.id,'light'):'')+
  '<h2>Histórico</h2>'+ (events.sort((a,b)=>a.when.localeCompare(b.when)).map(e=>e.markup).join('')||empty('Nenhum acompanhamento registrado.'))+
  button('Registrar comunicação','actQuick',r.id,'wide light')+
  '<details><summary>Dados, revisões e evidências</summary>'+entries(r).map(([k,v])=>'<small>'+html(k)+'</small><p>'+html(v)+'</p>').join('')+diaryRows(family)+r.photos.map((p,i)=>button(html(p.caption||p.name||'Ver foto'),p.pdf?'attachment':'photo',i,'wide')).join('')+
  (src?button('Histórico do equipamento','assetHistory',src.id,'wide')+button('DDS relacionado','ddsFromInspection',src.id,'wide'):'')+button('Registrar anotação','actFollow',r.id,'wide')+
- '<small>Integridade local · não certifica autoria ou data</small><small>'+html(r.hash)+'</small>'+button('Comparar conteúdo do QR','qr')+'</details>'+actions+'</section>',true)
+ '<small>Integridade local · não certifica autoria ou data</small><small>'+html(r.hash)+'</small>'+button('Comparar conteúdo do QR','qr')+'</details>'+deleteButton(r)+actions+'</section>',true)
 }

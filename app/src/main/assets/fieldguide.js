@@ -168,7 +168,7 @@ function fieldRefs(l){
 }
 function fieldTopicTop(l){
  const saved=fieldStudy().favorites.includes(l.id);
- return '<section class="field-hero"><div class="field-hero-copy"><em>'+html(l.group)+'</em><h2>'+html(l.title)+'</h2>'+button((saved?'★ Salvo':'☆ Favoritar'),'fgFavorite',l.id,'light')+'</div>'+ddsPicture(l.artCode,'field-hero-art')+'</section>'
+ return '<section class="field-hero"><div class="field-hero-copy"><em>'+html(l.group)+'</em><h2>'+html(l.title)+'</h2>'+button((saved?'★ Salvo':'☆ Favoritar'),'fgFavorite',l.id,'light')+'</div>'+(l.id==='grinder'?productArt('equipment','Esmerilhadeira'):ddsPicture(l.artCode,'field-hero-art'))+'</section>'
 }
 const fieldPrimary=['height','weld','grinder','lifting','torch','confined','loto','scaffold','machines','fire','mill','pressure'];
 const fieldCardName={height:'Trabalho em altura',weld:'Soldagem',grinder:'Corte e lixamento',lifting:'Içamento de cargas',torch:'Maçarico e oxicorte',confined:'Espaços confinados',loto:'Bloqueio de energias',scaffold:'Andaimes e plataformas',machines:'Máquinas e ferramentas',fire:'Prevenção de incêndios',mill:'Rotina na usina',pressure:'Vapor e pressão'};
@@ -205,7 +205,7 @@ function glossaryRows(query){
 const fieldFold=(title,body,open=false)=>'<details class="field-panel field-fold" '+(open?'open':'')+'><summary>'+html(title)+'</summary><div>'+body+'</div></details>';
 function fieldQuick(l){
  return fieldTopicTop(l)+fieldBlock('Sinais de alerta · Quando interromper a exposição',fieldText(l.stop),'field-critical')+
- fieldFold('O que verificar antes da atividade',fieldBullets(l.inspection),true)+
+ fieldFold('O que observar antes da atividade',fieldBullets(l.inspection),true)+
  fieldFold('O que observar durante a execução',fieldBullets(l.prevention)+fieldText(l.orient))+
  fieldFold('Após a tarefa',fieldText('Confira com a equipe o destino de ferramentas e resíduos, a recomposição das proteções aplicáveis e quem recebeu as pendências. Não presuma a liberação da área.'))+situationList(l)+fieldFold('Principais perigos e riscos',fieldBullets(l.risks))+
  
@@ -253,7 +253,7 @@ function fieldNormBody(n){
 }
 function fieldQuizBody(q){
  const l=fieldById(q.lesson),response=fieldResponse,answered=response!==null;
- return '<section class="field-hero"><div><em>'+(q.scene?'Identificação visual':'Decisão de campo')+'</em><h2>'+html(q.title)+'</h2><small>Exercício hipotético • não é registro real</small></div>'+ddsPicture(l.artCode,'field-hero-art')+'</section>'+
+ return '<section class="field-hero"><div><em>'+(q.scene?'Identificação visual':'Decisão de campo')+'</em><h2>'+html(q.title)+'</h2><small>Exercício hipotético • não é registro real</small></div>'+(l.id==='grinder'?productArt('equipment','Esmerilhadeira'):ddsPicture(l.artCode,'field-hero-art'))+'</section>'+
  (q.scene?fieldScene(q.scene):'')+fieldBlock('Situação',fieldText(q.prompt))+
  '<div class="field-quiz-options">'+q.choices.map((c,i)=>'<button type="button" data-act="fgAnswer" data-v="'+i+'" '+(answered?'disabled':'')+' class="field-choice '+(answered&&i===q.answer?'correct':answered&&i===response?'wrong':'')+'"><span>'+String.fromCharCode(65+i)+'</span>'+html(c)+'</button>').join('')+'</div>'+
  (answered?fieldBlock(response===q.answer?'Resposta correta':'Vamos revisar',fieldText(q.feedback)+fieldText('A conduta deve tratar a condição apresentada. As outras alternativas não demonstram que o risco foi controlado; verifique os dados e controles efetivos antes de decidir.')+fieldText('Referência: '+l.nrs.map(n=>'NR-'+n).join(', ')+'.')+button('Consultar orientação','fgQuick',l.id,'wide')+button('Próxima situação','fgNext','','primary wide'),response===q.answer?'field-good':'field-critical'):'')+

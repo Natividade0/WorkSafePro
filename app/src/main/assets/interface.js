@@ -52,13 +52,15 @@ function homeView(){
  const issue=g.deviations[0],seen=new Set(g.deviations.map(r=>r.id));
  const urgent=[...g.late,...g.today].filter(r=>!seen.has(r.id)), upcoming=[...g.soon,...g.later].filter(r=>!seen.has(r.id));
  const inspections=homeInspections(),recent=recentFieldRecords().filter(r=>r!==issue&&!urgent.slice(0,2).includes(r)&&r!==upcoming[0]);
- const first=issue?'<div class="priority-block">'+button(icon('NC')+'<span><b>'+html(titleOf(issue))+'</b><small>'+html(ncStage(issue))+'</small></span><em>'+html(issue.f.due?dueText(issue.f.due):'Sem prazo')+'</em>','detail',issue.id,'priority-action')+'</div>':'';
+ const photo=issue?.photos?.find(p=>!p.pdf&&p.data);
+ const first=issue?'<div class="priority-block">'+button('<span><small>'+icon('NC')+' Requer atenção'+(issue.f.due?' · '+html(dueText(issue.f.due)):'')+'</small><b>'+html(titleOf(issue))+'</b><small>'+html(ncStage(issue))+' · Acompanhar '+icon('forward')+'</small></span>'+(photo?'<img alt="" decoding="async" src="'+html(photo.data)+'">':''),'detail',issue.id,'priority-action')+'</div>':'';
+ const shortcuts=[['INS','Inspeção',productArt('equipment','Esmerilhadeira')],['EPI','Entrega de EPI',productArt('epi','Luva de raspa')],['DDS','DDS',productArt('epi','Máscara de solda')],['NC','Desvio',icon('NC')]];
+ const greeting=now.getHours()<12?'Bom dia':now.getHours()<18?'Boa tarde':'Boa noite';
  const pending=first+(g.deviations.length>1?button('Ver mais desvios ('+(g.deviations.length-1)+') '+icon('arrow'),'deviations','all','text-row'):'')+urgent.slice(0,2).map(dueRow).join('')+(urgent.length>2?button('Todos os vencimentos '+icon('arrow'),'allDue','','text-row'):'');
- return '<section class="greeting home-greeting"><h1>Olá, '+html(db.name.trim().split(/\s+/)[0])+'</h1><p>'+html(now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))+(site?' · '+html(site):'')+'</p></section>'+
- '<div class="home-layout"><section class="home-actions"><div class="quick-strip">'+
- [['INS','Inspeção'],['EPI','Entregar EPI'],['DDS','DDS'],['NC','Desvio']].map(([k,t])=>button('<i>'+icon(k)+'</i><span>'+t+'</span>','new',k,'quick-start')).join('')+'</div></section>'+
- recoveryCard()+'<section class="home-priorities"><h2>Precisa de atenção</h2><div class="focus-list">'+(pending||'<div class="quiet-state">'+icon('check')+'<span>Sem pendências urgentes</span></div>')+'</div></section>'+
- '<section class="home-activity"><div id="homePlan">'+dayLink(today())+'</div>'+(inspections.length?'<div class="heading"><h2>Continuar inspeção</h2>'+button('Ver todas','inspectionDrafts','','light')+'</div>'+inspections.slice(0,1).map(homeWorkRow).join(''):'')+
+ return '<section class="greeting home-greeting"><h1>'+greeting+', '+html(db.name.trim().split(/\s+/)[0])+'</h1><p>'+html(now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))+(site?' · '+html(site):'')+'</p></section>'+
+ '<div class="home-layout">'+(pending?'<section class="home-priorities">'+(issue?'':'<h2>Precisa de atenção</h2>')+'<div class="focus-list">'+pending+'</div></section>':'')+
+ '<section class="home-actions"><h2>Registrar</h2><div class="quick-strip">'+shortcuts.map(([k,t,image])=>button('<span class="shortcut-image">'+image+'</span><span class="shortcut-label">'+icon(k)+t+'</span>','new',k,'quick-start')).join('')+'</div></section>'+
+ '<section class="home-activity"><div id="homePlan">'+dayLink(today())+'</div>'+recoveryCard()+(inspections.length?'<div class="heading"><h2>Continuar inspeção</h2>'+button('Ver todas','inspectionDrafts','','light')+'</div>'+inspections.slice(0,1).map(homeWorkRow).join(''):'')+
  (upcoming.length?'<div class="heading"><h2>Próximos vencimentos</h2>'+button('Ver todos','routineDue','soon','light')+'</div>'+upcoming.slice(0,1).map(dueRow).join(''):'')+
  '<div class="heading"><h2>Últimos registros</h2>'+button('Ver todos','searchAll','','light')+'</div>'+
  (recent.length?recent.slice(0,3).map(homeWorkRow).join(''):empty('Seus registros aparecerão aqui.'))+'</section></div>'

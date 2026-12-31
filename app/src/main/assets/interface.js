@@ -62,7 +62,7 @@ function homeView(){
  const urgent=[...g.late,...g.today].filter(r=>!seen.has(r.id)), upcoming=[...g.soon,...g.later].filter(r=>!seen.has(r.id));
  const first=issue?'<div class="priority-block"><div class="priority-heading">'+icon('NC')+'<small>Desvio em aberto</small></div><h3>'+html(titleOf(issue))+'</h3><p>'+html(statusLabel(issue)+(issue.f.due?' · '+dueText(issue.f.due):''))+'</p>'+button('Acompanhar '+icon('forward'),'detail',issue.id,'priority-action')+'</div>':'';
  const pending=first+(g.deviations.length>1?button('Ver outros '+(g.deviations.length-1)+' desvios '+icon('arrow'),'deviations','all','text-row'): '')+urgent.slice(0,2).map(dueRow).join('')+(urgent.length>2?button('Ver todos os vencimentos '+icon('arrow'),'allDue','','text-row'):'');
- return '<section class="greeting home-greeting"><p>'+html(now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))+(site?' · '+html(site):'')+'</p><h1>Seu dia<br><span>em campo.</span></h1><small>Olá, '+html(db.name.trim().split(/\s+/)[0])+'.</small></section>'+
+ return '<section class="greeting home-greeting"><p>'+html(now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))+(site?' · '+html(site):'')+'</p><h1>Seu dia <span>em campo.</span></h1><small>Olá, '+html(db.name.trim().split(/\s+/)[0])+'.</small></section>'+
  recoveryCard()+'<div class="home-layout"><section class="home-priorities"><div class="heading"><h2>Precisa de atenção</h2>'+button('Agenda','page','Agenda','light')+'</div>'+
  (pending||'<div class="quiet-state">'+icon('check')+'<span>Nenhuma pendência urgente.</span></div>')+'</section>'+
  '<section class="home-actions"><div class="heading"><h2>Iniciar atividade</h2></div><div class="action-grid">'+

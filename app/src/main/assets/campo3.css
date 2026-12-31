@@ -178,3 +178,36 @@ details summary::after{content:'⌄';margin-left:auto;color:var(--muted);font-si
 @media(min-width:700px){.home-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 27px}.home-activity{grid-column:1/-1}.home-greeting h1{font-size:49px}.home-greeting br{display:none}.action-tile{min-height:149px}.action-small{min-height:58px}#fieldGuide .field-shortcuts{grid-template-columns:1fr 1fr;column-gap:20px}}
 @media(max-width:360px){.action-tile{font-size:19px;min-height:110px;padding:12px}.action-small{font-size:13px;min-height:56px;padding:9px}.epi-product .product-image,.epi-product .art{width:61px;height:61px;--size:61px}.epi-product>div:first-child:not(.epi-selection){flex-basis:61px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0s!important;transition-duration:0s!important}}
+
+/* Compact field ergonomics after reviewing the captured mobile viewports. */
+.home-greeting{margin:4px 0 8px}
+.home-greeting p{margin:0 0 6px}
+.home-greeting h1{font-size:clamp(28px,7.6vw,38px);letter-spacing:-1px;line-height:1.13;margin:0 0 4px}
+.home-greeting small{font-size:13px}
+.home-layout{gap:4px}
+.home-layout .heading{margin:11px 0 6px}
+.home-greeting+.home-layout .heading:first-child{margin-top:4px}
+.priority-block{padding:11px 13px 8px 13px}
+.priority-heading{margin-bottom:4px}
+.priority-block h3{font-size:16px}
+.priority-block p{margin:0}
+.priority-action{padding:3px 0 0;min-height:43px;font-size:14px}
+.home-priorities .row,.home-priorities .deadline{min-height:53px;padding:7px 0}
+.home-priorities .art,.home-priorities .product-image{width:36px;height:36px;--size:36px}
+.action-tile{min-height:96px;padding:12px;font-size:18px;gap:5px}
+.action-tile svg{width:28px;height:28px}
+.action-small{min-height:52px;padding:9px;font-size:13px}
+.action-small svg{width:20px;height:20px}
+#fieldGuide .field-nav{position:static!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%!important;max-width:none!important;transform:none!important;left:auto!important;right:auto!important;margin:0;padding:0 12px}
+#fieldGuide .field-nav button{width:100%!important;min-width:0;min-height:45px;white-space:nowrap;text-align:center}
+#fieldGuide .field-bottom-nav{width:100%!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;min-width:0;margin:0;gap:2px}
+#fieldGuide .field-bottom-nav button{min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;white-space:nowrap;font-size:11px}
+.epi-form .context-details{margin:5px 0 9px;padding:6px 0}
+.epi-form .form-content{padding-top:0}
+.epi-form .epi-list-title{margin:12px 0 2px}
+.epi-form .epi-line-head{height:33px}
+.epi-form .epi-line{padding:4px 0 5px}
+.epi-form .epi-product .art,.epi-form .epi-product .product-image{width:62px;height:62px;--size:62px}
+.epi-form .epi-product>div:first-child:not(.epi-selection){flex-basis:62px}
+.epi-form .epi-options{margin:4px 0;padding:3px 0}
+@media(min-width:700px){.home-greeting h1{font-size:43px}.action-tile{min-height:119px}.action-small{min-height:56px}}

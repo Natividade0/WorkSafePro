@@ -95,7 +95,7 @@ function page(name,kind=''){
  }else if(name==='Equipe'||name==='Registros'){
   let team=name==='Equipe';
   s=(team?pageTitle('Equipe','Minha área'):s)+'<div class="bar records-heading">'+(team?'':'<b>Histórico</b>')+button(team?'+ Colaborador':icon('plus')+' Novo',team?'new':'create',team?'COL':'','primary compact')+'</div>'+(!team?recoveryCard():'')+'<div class="search-shell">'+icon('search')+'<input type="search" id="search" placeholder="Buscar pessoa, equipamento ou assunto" aria-label="Buscar registros"></div>'+
-  (team?'':'<details id="recordFilters"><summary>Filtros e opções</summary><div class="record-filter-line"><select id="kind" aria-label="Categoria"><option value="">Todas as categorias</option>'+options(recordTypes(),kind)+'</select>'+button(icon('more')+' Opções','recordsMenu','','light')+'</div><label>Data do fato<input type="date" id="date"></label><label><input id="all" type="checkbox">Incluir revisões anteriores</label></details>')+'<div id="results"></div>';
+  (team?'':'<div class="manage-records">'+button(icon('trash')+' Apagar registros','cleanup','','delete-visible')+'</div><details id="recordFilters"><summary>Filtros e opções</summary><div class="record-filter-line"><select id="kind" aria-label="Categoria"><option value="">Todas as categorias</option>'+options(recordTypes(),kind)+'</select>'+button(icon('more')+' Opções','recordsMenu','','light')+'</div><label>Data do fato<input type="date" id="date"></label><label><input id="all" type="checkbox">Incluir revisões anteriores</label></details>')+'<div id="results"></div>';
 
   render(s);$('main').oninput=()=>{if($('#results'))refresh()};refresh();return
  }else if(name==='Conta'){
@@ -109,7 +109,7 @@ function page(name,kind=''){
   button(productArt('equipment','Máquina de solda')+'<span>Catálogos ilustrados<small>Gerenciar equipamentos e EPIs</small></span>'+icon('arrow'),'catalog','equipment','row')+
   '<h2>Ajuda</h2><details><summary>'+art('DOC')+' Ajuda e dicas de uso</summary>'+button('Rever tutorial completo','guide','','primary wide')+'<label class="switch-row">Mostrar dicas de uso<input id="usageTipsEnabled" type="checkbox" '+(prefs.tips!==false?'checked':'')+'></label><small>Uma dica por vez, com pelo menos 48 horas entre elas. Cada sugestão aparece automaticamente apenas uma vez. Desativar dicas não altera os avisos de vencimentos.</small></details>'+
   button(icon('back')+' Restaurar configurações iniciais','resetPreferences','','wide')+'<small>Volte aos padrões e reinicie o tutorial sem apagar seus registros.</small>'+
-  button(icon('trash')+' Gerenciar dados salvos','cleanup','','wide')+
+  '<h2>Dados salvos</h2>'+button(icon('trash')+' Apagar registros e rascunhos','cleanup','','wide')+button('Lixeira e arquivados','trashPage','','wide light')+deviationSettings()+
   '<div class="settings-footer"><small>SST Campo • 3.0.0</small><small>Armazenamento local criptografado</small>'+button('Bloquear e sair','logout','','wide')+'</div>';
   render(s);
   $('#preferences').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target),name=f.get('name').trim();if(!name)throw Error('Informe seu nome.');await persist({...db,name,cfg:{...db.cfg,site:f.get('site').trim()},prefs:{...prefs,theme:f.get('theme')==='light'?'light':'dark',motion:f.has('motion'),blur:f.has('blur'),banner:f.has('banner')}});applyPreferences();page('Conta');notice('Preferências salvas.')})};
@@ -172,7 +172,7 @@ function inventory(){
 function detail(id){
  const r=get(id);current=r;view='detail';draft=null;
  let next=db.records.find(x=>x.prev===id&&x.final)||db.records.find(x=>x.prev===id);
- let s=pageTitle(titleOf(r),types[r.t])+'<div class="record-meta"><small>'+html(r.code)+' · R'+r.rev+' · '+(r.final?html(statusLabel(r)):'Rascunho')+(isTrashed(r)?' · Na lixeira':'')+'</small>'+button(icon('more')+'<span class="sr">Mais opções</span>','recordOptions',r.id,'icon-control')+'</div>';
+ let s=pageTitle(titleOf(r),types[r.t])+'<div class="record-meta"><small>'+html(r.code)+' · R'+r.rev+' · '+(r.final?html(statusLabel(r)):'Rascunho')+(isTrashed(r)?' · Na lixeira':'')+'</small>'+deleteButton(r)+button(icon('more')+'<span class="sr">Mais opções</span>','recordOptions',r.id,'icon-control')+'</div>';
  if(isTrashed(r))s+='<div class="box"><p>Registro preservado na lixeira. Restaure para voltar a trabalhar nele.</p>'+button('Restaurar','restoreTrash',(db.trash||[]).find(x=>x.id===r.id).group,'primary wide')+'</div>';
  else if(!r.final&&!next&&canCreateType(r.t)&&r.t!=='NC')s+=button('Continuar rascunho','edit','','primary wide');
  else if(r.final&&r.t!=='NC'&&r.t!=='COL')s+=button('Visualizar PDF','preview','','wide');
@@ -233,7 +233,9 @@ async function act(a,v){
  switch(a){
  case 'dismiss':return;
  case 'followMenu':return followMenu(get(v));
- case 'cleanup':return cleanupPage();
+ case 'cleanup':return cleanupPage(v);
+ case 'addDeviationType':return addDeviationType();
+ case 'removeDeviationType':return removeDeviationType(+v);
  case 'deleteSelection':return cleanSelected();
  case 'resetLocal':return resetLocal();
  case 'resetPreferences':return resetPreferences();
@@ -307,7 +309,8 @@ async function act(a,v){
  case 'edit':{const record=current;if(!record||isTrashed(record)||!canCreateType(record.t)||record.t==='NC'&&ncStage(record)==='Resolvido')return notice('Registro antigo disponível somente para consulta.');if(!await allowNewForm())return;view='form';return startForm(record.t,record);}
  case 'detail':return detail(v);
  case 'saveDraft':return saveRecord(false);
- case 'discardDraft':if(await ask('Descartar rascunho?','Somente a edição atual será descartada. Registros finalizados não serão apagados.','Descartar','DOC')){await clearWorking();page('Início')}return;
+ case 'discardRecovery':if(working&&!draft&&await ask('Descartar edição automática?','A última edição automática será apagada. As versões salvas em Registros serão mantidas.','Descartar','trash')){await clearWorking();page(tab,filter);notice('Edição descartada.')}return;
+ case 'discardDraft':if(await ask('Descartar rascunho?',get(draft.id)?'Descartar as alterações e manter a última versão salva?':'A edição atual, seus anexos e a cópia automática serão descartados. Registros anteriores serão mantidos.','Descartar','DOC')){await clearWorking();if($('#inspection').open){$('#inspection').close();$('#inspection').innerHTML=''}draft=null;resetNavigation();page('Início');notice('Edição descartada.')}return;
  case 'sign':return signature(v);
  case 'cancel':return $('#basic').close();
  case 'undoRemoval':return undoRemoval();

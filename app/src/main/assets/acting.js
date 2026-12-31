@@ -115,7 +115,7 @@ function deviationView(r,next){
  const title='Desvio '+r.code;
  const actions=!next&&ncStage(r)!=='Resolvido'?button('Registrar acompanhamento','followMenu',r.id,'primary wide fixed-action'):'';
  render('<section class="case-view">'+pageTitle(title).replace('</h1></div>', '</h1></div>'+button(icon('more')+'<span class="sr">Opções</span>','recordOptions',r.id,'icon-control'))+
- '<small class="case-status">'+html(statusLabel(r)+(f.due&&ncStage(r)!=='Resolvido'?' · '+dueText(f.due):''))+'</small><h2>'+html(titleOf(r))+'</h2><p>'+html([f.site,f.assignee,factLabel(r)].filter(Boolean).join(' · '))+'</p><div class="copy">'+html(f.body)+'</div>'+
+ deleteButton(r)+'<small class="case-status">'+html(statusLabel(r)+(f.due&&ncStage(r)!=='Resolvido'?' · '+dueText(f.due):''))+'</small><h2>'+html(titleOf(r))+'</h2><p>'+html([f.site,f.assignee,factLabel(r)].filter(Boolean).join(' · '))+'</p><div class="copy">'+html(f.body)+'</div>'+
  (src?button('Ver inspeção original '+icon('arrow'),'detail',src.id,'light'):'')+
  '<h2>Histórico</h2>'+ (events.sort((a,b)=>a.when.localeCompare(b.when)).map(e=>e.markup).join('')||empty('Nenhum acompanhamento registrado.'))+
  button('Registrar comunicação','actQuick',r.id,'wide light')+

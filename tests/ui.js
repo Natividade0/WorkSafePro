@@ -126,7 +126,15 @@
   expect(!$('#formIssue').hidden&&!$('#basic').open,'validação inline sem pop-up');expect($('#record').elements.person.getAttribute('aria-invalid')==='true','campo indicado');
   page('Início');startForm('AGE');expect($('#reminderFields').hidden,'lembretes condicionais');
   $('#record').elements.due.value=today();$('#record').elements.due.dispatchEvent(new Event('input',{bubbles:true}));expect(!$('#reminderFields').hidden,'antecedência aparece com prazo');
-  startForm('NC');expect($('#record').elements.state.type==='hidden'&&$('.nc-form-state').textContent.includes('Em aberto'),'situação não é alterada por seleção livre');expect($('#record').elements.assignee&&!$('#record').elements.due.required,'responsável disponível e prazo não inventado');
+  startForm('NC');
+  expect($('#record select[name=title]').options.length>30&&$('#record .record-actions [data-act=discardDraft]'),'tipos disponíveis e descarte visível');
+  const beforeCustom=persist;persist=async next=>{db=next};
+  const addCustom=addDeviationType();$('#basic input').value='Exemplo local';$('#basic [data-modal=ok]').click();await addCustom;
+  expect($('#record').elements.title.value==='Exemplo local'&&db.deviationTypes.length===1,'opção salva e selecionada');
+  const sameCustom=addDeviationType();$('#basic input').value='EXEMPLO LOCAL';$('#basic [data-modal=ok]').click();await sameCustom;
+  expect(db.deviationTypes.length===1,'evita duplicação');persist=beforeCustom;
+  await click('#record [data-act=discardDraft]');await click('#basic [data-modal=cancel]');expect(draft?.t==='NC','cancelar descarte');
+  expect($('#record').elements.state.type==='hidden'&&$('.nc-form-state').textContent.includes('Em aberto'),'situação não é alterada por seleção livre');expect($('#record').elements.assignee&&!$('#record').elements.due.required,'responsável disponível e prazo não inventado');
   page('Início');
   db.records.push(...[1,2].map(i=>({id:'C'+i,code:'COL-'+i,rev:1,t:'COL',f:{name:'Colaborador '+i,job:'Função',reg:'M'+i,date:today()},final:true,items:[],photos:[],signers:[]})));
   const original={id:'repeat-source',t:'EPI',code:'SST-EPI-1',rev:1,final:true,f:{person:'C1',item:'Óculos incolor',ca:'123',qty:'2',size:'M',stockMode:'direct',date:today()},delivery:[{item:'Luva de raspa',ca:'456',qty:'1',size:'G'}],items:[],photos:[],signers:[{id:'C1',name:'Colaborador 1',sig:'data:image/png;base64,AA=='}]};
@@ -197,7 +205,7 @@
   const toArchive={id:'archive-ui',code:'UI-DOC-1',rev:1,t:'DOC',final:true,f:{date:today(),title:'Registro para arquivar'},items:[],photos:[],signers:[],alerts:[]};
   const toErase={...toArchive,id:'erase-ui',code:'UI-DOC-2',final:false};
   toArchive.hash=await digest(JSON.stringify(toArchive));toErase.hash=await digest(JSON.stringify(toErase));db.records.unshift(toArchive,toErase);
-  detail(toArchive.id);await click('[data-act=recordOptions]');expect($('#sheet [data-act=trashRecord]'),'arquivamento contextual');closeSheet();
+  detail(toArchive.id);await click('main [data-act=cleanup]');expect(document.querySelectorAll('#cleanList input:checked').length===1,'apagar pré-seleciona apenas a ficha');await backPage();await click('[data-act=recordOptions]');expect($('#sheet [data-act=trashRecord]'),'arquivamento contextual');closeSheet();
   const archive=moveToTrash(toArchive.id);$('#basic [data-modal=ok]').click();await archive;expect(isTrashed(toArchive)&&await checkHash(toArchive),'arquivado sem alteração');await click('#toast [data-act=restoreTrash]');expect(!isTrashed(toArchive)&&await checkHash(toArchive),'desfazer arquivamento');
   const trash=moveToTrash(toErase.id);$('#basic [data-modal=ok]').click();await trash;trashPage();expect($('[data-act=eraseDraft][data-v=erase-ui]'),'exclusão definitiva somente de rascunho');
   const erase=eraseDraft(toErase.id);$('#basic [data-modal=ok]').click();await erase;expect(!get(toErase.id)&&db.erasedCodes.includes(toErase.code),'rascunho excluído');

@@ -1342,3 +1342,11 @@ main .case-view .event-row>svg{flex:none}
 main[data-view=cleanup]{padding-bottom:120px}
 main[data-view=cleanup] .fixed-action{background:var(--red);color:var(--on-cta);min-height:54px}
 main[data-view=cleanup] .fixed-action:disabled{background:var(--surface);color:var(--muted);opacity:1}
+button.delete-visible{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:transparent;color:var(--red);border:0;box-shadow:none;min-height:46px;padding:8px;font-size:14px}
+.delete-visible svg{width:19px;height:19px}
+#record .record-actions .delete-visible{flex:0 0 86px}
+.record-meta .delete-visible{flex:none}
+.case-view>.delete-visible{display:flex;margin-left:auto}
+.manage-records{text-align:right}
+#record .record-actions #finishRecord{min-width:0;overflow-wrap:anywhere;font-size:15px}
+#record .record-actions #finishRecord svg{flex:none}

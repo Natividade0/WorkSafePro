@@ -192,10 +192,10 @@ function compactDelivery(){
 }
 
 // All changes happen only after explicit confirmation, scoped to this account.
-function cleanupPage(){
+function cleanupPage(selected=''){
  if(!db||draft)return;
  view='cleanup';current=null;
- const group=(title,items)=>items.length?'<h2>'+title+'</h2>'+items.map(({r,key,sub})=>'<label class="clean-row"><input type="checkbox" value="'+html(key)+'"><span><b>'+html(titleOf(r))+'</b><small>'+html([types[r.t],fmt(r.f.date),sub].filter(Boolean).join(' · '))+'</small></span></label>').join(''):'';
+ const group=(title,items)=>items.length?'<h2>'+title+'</h2>'+items.map(({r,key,sub})=>'<label class="clean-row"><input type="checkbox" value="'+html(key)+'" '+(selected&&key!=='auto'&&selected===r.id?'checked':'')+'><span><b>'+html(titleOf(r))+'</b><small>'+html([types[r.t],fmt(r.f.date),sub].filter(Boolean).join(' · '))+'</small></span></label>').join(''):'';
  const list=db.records.map((r,i)=>({r,key:String(i),sub:[r.code,'R'+r.rev,r.final?'Finalizado':'Rascunho'].join(' · ')}));
  render(pageTitle('Dados salvos')+'<p>Marque apenas o que quer apagar. Registros vinculados precisam ser selecionados juntos.</p>'+
  button('Exportar backup antes de apagar','backup','','wide light')+
@@ -206,7 +206,7 @@ function cleanupPage(){
  button('Apagar selecionados','deleteSelection','','fixed-action danger-button'),true);
  const b=$('[data-act=deleteSelection]');
  const update=()=>{const n=$('#cleanList').querySelectorAll('input:checked').length;b.disabled=!n;b.textContent='Apagar selecionados ('+n+')'};
- $('#cleanList').onchange=update;update()
+ $('#cleanList').onchange=update;update();if(selected)$('#cleanList input:checked')?.scrollIntoView({block:'center'})
 }
 function afterDeletion(data,ids,work){
  const removed=data.records.filter(x=>ids.has(x.id)),records=data.records.filter(x=>!ids.has(x.id));
@@ -243,3 +243,38 @@ async function resetLocal(){
  guideMemory.delete(guideKey());guideIndex=0;fieldStack=[];fieldQuery='';autoInspectionAdvance=false;results=[];firstDeliveryUndo=null;lastRemoval=null;ddsFilter={q:'',group:'',status:'',month:'',limit:24};
  clearUsageTip();notice('');applyPreferences();startSessionHome();try{schedule()}catch{}
 }
+
+const deviationChoices={
+ 'Corte e lixamento':['Proteção do disco ausente ou danificada','Disco trincado ou incompatível','Empunhadura auxiliar ausente','Projeção de partículas sem proteção'],
+ 'Solda e oxicorte':['Fagulhas próximas a combustíveis','Cilindro sem fixação','Mangueira danificada','Ausência de anteparo de solda','Acúmulo de fumos de soldagem'],
+ 'Trabalho em altura':['Abertura sem proteção contra queda','Guarda-corpo incompleto','Andaime com piso incompleto','Escada danificada ou instável','Cinturão ou talabarte danificado','Ferramentas com risco de queda'],
+ 'Máquinas e energia':['Parte móvel exposta','Cabo elétrico com isolamento danificado','Painel elétrico aberto','Intervenção sem bloqueio de energia','Parada de emergência obstruída'],
+ 'Içamento e transporte':['Pessoa sob carga suspensa','Acessório de içamento danificado','Área de movimentação sem isolamento','Conflito entre pedestres e veículos'],
+ 'Usina e manutenção':['Vazamento de vapor','Superfície quente exposta','Acesso a espaço confinado sem controle','Vazamento de produto químico','Acúmulo de material combustível'],
+ 'EPI e organização':['EPI ausente','EPI danificado ou inadequado','Proteção coletiva removida','Passagem obstruída','Piso escorregadio','Rota de fuga bloqueada','Extintor com acesso obstruído','Sinalização ausente ou ilegível']
+};
+function deviationOptions(value=''){
+ const groups={...deviationChoices,'Minhas opções':db.deviationTypes||[]};
+ if(value&&!Object.values(groups).flat().includes(value))groups['Registro original']=[value];
+ return '<option value="">Selecione o desvio</option>'+Object.entries(groups).filter(([,items])=>items.length).map(([name,items])=>'<optgroup label="'+html(name)+'">'+options(items,value)+'</optgroup>').join('')
+}
+function deviationSettings(){
+ return '<h2>Tipos de desvio</h2>'+button(icon('plus')+' Criar opção de desvio','addDeviationType','','wide')+(db.deviationTypes||[]).map((v,i)=>button('<span>'+html(v)+'</span>'+icon('trash')+' Apagar','removeDeviationType',i,'row')).join('')
+}
+async function addDeviationType(){
+ const result=await glassDialog({title:'Criar opção de desvio',image:'NC',inputs:[{name:'title',label:'Nome do desvio',required:true}],validate:d=>!d.title.trim()||d.title.trim().length>120?'Use de 1 a 120 caracteres.':'',actions:[['cancel','Cancelar'],['ok','Salvar opção','primary']]});
+ if(!result)return;
+ const name=result.title.trim().replace(/\s+/g,' '),custom=db.deviationTypes||[];
+ const found=[...Object.values(deviationChoices).flat(),...custom].find(x=>normalized(x)===normalized(name));
+ if(!found)await persist({...db,deviationTypes:[...custom,name]});
+ if(draft?.t==='NC'){
+  const select=formControl($('#record'),'title');select.innerHTML=deviationOptions(found||name);
+  select.dispatchEvent(new Event('input',{bubbles:true}));queueCheckpoint(true)
+ }else page('Conta');
+ notice(found?'Essa opção já existe.':'Opção salva para os próximos desvios.')
+}
+async function removeDeviationType(index){
+ const v=db.deviationTypes?.[index];if(!v||!await ask('Apagar opção?',v+' será removida da lista. As fichas existentes serão mantidas.','Apagar','trash'))return;
+ await persist({...db,deviationTypes:db.deviationTypes.filter(x=>x!==v)});page('Conta');notice('Opção removida.')
+}
+function deleteButton(r){return button(icon('trash')+' Apagar','cleanup',r.id,'delete-visible')}

@@ -162,7 +162,7 @@ const fieldPrimary=['height','weld','grinder','lifting','torch','confined','loto
 const fieldCardName={height:'Trabalho em altura',weld:'Soldagem',grinder:'Corte e lixamento',lifting:'Içamento de cargas',torch:'Maçarico e oxicorte',confined:'Espaços confinados',loto:'Bloqueio de energias',scaffold:'Andaimes e plataformas',machines:'Máquinas e ferramentas',fire:'Prevenção de incêndios',mill:'Rotina na usina',pressure:'Vapor e pressão'};
 function fieldQuickHome(){
  const s=fieldStudy();
- const recent=(s.recent||[]).filter(fieldById),featured=fieldById(recent[0]||'weld');
+ const recent=(s.recent||[]).filter(fieldById),featured=recent.length?fieldById(recent[0]):null;
  const section=(name,ids)=>ids.length?'<h2>'+name+'</h2><div class="field-shortcuts">'+ids.map(id=>{const l=fieldById(id);return l?button(ddsPicture(l.artCode,'field-mini')+'<span>'+html(fieldCardName[id]||l.title)+'</span>'+icon('arrow'),'fgQuick',id,'field-shortcut'):''}).join('')+'</div>':'';
  const featuredCard=featured?button(ddsPicture(featured.artCode,'field-feature-picture')+'<div><small>'+html(recent.length?'Consulta recente':featured.group)+'</small><b>'+html(featured.title)+'</b><small>Consultar ficha '+icon('arrow')+'</small></div>','fgQuick',featured.id,'field-feature'):'';
  return featuredCard+section('Favoritos',s.favorites.filter(id=>id!==featured?.id))+section('Por atividade',fieldPrimary.filter(id=>id!==featured?.id))+
@@ -253,7 +253,7 @@ function paintFieldGuide(){
  const d=fieldD(),s=fieldStudy();d.dataset.theme=s.theme;
  let body='';
  if(fieldView==='quick'){
-  body='<div class="field-search"><label for="fieldSearch">O que você vai acompanhar?</label><input id="fieldSearch" type="search" placeholder="Ex.: lixadeira, NR-35, solda" value="'+html(fieldQuery)+'"></div><div id="fieldResults">'+(fieldLessonId?fieldQuick(fieldById(fieldLessonId)):(fieldQuery.trim()?fieldList(fieldSearch(fieldQuery)):fieldQuickHome()))+'</div>'
+  body='<div class="field-search"><label for="fieldSearch">Buscar atividade</label><input id="fieldSearch" type="search" placeholder="Buscar atividade, equipamento ou NR" value="'+html(fieldQuery)+'"></div><div id="fieldResults">'+(fieldLessonId?fieldQuick(fieldById(fieldLessonId)):(fieldQuery.trim()?fieldList(fieldSearch(fieldQuery)):fieldQuickHome()))+'</div>'
  }else if(fieldView==='lessons'){
   const l=fieldById(fieldLessonId);body=l?fieldLessonBody(l):'<div class="field-dashboard"><div><b>'+s.completed.filter(fieldById).length+'/'+fieldLessons.length+'</b><small>Aulas concluídas</small></div><div><b>'+fieldNorms.length+'</b><small>Normas de referência</small></div></div>'+
    (fieldById(s.last)?button('Continuar: '+html(fieldById(s.last).title),'fgLesson',s.last,'primary wide'):'')+

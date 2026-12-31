@@ -211,3 +211,58 @@ details summary::after{content:'⌄';margin-left:auto;color:var(--muted);font-si
 .epi-form .epi-product>div:first-child:not(.epi-selection){flex-basis:62px}
 .epi-form .epi-options{margin:4px 0;padding:3px 0}
 @media(min-width:700px){.home-greeting h1{font-size:43px}.action-tile{min-height:119px}.action-small{min-height:56px}}
+/* Field layout: actions, priority queue and chronological history */
+html[data-theme=dark]{--bg:#000;--surface:#17191e;--field:#191b20;--panel:#111216;--line:#292b31;--modal:#141519f2;--cyan:#69acff;--green:#41e5ab;--action:#156af1}
+body,button,input,select,textarea{font-family:Roboto,Arial,sans-serif}
+body .app-header{margin:0 0 17px;height:48px}
+.home-greeting h1{font-size:30px;font-weight:720;letter-spacing:-1px}
+.home-greeting p{font-size:15px;text-transform:none;margin:5px 0 0}
+.home-greeting p:first-letter{text-transform:uppercase}
+.quick-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin:16px -6px 19px}
+button.quick-start{display:flex;align-items:center;flex-direction:column;gap:9px;border:0;background:none;padding:0;box-shadow:none;color:var(--ink);font-size:clamp(12px,3.25vw,14px);font-weight:600;letter-spacing:-.2px}
+.quick-start i{display:grid;place-items:center;width:56px;height:56px;border-radius:19px;background:color-mix(in srgb,currentColor 14%,var(--panel));color:var(--blue)}
+.quick-start svg{width:26px;height:26px}
+.quick-start[data-v=EPI] i{color:var(--green)}
+.quick-start[data-v=DDS] i{color:var(--orange)}
+.quick-start[data-v=NC] i{color:var(--red)}
+.home-layout h2,.home-layout .heading h2{font-size:19px;letter-spacing:-.5px;margin:0 0 12px}
+.home-layout .heading h2{margin:0}
+.focus-list{border-radius:20px;background:var(--panel);padding:0 15px;overflow:hidden}
+.focus-list .priority-block{padding:0;background:none;border:0;border-radius:0;border-bottom:1px solid var(--line)}
+.focus-list .priority-action,.focus-list .deadline{width:100%;display:flex;align-items:center;gap:12px;padding:15px 0;text-align:left;min-height:62px}
+.focus-list .priority-action span,.focus-list .deadline span{flex:1;min-width:0;color:var(--ink);font-size:15px;font-weight:600}
+.focus-list .priority-action small{display:block;margin-bottom:4px;color:var(--red);font-size:13px}
+.focus-list button>svg:first-child{width:21px;height:21px;flex:none}
+.focus-list .deadline>svg:first-child{color:var(--muted)}
+.focus-list button>svg:last-child{width:16px;color:var(--muted)}
+.focus-list .deadline:last-child{border-bottom:0}
+.home-activity .heading{margin:16px 0 5px}
+body>nav:not([hidden]),#fieldGuide .field-bottom-nav{background:var(--modal);border-radius:23px;backdrop-filter:blur(22px);padding:5px 6px}
+body>nav button.active,#fieldGuide .field-bottom-nav button.active{background:var(--blue-bg);border-radius:17px}
+#inspection .machine{flex-direction:row;align-items:center;gap:16px}
+#inspection .machine .product-image,#inspection .machine .art{width:84px;height:84px;flex:none;--size:84px}
+#inspection .machine>div{flex-direction:column;align-items:flex-start}
+#inspection .machine h2{overflow-wrap:anywhere}
+#inspection .equipment{margin:16px 0 22px}
+#inspection .question h1{font-size:23px;line-height:1.28;margin:24px 0}
+#inspection .choice{min-height:58px;margin:10px 0;border-radius:16px}
+#inspection .inspection-options{margin-bottom:18px}
+#fieldGuide .field-search label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#fieldGuide .field-search{margin:12px 0 18px}
+#fieldGuide .field-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#fieldGuide button.field-shortcut{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:13px;border:0;background:var(--field-panel);border-radius:17px;min-height:122px}
+#fieldGuide button.field-shortcut>svg{display:none}
+#fieldGuide button.field-shortcut span{line-height:1.25;flex:none}
+#fieldGuide .field-shortcut .field-mini{width:54px!important;height:54px!important;border-radius:13px}
+#record .epi-line{position:relative;background:var(--panel);border-radius:17px;padding:13px;margin:10px 0;border:0}
+#record .epi-line-head{position:absolute;right:4px;top:3px;width:42px}
+#record .epi-line-head small{display:none}
+#record .epi-product{padding-right:33px}
+#record .epi-product .product-image,#record .epi-product .art{width:51px;height:51px}
+#record .epi-product>div:first-child:not(.epi-selection){flex-basis:51px}
+#record .epi-line-fields{grid-template-columns:minmax(0,1fr) minmax(120px,1fr)}
+#record .epi-options{padding:0;margin:0}
+#record .epi-options summary{min-height:40px}
+#record .epi-list-title h2{font-size:18px}
+#record .context-details{margin:0 0 12px}
+@media(min-width:700px){.quick-strip{margin-top:40px}#fieldGuide .field-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}}

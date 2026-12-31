@@ -43,7 +43,7 @@ function showSelection(){
  $('#reason').hidden=it.status!=='Não conforme'&&!it.note;
  $('#correctiveAction').hidden=it.status!=='Não conforme'&&!it.action;
  $('#inspectionFollowup').hidden=it.status!=='Não conforme';
- $('#inspection .inspection-progress small').textContent=draft.items.filter(x=>x.status).length+' respondidos';
+ $('#inspection .inspection-progress small').textContent=draft.items.filter(x=>x.status).length+' de '+draft.items.length+' avaliados';
  $('#inspection [data-act=nextItem]').disabled=!it.status
 }
 function chooseStatus(index){
